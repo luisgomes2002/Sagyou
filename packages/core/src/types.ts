@@ -90,7 +90,12 @@ export interface UiPreferences {
   fontSize: FontSizePreference
   reduceMotion: boolean
   highContrast: boolean
+  /** Share of the Canvas area taken by the note editor panel; absent = 0.5. */
+  notePanelWidth?: number
 }
+
+export const NOTE_PANEL_MIN_WIDTH = 0.3
+export const NOTE_PANEL_MAX_WIDTH = 0.5
 
 export const DEFAULT_UI_PREFERENCES: UiPreferences = {
   theme: 'dark',
@@ -110,7 +115,14 @@ export function normalizeUiPreferences(value: unknown): UiPreferences {
         ? preferences.fontSize
         : 'default',
     reduceMotion: preferences.reduceMotion === true,
-    highContrast: preferences.highContrast === true
+    highContrast: preferences.highContrast === true,
+    // Out of range or not a number: dropped (back to the default), never clamped.
+    ...(typeof preferences.notePanelWidth === 'number' &&
+    Number.isFinite(preferences.notePanelWidth) &&
+    preferences.notePanelWidth >= NOTE_PANEL_MIN_WIDTH &&
+    preferences.notePanelWidth <= NOTE_PANEL_MAX_WIDTH
+      ? { notePanelWidth: preferences.notePanelWidth }
+      : {})
   }
 }
 
