@@ -1,6 +1,6 @@
 # Rust 1 — Workspace Cargo, CI e guardas de arquitetura
 
-Status: draft
+Status: approved by Luis on 2026-12-09
 Branch: feature/rust-arquitetura
 
 Task "Rust 1" da sprint "Migração para Rust — desktop (GPUI)" (id `4d856ed1`). Depende da spec Rust 0 (`2026-12-09-rust-arquitetura.md`, aprovada): esta spec **cumpre os requisitos de saída da Rust 0** (item 8) criando o esqueleto do workspace e o CI que impõe as regras. Nenhum código de domínio entra aqui.
