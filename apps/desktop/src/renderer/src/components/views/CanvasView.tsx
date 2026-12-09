@@ -1,10 +1,12 @@
-﻿import { useRef, useState, useCallback, useEffect, useMemo } from 'react'
+﻿import { useRef, useState, useCallback, useEffect, useLayoutEffect, useMemo } from 'react'
 import type { Project, Task } from '@sagyou/core/types'
 import { NOTE_COLORS } from '@sagyou/core/types'
 import { useKanbanStore } from '../../store/kanban'
 import { StickyNoteCard } from '../StickyNoteCard'
 import { ConfirmDialog } from '../ConfirmDialog'
-import { NoteModal } from '../modals/NoteModal'
+import { NoteEditorPanel, type NoteEdit } from '../NoteEditorPanel'
+import { NotePanelDivider } from '../NotePanelDivider'
+import { notePanelLayout, resolveNotePanelFraction } from '../../utils/notePanel'
 
 const MIN_SCALE = 0.2
 const MAX_SCALE = 3
@@ -56,11 +58,9 @@ export function CanvasView(props: Props) {
   const connectFromRef = useRef<string | null>(null)
   // Note pending deletion (shows confirmation popup)
   const [noteToDelete, setNoteToDelete] = useState<string | null>(null)
-  // Note being edited in the modal
-  const [noteModalId, setNoteModalId] = useState<string | null>(null)
-  const noteModalIdRef = useRef(noteModalId)
-  noteModalIdRef.current = noteModalId
-  const noteInModal = noteModalId ? (noteById.get(noteModalId) ?? null) : null
+  // Note being edited in the side panel (regular notes only; text blocks edit inline)
+  const [openNoteId, setOpenNoteId] = useState<string | null>(null)
+  const openNote = openNoteId ? (noteById.get(openNoteId) ?? null) : null
 
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [scale, setScale] = useState(1)
@@ -69,6 +69,13 @@ export function CanvasView(props: Props) {
   const [mode, setMode] = useState<'note' | 'text'>('note')
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const restoreFocusRef = useRef<string | null>(null)
+  const [areaWidth, setAreaWidth] = useState(0)
+  const [previewFraction, setPreviewFraction] = useState<number | null>(null)
+  // The text being typed in the panel, shown on the note's card at once (the store gets it later).
+  const [liveDraft, setLiveDraft] = useState<{ id: string; content: string } | null>(null)
+  const savedFraction = useKanbanStore((s) => s.uiPreferences.notePanelWidth)
   const centeredSearchId = useRef<string | null>(null)
   const scaleRef = useRef(scale)
   const offsetRef = useRef(offset)
@@ -88,6 +95,47 @@ export function CanvasView(props: Props) {
     })
   }, [props.searchTargetId, noteById])
 
+  // Width of the whole Canvas area (panel + canvas): decides split or full-width panel.
+  useLayoutEffect(() => {
+    const el = rootRef.current
+    if (!el) return
+    setAreaWidth(el.clientWidth)
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width
+      if (typeof width === 'number') setAreaWidth(width)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  // A note that is no longer here (deleted, removed by sync, other project) closes the panel.
+  // Adjusted while rendering (React re-renders at once), not in an effect.
+  if (openNoteId !== null && !noteById.has(openNoteId)) {
+    setOpenNoteId(null)
+    setPreviewFraction(null)
+  }
+
+  // Closing the panel puts the focus back on the note's card.
+  useEffect(() => {
+    if (openNoteId !== null || !restoreFocusRef.current) return
+    const id = restoreFocusRef.current
+    restoreFocusRef.current = null
+    containerRef.current?.querySelector<HTMLElement>(`[data-note-id="${id}"]`)?.focus()
+  }, [openNoteId])
+
+  const closePanel = useCallback(() => {
+    restoreFocusRef.current = openNoteId
+    setOpenNoteId(null)
+    setPreviewFraction(null)
+  }, [openNoteId])
+
+  const commitFraction = useCallback((fraction: number) => {
+    setPreviewFraction(null)
+    const state = useKanbanStore.getState()
+    state.setUiPreferences({ ...state.uiPreferences, notePanelWidth: fraction })
+  }, [])
+
   useEffect(() => {
     scaleRef.current = scale
   }, [scale])
@@ -100,8 +148,6 @@ export function CanvasView(props: Props) {
     const el = containerRef.current
     if (!el) return
     const onWheel = (e: WheelEvent): void => {
-      // The editor lives inside the canvas; let its scrollable areas handle the wheel.
-      if (noteModalIdRef.current) return
       e.preventDefault()
       const rect = el.getBoundingClientRect()
       const mouseX = e.clientX - rect.left
@@ -198,7 +244,6 @@ export function CanvasView(props: Props) {
   )
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
-    if (noteModalIdRef.current) return
     if (e.button !== 0) return
     if ((e.target as HTMLElement).closest('[data-note]')) return
     isPanningRef.current = true
@@ -211,7 +256,6 @@ export function CanvasView(props: Props) {
 
   const handleDoubleClick = useCallback(
     (e: React.MouseEvent) => {
-      if (noteModalIdRef.current) return
       if ((e.target as HTMLElement).closest('[data-note]')) return
       const rect = containerRef.current!.getBoundingClientRect()
       const x = (e.clientX - rect.left - offsetRef.current.x) / scaleRef.current - 100
@@ -234,306 +278,312 @@ export function CanvasView(props: Props) {
 
   const dotSpacing = 24 * scale
 
+  const fraction = previewFraction ?? resolveNotePanelFraction(savedFraction)
+  const layout = areaWidth > 0 ? notePanelLayout(areaWidth, fraction) : null
+  const fullPanel = layout?.mode === 'full'
+  const panelWidth = !layout ? `${fraction * 100}%` : fullPanel ? '100%' : `${layout.panelWidth}px`
+
   return (
-    <div
-      ref={containerRef}
-      className="absolute inset-0 overflow-hidden select-none"
-      style={{
-        backgroundColor: 'var(--bg-primary)',
-        backgroundImage: 'radial-gradient(circle, var(--canvas-grid) 1px, transparent 1px)',
-        backgroundSize: `${dotSpacing}px ${dotSpacing}px`,
-        backgroundPosition: `${offset.x % dotSpacing}px ${offset.y % dotSpacing}px`,
-        cursor: connectFrom ? 'crosshair' : isPanning ? 'grabbing' : 'default'
-      }}
-      onMouseDown={handleMouseDown}
-      onDoubleClick={handleDoubleClick}
-    >
-      {/* Transformed canvas layer */}
-      <div
-        className="absolute top-0 left-0 origin-top-left"
-        style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}
-      >
-        {/* Connection layer (behind notes) */}
-        <svg
-          className="absolute top-0 left-0"
-          width={1}
-          height={1}
-          style={{ overflow: 'visible', pointerEvents: 'none' }}
-        >
-          <defs>
-            <marker
-              id="note-arrow"
-              viewBox="0 0 10 10"
-              refX={8}
-              refY={5}
-              markerWidth={6}
-              markerHeight={6}
-              orient="auto-start-reverse"
-            >
-              <path d="M0,0 L10,5 L0,10 z" fill="#a080f0" />
-            </marker>
-          </defs>
-
-          {notes.flatMap((from) =>
-            from.type === 'text'
-              ? []
-              : (from.connections ?? []).map((toId) => {
-                  const to = noteById.get(toId)
-                  if (!to || to.type === 'text') return null
-                  const f = posOf(from)
-                  const t = posOf(to)
-                  const fc = { x: f.x + from.width / 2, y: f.y + from.height / 2 }
-                  const tc = { x: t.x + to.width / 2, y: t.y + to.height / 2 }
-                  const start = borderPoint(fc, from.width, from.height, tc)
-                  const end = borderPoint(tc, to.width, to.height, fc)
-                  return (
-                    <g key={`${from.id}->${toId}`} className="group/conn">
-                      <line
-                        x1={start.x}
-                        y1={start.y}
-                        x2={end.x}
-                        y2={end.y}
-                        className="stroke-[#7c3aed] group-hover/conn:stroke-[#a080f0]"
-                        strokeWidth={2}
-                        markerEnd="url(#note-arrow)"
-                        style={{ pointerEvents: 'none' }}
-                      />
-                      <line
-                        x1={start.x}
-                        y1={start.y}
-                        x2={end.x}
-                        y2={end.y}
-                        stroke="transparent"
-                        strokeWidth={14}
-                        style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
-                        onClick={() => disconnectNotes(from.id, toId)}
-                      >
-                        <title>Clique para remover a conexão</title>
-                      </line>
-                    </g>
-                  )
-                })
+    <div ref={rootRef} className="absolute inset-0 flex">
+      {openNote && (
+        <>
+          <div className="h-full min-w-0 shrink-0" style={{ width: panelWidth }}>
+            <NoteEditorPanel
+              key={openNote.id}
+              note={openNote}
+              onChange={(edit: NoteEdit) => updateNote(openNote.id, edit)}
+              onDraft={(content) =>
+                setLiveDraft(content === null ? null : { id: openNote.id, content })
+              }
+              onClose={closePanel}
+            />
+          </div>
+          {!fullPanel && (
+            <NotePanelDivider
+              fraction={fraction}
+              getArea={() => {
+                const rect = rootRef.current?.getBoundingClientRect()
+                return { left: rect?.left ?? 0, width: rect?.width ?? 0 }
+              }}
+              onPreview={setPreviewFraction}
+              onCommit={commitFraction}
+            />
           )}
-
-          {/* In-progress connection line */}
-          {connectFrom &&
-            connectCursor &&
-            (() => {
-              const from = noteById.get(connectFrom)
-              if (!from) return null
-              const f = posOf(from)
-              const fc = { x: f.x + from.width / 2, y: f.y + from.height / 2 }
-              const start = borderPoint(fc, from.width, from.height, connectCursor)
-              return (
-                <line
-                  x1={start.x}
-                  y1={start.y}
-                  x2={connectCursor.x}
-                  y2={connectCursor.y}
-                  stroke="#a080f0"
-                  strokeWidth={2}
-                  strokeDasharray="6 4"
-                  markerEnd="url(#note-arrow)"
-                  style={{ pointerEvents: 'none' }}
-                />
-              )
-            })()}
-        </svg>
-
-        {notes.map((note) => (
-          <StickyNoteCard
-            key={note.id}
-            note={note}
-            highlighted={note.id === props.searchTargetId}
-            scale={scale}
-            tasks={tasks}
-            onUpdate={(updates) => updateNote(note.id, updates)}
-            onDelete={() => setNoteToDelete(note.id)}
-            onStartConnect={() => startConnect(note.id)}
-            onDragMove={handleNoteDragMove}
-            onDragEnd={handleNoteDragEnd}
-            onOpenModal={note.type === 'text' ? undefined : () => setNoteModalId(note.id)}
-          />
-        ))}
-      </div>
-
-      {/* Empty state */}
-      {notes.length === 0 && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
-          <svg
-            width="32"
-            height="32"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#666666"
-            strokeWidth="1.5"
-          >
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <p className="text-[#666666] text-sm">
-            {mode === 'text'
-              ? 'Duplo clique para inserir texto'
-              : 'Duplo clique para criar uma nota'}
-          </p>
-        </div>
+        </>
       )}
-
-      {/* Floating toolbar */}
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2a2a30] border border-[#2b2b31] shadow-2xl backdrop-blur-sm pointer-events-auto">
-        {/* Mode: sticky note */}
-        <button
-          onClick={() => setMode('note')}
-          className={`p-1.5 rounded-lg transition-colors ${mode === 'note' ? 'bg-[#2a2a30] text-[#a080f0]' : 'text-[#999999] hover:text-[#d4d4d4] hover:bg-[#303036]'}`}
-          title="Modo nota (duplo clique)"
+      <div
+        ref={containerRef}
+        data-testid="canvas-area"
+        className={`relative min-w-0 flex-1 overflow-hidden select-none ${fullPanel && openNote ? 'hidden' : ''}`}
+        style={{
+          backgroundColor: 'var(--bg-primary)',
+          backgroundImage: 'radial-gradient(circle, var(--canvas-grid) 1px, transparent 1px)',
+          backgroundSize: `${dotSpacing}px ${dotSpacing}px`,
+          backgroundPosition: `${offset.x % dotSpacing}px ${offset.y % dotSpacing}px`,
+          cursor: connectFrom ? 'crosshair' : isPanning ? 'grabbing' : 'default'
+        }}
+        onMouseDown={handleMouseDown}
+        onDoubleClick={handleDoubleClick}
+      >
+        {/* Transformed canvas layer */}
+        <div
+          className="absolute top-0 left-0 origin-top-left"
+          style={{ transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})` }}
         >
+          {/* Connection layer (behind notes) */}
           <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+            className="absolute top-0 left-0"
+            width={1}
+            height={1}
+            style={{ overflow: 'visible', pointerEvents: 'none' }}
           >
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
+            <defs>
+              <marker
+                id="note-arrow"
+                viewBox="0 0 10 10"
+                refX={8}
+                refY={5}
+                markerWidth={6}
+                markerHeight={6}
+                orient="auto-start-reverse"
+              >
+                <path d="M0,0 L10,5 L0,10 z" fill="#a080f0" />
+              </marker>
+            </defs>
+
+            {notes.flatMap((from) =>
+              from.type === 'text'
+                ? []
+                : (from.connections ?? []).map((toId) => {
+                    const to = noteById.get(toId)
+                    if (!to || to.type === 'text') return null
+                    const f = posOf(from)
+                    const t = posOf(to)
+                    const fc = { x: f.x + from.width / 2, y: f.y + from.height / 2 }
+                    const tc = { x: t.x + to.width / 2, y: t.y + to.height / 2 }
+                    const start = borderPoint(fc, from.width, from.height, tc)
+                    const end = borderPoint(tc, to.width, to.height, fc)
+                    return (
+                      <g key={`${from.id}->${toId}`} className="group/conn">
+                        <line
+                          x1={start.x}
+                          y1={start.y}
+                          x2={end.x}
+                          y2={end.y}
+                          className="stroke-[#7c3aed] group-hover/conn:stroke-[#a080f0]"
+                          strokeWidth={2}
+                          markerEnd="url(#note-arrow)"
+                          style={{ pointerEvents: 'none' }}
+                        />
+                        <line
+                          x1={start.x}
+                          y1={start.y}
+                          x2={end.x}
+                          y2={end.y}
+                          stroke="transparent"
+                          strokeWidth={14}
+                          style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
+                          onClick={() => disconnectNotes(from.id, toId)}
+                        >
+                          <title>Clique para remover a conexão</title>
+                        </line>
+                      </g>
+                    )
+                  })
+            )}
+
+            {/* In-progress connection line */}
+            {connectFrom &&
+              connectCursor &&
+              (() => {
+                const from = noteById.get(connectFrom)
+                if (!from) return null
+                const f = posOf(from)
+                const fc = { x: f.x + from.width / 2, y: f.y + from.height / 2 }
+                const start = borderPoint(fc, from.width, from.height, connectCursor)
+                return (
+                  <line
+                    x1={start.x}
+                    y1={start.y}
+                    x2={connectCursor.x}
+                    y2={connectCursor.y}
+                    stroke="#a080f0"
+                    strokeWidth={2}
+                    strokeDasharray="6 4"
+                    markerEnd="url(#note-arrow)"
+                    style={{ pointerEvents: 'none' }}
+                  />
+                )
+              })()}
           </svg>
-        </button>
 
-        {/* Mode: text */}
-        <button
-          onClick={() => setMode('text')}
-          className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors ${mode === 'text' ? 'bg-[#2a2a30] text-[#a080f0]' : 'text-[#999999] hover:text-[#d4d4d4] hover:bg-[#303036]'}`}
-          title="Modo texto (duplo clique)"
-        >
-          Aa
-        </button>
+          {notes.map((note) => (
+            <StickyNoteCard
+              key={note.id}
+              note={
+                liveDraft && liveDraft.id === note.id
+                  ? { ...note, content: liveDraft.content }
+                  : note
+              }
+              highlighted={note.id === props.searchTargetId || note.id === openNoteId}
+              scale={scale}
+              tasks={tasks}
+              onUpdate={(updates) => updateNote(note.id, updates)}
+              onDelete={() => setNoteToDelete(note.id)}
+              onStartConnect={() => startConnect(note.id)}
+              onDragMove={handleNoteDragMove}
+              onDragEnd={handleNoteDragEnd}
+              onOpenModal={note.type === 'text' ? undefined : () => setOpenNoteId(note.id)}
+            />
+          ))}
+        </div>
 
-        {/* Color swatches — only in note mode */}
-        {mode === 'note' && (
-          <>
-            <div className="w-px h-4 bg-[#2a2a30] mx-0.5 shrink-0" />
-            <div className="grid grid-cols-6 gap-1">
-              {NOTE_COLORS.map((color) => (
-                <button
-                  key={color}
-                  onClick={() => setSelectedColor(color)}
-                  className="w-4 h-4 rounded-full transition-transform hover:scale-110 shrink-0"
-                  style={{
-                    backgroundColor: color,
-                    boxShadow:
-                      selectedColor === color
-                        ? `0 0 0 2px var(--bg-primary), 0 0 0 3.5px ${color}`
-                        : '0 0 0 1px rgba(255,255,255,0.1)'
-                  }}
-                  title={color}
-                />
-              ))}
-            </div>
-          </>
+        {/* Empty state */}
+        {notes.length === 0 && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 pointer-events-none">
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#666666"
+              strokeWidth="1.5"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <p className="text-[#666666] text-sm">
+              {mode === 'text'
+                ? 'Duplo clique para inserir texto'
+                : 'Duplo clique para criar uma nota'}
+            </p>
+          </div>
         )}
 
-        <div className="w-px h-4 bg-[#2a2a30] mx-0.5 shrink-0" />
-
-        {/* Zoom out */}
-        <button
-          onClick={handleZoomOut}
-          className="p-1.5 rounded-lg text-[#999999] hover:text-[#d4d4d4] hover:bg-[#2a2a30] transition-colors"
-          title="Diminuir zoom (scroll)"
-        >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
+        {/* Floating toolbar */}
+        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#2a2a30] border border-[#2b2b31] shadow-2xl backdrop-blur-sm pointer-events-auto">
+          {/* Mode: sticky note */}
+          <button
+            onClick={() => setMode('note')}
+            className={`p-1.5 rounded-lg transition-colors ${mode === 'note' ? 'bg-[#2a2a30] text-[#a080f0]' : 'text-[#999999] hover:text-[#d4d4d4] hover:bg-[#303036]'}`}
+            title="Modo nota (duplo clique)"
           >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            <line x1="8" y1="11" x2="14" y2="11" />
-          </svg>
-        </button>
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+            </svg>
+          </button>
 
-        <span className="text-[11px] text-[#999999] w-10 text-center tabular-nums font-mono shrink-0">
-          {Math.round(scale * 100)}%
-        </span>
-
-        {/* Zoom in */}
-        <button
-          onClick={handleZoomIn}
-          className="p-1.5 rounded-lg text-[#999999] hover:text-[#d4d4d4] hover:bg-[#2a2a30] transition-colors"
-          title="Aumentar zoom (scroll)"
-        >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.5"
+          {/* Mode: text */}
+          <button
+            onClick={() => setMode('text')}
+            className={`px-2 py-1 rounded-lg text-[11px] font-bold transition-colors ${mode === 'text' ? 'bg-[#2a2a30] text-[#a080f0]' : 'text-[#999999] hover:text-[#d4d4d4] hover:bg-[#303036]'}`}
+            title="Modo texto (duplo clique)"
           >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            <line x1="11" y1="8" x2="11" y2="14" />
-            <line x1="8" y1="11" x2="14" y2="11" />
-          </svg>
-        </button>
+            Aa
+          </button>
 
-        <div className="w-px h-4 bg-[#2a2a30] mx-0.5 shrink-0" />
+          {/* Color swatches — only in note mode */}
+          {mode === 'note' && (
+            <>
+              <div className="w-px h-4 bg-[#2a2a30] mx-0.5 shrink-0" />
+              <div className="grid grid-cols-6 gap-1">
+                {NOTE_COLORS.map((color) => (
+                  <button
+                    key={color}
+                    onClick={() => setSelectedColor(color)}
+                    className="w-4 h-4 rounded-full transition-transform hover:scale-110 shrink-0"
+                    style={{
+                      backgroundColor: color,
+                      boxShadow:
+                        selectedColor === color
+                          ? `0 0 0 2px var(--bg-primary), 0 0 0 3.5px ${color}`
+                          : '0 0 0 1px rgba(255,255,255,0.1)'
+                    }}
+                    title={color}
+                  />
+                ))}
+              </div>
+            </>
+          )}
 
-        {/* Reset / center view */}
-        <button
-          onClick={handleResetView}
-          className="p-1.5 rounded-lg text-[#999999] hover:text-[#d4d4d4] hover:bg-[#2a2a30] transition-colors"
-          title="Centralizar (100%)"
-        >
-          <svg
-            width="13"
-            height="13"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
+          <div className="w-px h-4 bg-[#2a2a30] mx-0.5 shrink-0" />
+
+          {/* Zoom out */}
+          <button
+            onClick={handleZoomOut}
+            className="p-1.5 rounded-lg text-[#999999] hover:text-[#d4d4d4] hover:bg-[#2a2a30] transition-colors"
+            title="Diminuir zoom (scroll)"
           >
-            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-            <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
-            <path d="M3 16v3a2 2 0 0 0 2 2h3" />
-            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
-          </svg>
-        </button>
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              <line x1="8" y1="11" x2="14" y2="11" />
+            </svg>
+          </button>
+
+          <span className="text-[11px] text-[#999999] w-10 text-center tabular-nums font-mono shrink-0">
+            {Math.round(scale * 100)}%
+          </span>
+
+          {/* Zoom in */}
+          <button
+            onClick={handleZoomIn}
+            className="p-1.5 rounded-lg text-[#999999] hover:text-[#d4d4d4] hover:bg-[#2a2a30] transition-colors"
+            title="Aumentar zoom (scroll)"
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+            >
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              <line x1="11" y1="8" x2="11" y2="14" />
+              <line x1="8" y1="11" x2="14" y2="11" />
+            </svg>
+          </button>
+
+          <div className="w-px h-4 bg-[#2a2a30] mx-0.5 shrink-0" />
+
+          {/* Reset / center view */}
+          <button
+            onClick={handleResetView}
+            className="p-1.5 rounded-lg text-[#999999] hover:text-[#d4d4d4] hover:bg-[#2a2a30] transition-colors"
+            title="Centralizar (100%)"
+          >
+            <svg
+              width="13"
+              height="13"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+            >
+              <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+              <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+            </svg>
+          </button>
+        </div>
       </div>
-
-      {/* Note edit modal */}
-      {noteInModal && (
-        <NoteModal
-          note={noteInModal}
-          onSave={({
-            content,
-            color,
-            borderStyle,
-            taskIds,
-            connections,
-            goalIds,
-            completedAt,
-            fontSize,
-            width
-          }) => {
-            updateNote(noteInModal.id, {
-              content,
-              color,
-              borderStyle,
-              taskIds,
-              connections,
-              goalIds,
-              fontSize,
-              width,
-              completedAt
-            })
-            setNoteModalId(null)
-          }}
-          onClose={() => setNoteModalId(null)}
-        />
-      )}
 
       {/* Delete confirmation */}
       <ConfirmDialog

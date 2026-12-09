@@ -249,8 +249,16 @@ export function createBackupSlice(storage: StorageDep): StateCreator<
       const featurePreferences = Array.isArray(backup.featurePreferences)
         ? (normalizeFeaturePreferences(backup.featurePreferences) ?? [])
         : get().featurePreferences
-      const uiPreferences = backup.uiPreferences
+      const importedUiPreferences = backup.uiPreferences
         ? normalizeUiPreferences(backup.uiPreferences)
+        : null
+      // An older backup has uiPreferences but not the note panel width: keep the
+      // width this machine already chose instead of resetting it.
+      const localNotePanelWidth = get().uiPreferences.notePanelWidth
+      const uiPreferences = importedUiPreferences
+        ? importedUiPreferences.notePanelWidth === undefined && localNotePanelWidth !== undefined
+          ? { ...importedUiPreferences, notePanelWidth: localNotePanelWidth }
+          : importedUiPreferences
         : get().uiPreferences
       set({
         projects,

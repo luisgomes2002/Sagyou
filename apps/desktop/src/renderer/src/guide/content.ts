@@ -179,7 +179,7 @@ const organizacao: GuideArticle[] = [
     blocks: [
       {
         type: 'p',
-        text: 'O Canvas é um espaço visual por projeto para notas livres. Você pode posicionar notas, conectá-las e vinculá-las a tarefas ou metas. Blocos de texto servem só de rótulo: têm tamanho e largura, mas não se conectam.'
+        text: 'O Canvas é um espaço visual por projeto para notas livres. Você pode posicionar notas, conectá-las e vinculá-las a tarefas ou metas. Clique numa nota para editá-la num painel à esquerda, ao lado do canvas: ele salva sozinho e a largura se ajusta arrastando a borda. Blocos de texto servem só de rótulo: têm tamanho e largura, mas não se conectam.'
       }
     ],
     target: { view: 'canvas' }
