@@ -604,6 +604,9 @@ Não "simplifique" nenhuma destas sem ler o comentário que as acompanha:
   ao nó **Geral**, criado só quando algo depende dele. Memórias ativas são lidas por
   `ai:memory:list` ao abrir o grafo (fora do Zustand) e ligam-se por tags em comum
   (arestas `tag`, no máximo `MEMORY_TAG_LINK_LIMIT` = 3 por memória, sem handoffs).
+- **Rascunho fora da store** (texto de um editor aberto, como o painel de notas do Canvas)
+  se registra em `services/pendingEdits.ts`: o `_flushPersist` o grava antes de salvar,
+  senão bloquear o Sagyou ou fechar o app perde o que foi digitado. Detalhe no `CLAUDE.md`.
 - **Múltiplos cronômetros** (`activeTimers: ActiveTimer[]`, 1 por task) — vários
   timers correm ao mesmo tempo. `startTimer(taskId)` adiciona sem parar os outros;
   `stopTimer(taskId)` credita só aquele. Só `activeTimers` é gravado e lido no
