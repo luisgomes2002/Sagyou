@@ -206,12 +206,12 @@ describe('NoteLinksDrawer', () => {
     expect(screen.getByText('Nenhum resultado')).toBeInTheDocument()
   })
 
-  it('Escape com um menu aberto fecha só o menu e marca o evento como tratado', async () => {
+  it('Escape com um menu aberto fecha só o menu e o evento não chega ao resto da tela', async () => {
     const onOpenChange = vi.fn()
     renderDrawer({ onOpenChange })
-    const seen: boolean[] = []
+    const reached: string[] = []
     const spy = (e: KeyboardEvent): void => {
-      seen.push(e.defaultPrevented)
+      reached.push(e.key)
     }
     window.addEventListener('keydown', spy)
 
@@ -221,7 +221,8 @@ describe('NoteLinksDrawer', () => {
 
     window.removeEventListener('keydown', spy)
     expect(screen.queryByPlaceholderText('Filtrar...')).not.toBeInTheDocument()
-    expect(seen.at(-1)).toBe(true)
+    // O painel escuta Escape na janela: se o evento chegasse lá, ele fecharia junto.
+    expect(reached).not.toContain('Escape')
     expect(onOpenChange).not.toHaveBeenCalled()
   })
 
