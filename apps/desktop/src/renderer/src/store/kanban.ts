@@ -51,6 +51,7 @@ import { createFinancialSlice } from './slices/financial'
 import type { BackupSlice } from './slices/backup'
 import { createBackupSlice } from './slices/backup'
 import { isDataLocked } from '../services/lockState'
+import { flushPendingEdits } from '../services/pendingEdits'
 
 const storage = new ElectronStorage()
 let _persistTimer: ReturnType<typeof setTimeout> | null = null
@@ -149,6 +150,8 @@ const createCoreSlice: StateCreator<KanbanStore, [], [], CoreSlice> = (set, get)
   syncGeneration: 0,
 
   _flushPersist: async () => {
+    // Drafts held by open editors go into the store first, so this save has them.
+    flushPendingEdits()
     if (_persistTimer !== null) {
       clearTimeout(_persistTimer)
       _persistTimer = null
