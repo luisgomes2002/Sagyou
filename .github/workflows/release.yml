@@ -107,7 +107,10 @@ jobs:
 
   build-linux:
     needs: check
-    runs-on: ubuntu-latest
+    # The oldest runner on purpose: native modules and the MarkItDown runtime require
+    # at least the glibc of the machine that built them (ubuntu-latest moving to 26.04
+    # shipped an app that did not start on Ubuntu 24.04).
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -124,6 +127,20 @@ jobs:
       # Builds only AppImage and deb; snap is skipped (requires snapcraft not available on runners)
       - run: npm run prepare:markitdown && npx electron-vite build && npx electron-builder --linux AppImage deb --publish never
         working-directory: apps/desktop
+      - name: No binary needs a newer glibc than 2.35
+        working-directory: apps/desktop
+        run: |
+          max=2.35
+          fail=0
+          test -d dist/linux-unpacked
+          while IFS= read -r -d '' f; do
+            need="$(objdump -T "$f" 2>/dev/null | grep -o 'GLIBC_[0-9.]*' | cut -d_ -f2 | sort -Vu | tail -1)"
+            if [ -n "$need" ] && [ "$(printf '%s\n%s\n' "$max" "$need" | sort -V | tail -1)" != "$max" ]; then
+              echo "$f needs GLIBC $need"
+              fail=1
+            fi
+          done < <(find dist/linux-unpacked -type f -print0)
+          exit $fail
       - name: Every installer and update manifest exists
         shell: bash
         working-directory: apps/desktop
