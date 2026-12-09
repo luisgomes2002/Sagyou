@@ -266,7 +266,8 @@ export function StickyNoteCard({
     <div
       data-note="true"
       data-note-id={note.id}
-      className={`group absolute select-none ${highlighted ? 'z-20 ring-4 ring-[#a080f0] rounded-lg' : ''}`}
+      tabIndex={-1}
+      className={`group absolute select-none outline-none ${highlighted ? 'z-20 ring-4 ring-[#a080f0] rounded-lg' : ''}`}
       style={{ left: localPos.x, top: localPos.y, width: note.width }}
       onDoubleClick={(e) => e.stopPropagation()}
     >
