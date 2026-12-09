@@ -60,7 +60,7 @@ export function NotePanelDivider({
   const onKeyDown = (e: React.KeyboardEvent): void => {
     if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
     e.preventDefault()
-    const next = stepFraction(fraction, e.key === 'ArrowRight' ? 1 : -1)
+    const next = stepFraction(fraction, e.key === 'ArrowLeft' ? 1 : -1)
     if (next !== fraction) onCommit(next)
   }
 

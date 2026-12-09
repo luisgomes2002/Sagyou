@@ -15,6 +15,16 @@ function clampFraction(value: number): number {
   return Math.min(NOTE_PANEL_MAX_WIDTH, Math.max(NOTE_PANEL_MIN_WIDTH, value))
 }
 
+/** Longest wait for the closing animation before the panel is removed anyway. */
+export const NOTE_PANEL_CLOSE_FALLBACK_MS = 400
+
+/** False with "reduce motion" (app or system) and where there is no media query (tests). */
+export function canAnimateNotePanel(reduceMotion: boolean): boolean {
+  if (reduceMotion) return false
+  const query = window.matchMedia?.('(prefers-reduced-motion: reduce)')
+  return !!query && !query.matches
+}
+
 /** A saved width is used only inside 0.3–0.5; anything else is the default. */
 export function resolveNotePanelFraction(value: number | undefined): number {
   if (
@@ -32,9 +42,10 @@ export function notePanelLayout(areaWidth: number, fraction: number | undefined)
   return { mode: 'split', panelWidth: Math.round(areaWidth * resolveNotePanelFraction(fraction)) }
 }
 
+/** The panel sits on the right, so its width runs from the pointer to the area's right edge. */
 export function fractionFromPointer(areaLeft: number, areaWidth: number, pointerX: number): number {
   if (!(areaWidth > 0)) return NOTE_PANEL_DEFAULT
-  return clampFraction((pointerX - areaLeft) / areaWidth)
+  return clampFraction((areaLeft + areaWidth - pointerX) / areaWidth)
 }
 
 export function stepFraction(current: number, direction: -1 | 1): number {

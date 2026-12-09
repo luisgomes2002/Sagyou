@@ -1,4 +1,4 @@
-// Canvas com o editor da nota num painel à esquerda (spec 2026-12-09-notas-painel-lateral).
+// Canvas com o editor da nota num painel à direita (spec 2026-12-09-notas-painel-lateral).
 import { act, fireEvent, render, screen, type RenderResult } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -13,7 +13,7 @@ vi.mock('../../services/ElectronStorage', () => {
 
 import { CanvasView } from '../../components/views/CanvasView'
 import { useKanbanStore } from '../../store/kanban'
-import { NOTE_AUTOSAVE_MS } from '../../utils/notePanel'
+import { NOTE_AUTOSAVE_MS, NOTE_PANEL_CLOSE_FALLBACK_MS } from '../../utils/notePanel'
 import { DEFAULT_UI_PREFERENCES, NOTE_COLORS } from '@sagyou/core/types'
 import type { Project, StickyNote } from '@sagyou/core/types'
 
@@ -172,12 +172,60 @@ describe('CanvasView com o painel da nota', () => {
       expect(storeNote('n1')?.content).toBe('Nota um')
     })
 
-    it('a nota aberta fica destacada no canvas', () => {
+    it('clicar numa nota não põe borda de destaque no card', () => {
       renderCanvas()
       setAreaWidth(1200)
       fireEvent.click(screen.getByText('Nota um'))
-      expect(card('n1')).toHaveClass('ring-4')
-      expect(card('n2')).not.toHaveClass('ring-4')
+      expect(card('n1')).not.toHaveClass('ring-4')
+    })
+
+    it('o painel fica depois do canvas, à direita', () => {
+      const { area, root } = renderCanvas()
+      setAreaWidth(1200)
+      fireEvent.click(screen.getByText('Nota um'))
+      expect(root().firstElementChild).toBe(area())
+      expect(root().lastElementChild).toBe(screen.getByTestId('note-panel-slot'))
+    })
+
+    it('com animação, o painel só sai quando termina de deslizar', () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+      renderCanvas()
+      setAreaWidth(1200)
+      fireEvent.click(screen.getByText('Nota um'))
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+      const slot = screen.getByTestId('note-panel-slot')
+      expect(slot).toHaveAttribute('data-closing', 'true')
+
+      fireEvent.animationEnd(slot)
+      expect(panel()).not.toBeInTheDocument()
+    })
+
+    it('sem o fim da animação, o painel sai pelo tempo limite', () => {
+      vi.useFakeTimers()
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+      renderCanvas()
+      setAreaWidth(1200)
+      fireEvent.click(screen.getByText('Nota um'))
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+
+      act(() => {
+        vi.advanceTimersByTime(NOTE_PANEL_CLOSE_FALLBACK_MS)
+      })
+      expect(panel()).not.toBeInTheDocument()
+    })
+
+    it('clicar em outra nota enquanto fecha mantém o painel aberto nela', () => {
+      vi.stubGlobal('matchMedia', () => ({ matches: false }))
+      renderCanvas()
+      setAreaWidth(1200)
+      fireEvent.click(screen.getByText('Nota um'))
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+
+      fireEvent.click(screen.getByText('Nota dois'))
+
+      expect(screen.getByTestId('note-panel-slot')).toHaveAttribute('data-closing', 'false')
+      expect(textField().value).toBe('Nota dois')
     })
 
     it('ao fechar, o foco volta para o card da nota', () => {
@@ -218,7 +266,7 @@ describe('CanvasView com o painel da nota', () => {
       const separator = screen.getByRole('separator', { name: 'Redimensionar o painel da nota' })
 
       fireEvent.mouseDown(separator, { button: 0, clientX: 600 })
-      fireEvent.mouseMove(window, { clientX: 420 })
+      fireEvent.mouseMove(window, { clientX: 780 })
       expect(panel()?.parentElement).toHaveStyle({ width: '420px' })
       expect(useKanbanStore.getState().uiPreferences.notePanelWidth).toBeUndefined()
 
@@ -234,7 +282,7 @@ describe('CanvasView com o painel da nota', () => {
       vi.spyOn(root(), 'getBoundingClientRect').mockReturnValue(rect(0, 0, 1200))
       const separator = screen.getByRole('separator', { name: 'Redimensionar o painel da nota' })
       fireEvent.mouseDown(separator, { button: 0, clientX: 600 })
-      fireEvent.mouseMove(window, { clientX: 420 })
+      fireEvent.mouseMove(window, { clientX: 780 })
       expect(panel()?.parentElement).toHaveStyle({ width: '420px' })
 
       fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
@@ -249,7 +297,8 @@ describe('CanvasView com o painel da nota', () => {
       setAreaWidth(899)
       fireEvent.click(screen.getByText('Nota um'))
 
-      expect(panel()?.parentElement).toHaveStyle({ width: '100%' })
+      expect(screen.getByTestId('note-panel-slot')).toHaveStyle({ width: '100%' })
+      expect(panel()?.parentElement).toHaveStyle({ width: '899px' })
       expect(screen.queryByRole('separator')).not.toBeInTheDocument()
       expect(area()).toBeInTheDocument()
       expect(area()).toHaveClass('hidden')
