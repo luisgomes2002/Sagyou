@@ -41,7 +41,7 @@ No Canvas, clicar numa nota comum abre o `NoteModal`: uma camada que cobre a jan
 - **Indicador.** Texto discreto na barra do painel: "Salvando…" e depois "Salvo" (`aria-live="polite"`). Sem cor chamativa.
 - **Nota em edição.** O card da nota aberta fica com o destaque que o canvas já usa (anel roxo) para mostrar qual nota está no painel.
 - **Fechar.** Botão "Fechar" e Escape. Se a gaveta de Conexões ou um menu de vínculo estiver aberto, o Escape fecha primeiro isso.
-- **Nota removida com o painel aberto** (apagada no canvas, ou por outro aparelho via sync): o painel fecha. Se a nota mudar em outro aparelho enquanto está aberta, vale a regra de hoje: a última gravação ganha e o sync guarda a perdedora como conflito. Não há mesclagem dentro do painel.
+- **Nota removida com o painel aberto** (apagada no canvas, ou por outro aparelho via sync): o painel fecha. Se o texto da nota mudar por fora (outro aparelho ou um agente pelo MCP) enquanto há texto sendo digitado, a última gravação ganha, sem conflito registrado, com uma exceção: um rascunho que voltou ao texto original não desfaz a mudança de fora. Não há mesclagem dentro do painel.
 - **Botões.** Saem "Salvar" e "Salvar e fechar". O campo "Concluída" continua, na barra de baixo.
 
 ## Comportamento

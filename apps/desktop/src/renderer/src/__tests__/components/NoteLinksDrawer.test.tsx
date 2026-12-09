@@ -133,6 +133,22 @@ describe('NoteLinksDrawer', () => {
     expect(onOpenChange).toHaveBeenCalledWith(true)
   })
 
+  it('o total conta só os vínculos que ainda existem (um id órfão não entra)', () => {
+    render(
+      <NoteLinksDrawer
+        noteId="self"
+        taskIds={['aberta', 'apagada']}
+        connections={['ja', 'sumiu']}
+        goalIds={['g1', 'nao-existe']}
+        onChange={vi.fn()}
+        open={false}
+        onOpenChange={vi.fn()}
+      />
+    )
+    const strip = screen.getByRole('button', { name: 'Conexões' })
+    expect(within(strip).getByText('3')).toBeInTheDocument()
+  })
+
   it('aberta, mostra as três listas e o botão de recolher', async () => {
     const { onOpenChange } = renderDrawer({
       taskIds: ['aberta'],

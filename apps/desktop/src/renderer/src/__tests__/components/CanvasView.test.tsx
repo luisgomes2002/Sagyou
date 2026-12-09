@@ -156,6 +156,20 @@ describe('CanvasView com o painel da nota', () => {
       expect(textField().value).toBe('Nota dois')
       // Sem esperar 1500 ms: a troca grava o que estava pendente.
       expect(storeNote('n1')?.content).toBe('editada')
+      // E só nela: a nota para a qual se trocou não é tocada.
+      expect(storeNote('n2')?.content).toBe('Nota dois')
+    })
+
+    it('o card da nota aberta acompanha o que se digita, antes da gravação', () => {
+      renderCanvas()
+      setAreaWidth(1200)
+      fireEvent.click(screen.getByText('Nota um'))
+
+      fireEvent.change(textField(), { target: { value: 'digitando agora' } })
+
+      expect(card('n1')).toHaveTextContent('digitando agora')
+      // A store ainda tem o texto antigo: a gravação vem depois da pausa.
+      expect(storeNote('n1')?.content).toBe('Nota um')
     })
 
     it('a nota aberta fica destacada no canvas', () => {
@@ -211,6 +225,23 @@ describe('CanvasView com o painel da nota', () => {
       fireEvent.mouseUp(window)
       expect(useKanbanStore.getState().uiPreferences.notePanelWidth).toBe(0.35)
       expect(panel()?.parentElement).toHaveStyle({ width: '420px' })
+    })
+
+    it('fechar o painel no meio de um arrasto descarta a largura de prévia', () => {
+      const { root } = renderCanvas()
+      setAreaWidth(1200)
+      fireEvent.click(screen.getByText('Nota um'))
+      vi.spyOn(root(), 'getBoundingClientRect').mockReturnValue(rect(0, 0, 1200))
+      const separator = screen.getByRole('separator', { name: 'Redimensionar o painel da nota' })
+      fireEvent.mouseDown(separator, { button: 0, clientX: 600 })
+      fireEvent.mouseMove(window, { clientX: 420 })
+      expect(panel()?.parentElement).toHaveStyle({ width: '420px' })
+
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+      fireEvent.click(screen.getByText('Nota um'))
+
+      expect(panel()?.parentElement).toHaveStyle({ width: '600px' })
+      expect(useKanbanStore.getState().uiPreferences.notePanelWidth).toBeUndefined()
     })
 
     it('com a área abaixo de 900 px o painel ocupa tudo, sem divisor, e o canvas fica montado e escondido', () => {
@@ -278,7 +309,7 @@ describe('CanvasView com o painel da nota', () => {
   })
 
   describe('nenhuma tecla se perde', () => {
-    it('bloquear ou fechar o app (_flushPersist) grava o texto pendente', async () => {
+    it('o salvamento da store (que o bloqueio e o fechamento chamam) grava o texto pendente', async () => {
       renderCanvas()
       setAreaWidth(1200)
       fireEvent.click(screen.getByText('Nota um'))

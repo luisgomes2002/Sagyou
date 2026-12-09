@@ -38,6 +38,7 @@ const baseNote: StickyNote = {
 type Setup = Omit<RenderResult, 'rerender'> & {
   onChange: ReturnType<typeof vi.fn>
   onClose: ReturnType<typeof vi.fn>
+  onDraft: ReturnType<typeof vi.fn>
   field: () => HTMLTextAreaElement
   type: (value: string) => void
   rerender: (next: StickyNote) => void
@@ -46,8 +47,15 @@ type Setup = Omit<RenderResult, 'rerender'> & {
 function setup(note: StickyNote = baseNote, extra: { linksOpen?: boolean } = {}): Setup {
   const onChange = vi.fn()
   const onClose = vi.fn()
+  const onDraft = vi.fn()
   const view = render(
-    <NoteEditorPanel note={note} onChange={onChange} onClose={onClose} {...extra} />
+    <NoteEditorPanel
+      note={note}
+      onChange={onChange}
+      onClose={onClose}
+      onDraft={onDraft}
+      {...extra}
+    />
   )
   const field = (): HTMLTextAreaElement =>
     screen.getByPlaceholderText('Escreva o conteúdo da nota...') as HTMLTextAreaElement
@@ -55,8 +63,16 @@ function setup(note: StickyNote = baseNote, extra: { linksOpen?: boolean } = {})
     fireEvent.change(field(), { target: { value } })
   }
   const rerender = (next: StickyNote): void =>
-    view.rerender(<NoteEditorPanel note={next} onChange={onChange} onClose={onClose} {...extra} />)
-  return { ...view, onChange, onClose, field, type, rerender }
+    view.rerender(
+      <NoteEditorPanel
+        note={next}
+        onChange={onChange}
+        onClose={onClose}
+        onDraft={onDraft}
+        {...extra}
+      />
+    )
+  return { ...view, onChange, onClose, onDraft, field, type, rerender }
 }
 
 const wait = (ms: number): void => {
@@ -291,6 +307,85 @@ describe('NoteEditorPanel', () => {
     for (const [edit] of onChange.mock.calls) {
       for (const key of Object.keys(edit)) expect(allowed).toContain(key)
     }
+  })
+
+  it('cada tecla avisa o rascunho (para o card seguir) e, depois de gravar, devolve null', () => {
+    const { onDraft, type } = setup()
+    type('a')
+    expect(onDraft).toHaveBeenLastCalledWith('a')
+    type('ab')
+    expect(onDraft).toHaveBeenLastCalledWith('ab')
+
+    wait(NOTE_AUTOSAVE_MS)
+    expect(onDraft).toHaveBeenLastCalledWith(null)
+  })
+
+  it('um rascunho que voltou ao texto original não desfaz uma mudança que veio de fora', () => {
+    const { onChange, field, type, rerender } = setup()
+    type('a')
+    type('texto inicial')
+    rerender({ ...baseNote, content: 'texto do agente' })
+
+    wait(NOTE_AUTOSAVE_MS)
+
+    expect(onChange).not.toHaveBeenCalled()
+    expect(field().value).toBe('texto do agente')
+  })
+
+  it('um rascunho diferente do original ainda é gravado quando o texto mudou por fora (a última gravação ganha)', () => {
+    const { onChange, type, rerender } = setup()
+    type('meu texto')
+    rerender({ ...baseNote, content: 'texto do agente' })
+
+    wait(NOTE_AUTOSAVE_MS)
+
+    expect(onChange).toHaveBeenCalledWith({ content: 'meu texto' })
+  })
+
+  describe('Escape', () => {
+    const outside: HTMLElement[] = []
+    const mount = (html: string): HTMLElement => {
+      const holder = document.createElement('div')
+      holder.innerHTML = html
+      document.body.appendChild(holder)
+      outside.push(holder)
+      return holder
+    }
+    afterEach(() => {
+      outside.splice(0).forEach((el) => el.remove())
+    })
+
+    it('uma conversão de IME cancelada com Escape não fecha o painel', () => {
+      const { onClose, field } = setup()
+      fireEvent.keyDown(field(), { key: 'Escape', isComposing: true })
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('com o foco fora do painel, num botão (um card, o divisor), fecha', () => {
+      const { onClose } = setup()
+      const button = mount('<button type="button">card</button>').querySelector('button')!
+      button.focus()
+      fireEvent.keyDown(button, { key: 'Escape' })
+      expect(onClose).toHaveBeenCalledTimes(1)
+    })
+
+    it('com o foco num campo de texto fora do painel, não fecha', () => {
+      const { onClose } = setup()
+      const input = mount('<input type="text" />').querySelector('input')!
+      input.focus()
+      fireEvent.keyDown(input, { key: 'Escape' })
+      expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('com o foco dentro de um diálogo, não fecha', () => {
+      const { onClose } = setup()
+      const button = mount('<div role="dialog"><button type="button">ok</button></div>').querySelector(
+        'button'
+      )!
+      button.focus()
+      fireEvent.keyDown(button, { key: 'Escape' })
+      expect(onClose).not.toHaveBeenCalled()
+    })
   })
 
   it('uma mudança de fora (outro aparelho) aparece no texto quando não há digitação pendente', () => {

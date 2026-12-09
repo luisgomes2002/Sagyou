@@ -120,7 +120,8 @@ export function NoteLinksDrawer({
       .slice(0, 25)
   }, [allGoals, goalIds, search])
 
-  const total = taskIds.length + connections.length + goalIds.length
+  // Only links that still exist: a deleted task or goal can leave its id behind in the note.
+  const total = linkedTasks.length + connectedNotes.length + connectedGoals.length
 
   const toggleDropdown = (which: Dropdown): void => {
     setOpenDropdown(openDropdown === which ? null : which)
@@ -140,6 +141,7 @@ export function NoteLinksDrawer({
     <div className="p-1.5 border-b border-[#2b2b31]">
       <input
         type="text"
+        aria-label="Filtrar"
         value={ddSearch}
         onChange={(e) => setDdSearch(e.target.value)}
         placeholder="Filtrar..."
@@ -152,11 +154,11 @@ export function NoteLinksDrawer({
   const menuClass =
     'absolute left-0 right-0 top-full mt-1 rounded-lg border border-[#2b2b31] bg-[#16161a] shadow-xl z-30 max-h-52 flex flex-col'
   const triggerClass =
-    'w-full flex items-center justify-between px-2 py-1.5 rounded-md border border-[#2b2b31] text-[11px] text-[#666] hover:text-[#999] hover:bg-[#222227]'
+    'w-full flex items-center justify-between px-2 py-1.5 rounded-md border border-[#2b2b31] text-[11px] text-[#999999] hover:text-[#d4d4d4] hover:bg-[#222227]'
   const chipClass =
     'flex items-center gap-1.5 px-2 py-1 mt-1 rounded-md bg-[#16161a] border border-[#2b2b31]'
   const removeClass = 'p-0.5 rounded hover:bg-[#222227] hover:text-red-400'
-  const headingClass = 'text-[10px] font-semibold uppercase tracking-wider text-[#555]'
+  const headingClass = 'text-[10px] font-semibold uppercase tracking-wider text-[#999999]'
 
   return (
     <>
@@ -193,7 +195,7 @@ export function NoteLinksDrawer({
               type="button"
               aria-label="Recolher conexões"
               onClick={() => onOpenChange(false)}
-              className="p-0.5 rounded text-[#555] hover:text-[#999] hover:bg-[#222227]"
+              className="p-0.5 rounded text-[#999999] hover:text-[#d4d4d4] hover:bg-[#222227]"
             >
               <svg
                 width="12"
@@ -223,7 +225,7 @@ export function NoteLinksDrawer({
                       ⬤
                     </span>
                     <span className="text-[11px] text-[#ccc] truncate flex-1">{t.title}</span>
-                    {proj && <span className="text-[9px] text-[#555] shrink-0">{proj.name}</span>}
+                    {proj && <span className="text-[9px] text-[#999999] shrink-0">{proj.name}</span>}
                     <button
                       type="button"
                       aria-label={`Remover vínculo com ${t.title}`}
@@ -248,7 +250,7 @@ export function NoteLinksDrawer({
                     {filterBox}
                     <div className="overflow-y-auto flex-1">
                       {availTasks.length === 0 ? (
-                        <p className="px-3 py-2 text-[11px] text-[#555]">Nenhum resultado</p>
+                        <p className="px-3 py-2 text-[11px] text-[#999999]">Nenhum resultado</p>
                       ) : (
                         availTasks.map((t) => {
                           const proj = activeProjects.find((p) => p.id === t.projectId)
@@ -272,7 +274,7 @@ export function NoteLinksDrawer({
                                 {t.title}
                               </span>
                               {proj && (
-                                <span className="text-[9px] text-[#555] shrink-0">{proj.name}</span>
+                                <span className="text-[9px] text-[#999999] shrink-0">{proj.name}</span>
                               )}
                             </button>
                           )
@@ -320,7 +322,7 @@ export function NoteLinksDrawer({
                     {filterBox}
                     <div className="overflow-y-auto flex-1">
                       {availNotes.length === 0 ? (
-                        <p className="px-3 py-2 text-[11px] text-[#555]">Nenhum resultado</p>
+                        <p className="px-3 py-2 text-[11px] text-[#999999]">Nenhum resultado</p>
                       ) : (
                         availNotes.map((fn) => (
                           <button
@@ -357,7 +359,7 @@ export function NoteLinksDrawer({
                     style={{ backgroundColor: cg.color }}
                   />
                   <span className="text-[11px] text-[#ccc] truncate flex-1">{cg.title}</span>
-                  <span className="text-[9px] text-[#555]">
+                  <span className="text-[9px] text-[#999999]">
                     {cg.target} {cg.unit}
                   </span>
                   <button
@@ -383,7 +385,7 @@ export function NoteLinksDrawer({
                     {filterBox}
                     <div className="overflow-y-auto flex-1">
                       {availGoals.length === 0 ? (
-                        <p className="px-3 py-2 text-[11px] text-[#555]">Nenhum resultado</p>
+                        <p className="px-3 py-2 text-[11px] text-[#999999]">Nenhum resultado</p>
                       ) : (
                         availGoals.map((g) => (
                           <button
@@ -400,7 +402,7 @@ export function NoteLinksDrawer({
                               style={{ backgroundColor: g.color }}
                             />
                             <span className="text-[11px] text-[#ccc]">{g.title}</span>
-                            <span className="text-[9px] text-[#555]">
+                            <span className="text-[9px] text-[#999999]">
                               {g.target} {g.unit}
                             </span>
                           </button>

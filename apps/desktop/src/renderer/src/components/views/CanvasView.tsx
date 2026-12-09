@@ -73,6 +73,8 @@ export function CanvasView(props: Props) {
   const restoreFocusRef = useRef<string | null>(null)
   const [areaWidth, setAreaWidth] = useState(0)
   const [previewFraction, setPreviewFraction] = useState<number | null>(null)
+  // The text being typed in the panel, shown on the note's card at once (the store gets it later).
+  const [liveDraft, setLiveDraft] = useState<{ id: string; content: string } | null>(null)
   const savedFraction = useKanbanStore((s) => s.uiPreferences.notePanelWidth)
   const centeredSearchId = useRef<string | null>(null)
   const scaleRef = useRef(scale)
@@ -109,7 +111,10 @@ export function CanvasView(props: Props) {
 
   // A note that is no longer here (deleted, removed by sync, other project) closes the panel.
   // Adjusted while rendering (React re-renders at once), not in an effect.
-  if (openNoteId !== null && !noteById.has(openNoteId)) setOpenNoteId(null)
+  if (openNoteId !== null && !noteById.has(openNoteId)) {
+    setOpenNoteId(null)
+    setPreviewFraction(null)
+  }
 
   // Closing the panel puts the focus back on the note's card.
   useEffect(() => {
@@ -122,6 +127,7 @@ export function CanvasView(props: Props) {
   const closePanel = useCallback(() => {
     restoreFocusRef.current = openNoteId
     setOpenNoteId(null)
+    setPreviewFraction(null)
   }, [openNoteId])
 
   const commitFraction = useCallback((fraction: number) => {
@@ -286,6 +292,9 @@ export function CanvasView(props: Props) {
               key={openNote.id}
               note={openNote}
               onChange={(edit: NoteEdit) => updateNote(openNote.id, edit)}
+              onDraft={(content) =>
+                setLiveDraft(content === null ? null : { id: openNote.id, content })
+              }
               onClose={closePanel}
             />
           </div>
@@ -411,7 +420,11 @@ export function CanvasView(props: Props) {
           {notes.map((note) => (
             <StickyNoteCard
               key={note.id}
-              note={note}
+              note={
+                liveDraft && liveDraft.id === note.id
+                  ? { ...note, content: liveDraft.content }
+                  : note
+              }
               highlighted={note.id === props.searchTargetId || note.id === openNoteId}
               scale={scale}
               tasks={tasks}
@@ -570,20 +583,20 @@ export function CanvasView(props: Props) {
             </svg>
           </button>
         </div>
-
-        {/* Delete confirmation */}
-        <ConfirmDialog
-          open={noteToDelete !== null}
-          title="Deletar nota"
-          message="Tem certeza que deseja deletar esta nota? As conexões ligadas a ela também serão removidas."
-          confirmLabel="Deletar"
-          onConfirm={() => {
-            if (noteToDelete) deleteNote(noteToDelete)
-            setNoteToDelete(null)
-          }}
-          onCancel={() => setNoteToDelete(null)}
-        />
       </div>
+
+      {/* Delete confirmation */}
+      <ConfirmDialog
+        open={noteToDelete !== null}
+        title="Deletar nota"
+        message="Tem certeza que deseja deletar esta nota? As conexões ligadas a ela também serão removidas."
+        confirmLabel="Deletar"
+        onConfirm={() => {
+          if (noteToDelete) deleteNote(noteToDelete)
+          setNoteToDelete(null)
+        }}
+        onCancel={() => setNoteToDelete(null)}
+      />
     </div>
   )
 }

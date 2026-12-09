@@ -70,12 +70,13 @@ export function NotePanelDivider({
       aria-orientation="vertical"
       aria-label="Redimensionar o painel da nota"
       aria-valuenow={Math.round(fraction * 100)}
+      aria-valuetext={`Painel com ${Math.round(fraction * 100)}% da largura`}
       aria-valuemin={Math.round(NOTE_PANEL_MIN_WIDTH * 100)}
       aria-valuemax={Math.round(NOTE_PANEL_MAX_WIDTH * 100)}
       tabIndex={0}
       onMouseDown={startDrag}
       onKeyDown={onKeyDown}
-      className="w-1 shrink-0 cursor-col-resize bg-[#2b2b31] hover:bg-[#303036] focus-visible:bg-[#6d5bb8] focus-visible:outline-none"
+      className="w-1 shrink-0 cursor-col-resize bg-[#2b2b31] hover:bg-[#303036] focus-visible:bg-[#6d5bb8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6d5bb8]"
     />
   )
 }
