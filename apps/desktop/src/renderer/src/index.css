@@ -300,3 +300,31 @@ body {
     animation: none;
   }
 }
+
+/* Note panel of the Canvas: slides in from the right edge and back out. */
+@keyframes note-panel-in {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes note-panel-out {
+  to {
+    width: 0;
+  }
+}
+
+.note-panel-slot {
+  animation: note-panel-in 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.note-panel-slot[data-closing='true'] {
+  animation: note-panel-out 200ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note-panel-slot,
+  .note-panel-slot[data-closing='true'] {
+    animation: none;
+  }
+}

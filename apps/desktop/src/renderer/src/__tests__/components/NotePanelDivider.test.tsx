@@ -37,11 +37,11 @@ describe('NotePanelDivider', () => {
     const { separator, onPreview, onCommit } = setup()
 
     fireEvent.mouseDown(separator, { button: 0, clientX: 600 })
-    fireEvent.mouseMove(window, { clientX: 550 })
+    fireEvent.mouseMove(window, { clientX: 650 })
     expect(onPreview).toHaveBeenLastCalledWith(0.45)
-    fireEvent.mouseMove(window, { clientX: 900 })
+    fireEvent.mouseMove(window, { clientX: 200 })
     expect(onPreview).toHaveBeenLastCalledWith(0.5)
-    fireEvent.mouseMove(window, { clientX: 50 })
+    fireEvent.mouseMove(window, { clientX: 1050 })
     expect(onPreview).toHaveBeenLastCalledWith(0.3)
     expect(onCommit).not.toHaveBeenCalled()
 
@@ -80,21 +80,21 @@ describe('NotePanelDivider', () => {
   it('as setas mudam 0,05 por vez e confirmam na hora', () => {
     const { separator, onCommit } = setup(0.4)
 
-    fireEvent.keyDown(separator, { key: 'ArrowRight' })
-    expect(onCommit).toHaveBeenLastCalledWith(0.45)
     fireEvent.keyDown(separator, { key: 'ArrowLeft' })
+    expect(onCommit).toHaveBeenLastCalledWith(0.45)
+    fireEvent.keyDown(separator, { key: 'ArrowRight' })
     expect(onCommit).toHaveBeenLastCalledWith(0.35)
     expect(onCommit).toHaveBeenCalledTimes(2)
   })
 
   it('nos limites as setas não confirmam valores fora de 0,3–0,5', () => {
     const maximo = setup(0.5)
-    fireEvent.keyDown(maximo.separator, { key: 'ArrowRight' })
+    fireEvent.keyDown(maximo.separator, { key: 'ArrowLeft' })
     expect(maximo.onCommit).not.toHaveBeenCalled()
     maximo.unmount()
 
     const minimo = setup(0.3)
-    fireEvent.keyDown(minimo.separator, { key: 'ArrowLeft' })
+    fireEvent.keyDown(minimo.separator, { key: 'ArrowRight' })
     expect(minimo.onCommit).not.toHaveBeenCalled()
   })
 

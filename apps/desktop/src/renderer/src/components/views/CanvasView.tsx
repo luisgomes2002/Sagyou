@@ -6,7 +6,12 @@ import { StickyNoteCard } from '../StickyNoteCard'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { NoteEditorPanel, type NoteEdit } from '../NoteEditorPanel'
 import { NotePanelDivider } from '../NotePanelDivider'
-import { notePanelLayout, resolveNotePanelFraction } from '../../utils/notePanel'
+import {
+  NOTE_PANEL_CLOSE_FALLBACK_MS,
+  canAnimateNotePanel,
+  notePanelLayout,
+  resolveNotePanelFraction
+} from '../../utils/notePanel'
 
 const MIN_SCALE = 0.2
 const MAX_SCALE = 3
@@ -61,6 +66,8 @@ export function CanvasView(props: Props) {
   // Note being edited in the side panel (regular notes only; text blocks edit inline)
   const [openNoteId, setOpenNoteId] = useState<string | null>(null)
   const openNote = openNoteId ? (noteById.get(openNoteId) ?? null) : null
+  // The panel stays mounted while it slides out.
+  const [closing, setClosing] = useState(false)
 
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const [scale, setScale] = useState(1)
@@ -114,6 +121,7 @@ export function CanvasView(props: Props) {
   if (openNoteId !== null && !noteById.has(openNoteId)) {
     setOpenNoteId(null)
     setPreviewFraction(null)
+    setClosing(false)
   }
 
   // Closing the panel puts the focus back on the note's card.
@@ -124,11 +132,30 @@ export function CanvasView(props: Props) {
     containerRef.current?.querySelector<HTMLElement>(`[data-note-id="${id}"]`)?.focus()
   }, [openNoteId])
 
+  const openPanel = useCallback((id: string) => {
+    restoreFocusRef.current = null
+    setClosing(false)
+    setOpenNoteId(id)
+  }, [])
+
+  const finishClose = useCallback(() => {
+    setClosing(false)
+    setOpenNoteId(null)
+  }, [])
+
   const closePanel = useCallback(() => {
     restoreFocusRef.current = openNoteId
-    setOpenNoteId(null)
     setPreviewFraction(null)
-  }, [openNoteId])
+    if (canAnimateNotePanel(useKanbanStore.getState().uiPreferences.reduceMotion)) setClosing(true)
+    else finishClose()
+  }, [openNoteId, finishClose])
+
+  // A window that is not being painted may never report the end of the animation.
+  useEffect(() => {
+    if (!closing) return
+    const timer = window.setTimeout(finishClose, NOTE_PANEL_CLOSE_FALLBACK_MS)
+    return () => window.clearTimeout(timer)
+  }, [closing, finishClose])
 
   const commitFraction = useCallback((fraction: number) => {
     setPreviewFraction(null)
@@ -285,36 +312,10 @@ export function CanvasView(props: Props) {
 
   return (
     <div ref={rootRef} className="absolute inset-0 flex">
-      {openNote && (
-        <>
-          <div className="h-full min-w-0 shrink-0" style={{ width: panelWidth }}>
-            <NoteEditorPanel
-              key={openNote.id}
-              note={openNote}
-              onChange={(edit: NoteEdit) => updateNote(openNote.id, edit)}
-              onDraft={(content) =>
-                setLiveDraft(content === null ? null : { id: openNote.id, content })
-              }
-              onClose={closePanel}
-            />
-          </div>
-          {!fullPanel && (
-            <NotePanelDivider
-              fraction={fraction}
-              getArea={() => {
-                const rect = rootRef.current?.getBoundingClientRect()
-                return { left: rect?.left ?? 0, width: rect?.width ?? 0 }
-              }}
-              onPreview={setPreviewFraction}
-              onCommit={commitFraction}
-            />
-          )}
-        </>
-      )}
       <div
         ref={containerRef}
         data-testid="canvas-area"
-        className={`relative min-w-0 flex-1 overflow-hidden select-none ${fullPanel && openNote ? 'hidden' : ''}`}
+        className={`relative min-w-0 flex-1 overflow-hidden select-none ${fullPanel && openNote && !closing ? 'hidden' : ''}`}
         style={{
           backgroundColor: 'var(--bg-primary)',
           backgroundImage: 'radial-gradient(circle, var(--canvas-grid) 1px, transparent 1px)',
@@ -425,7 +426,7 @@ export function CanvasView(props: Props) {
                   ? { ...note, content: liveDraft.content }
                   : note
               }
-              highlighted={note.id === props.searchTargetId || note.id === openNoteId}
+              highlighted={note.id === props.searchTargetId}
               scale={scale}
               tasks={tasks}
               onUpdate={(updates) => updateNote(note.id, updates)}
@@ -433,7 +434,7 @@ export function CanvasView(props: Props) {
               onStartConnect={() => startConnect(note.id)}
               onDragMove={handleNoteDragMove}
               onDragEnd={handleNoteDragEnd}
-              onOpenModal={note.type === 'text' ? undefined : () => setOpenNoteId(note.id)}
+              onOpenModal={note.type === 'text' ? undefined : () => openPanel(note.id)}
             />
           ))}
         </div>
@@ -584,6 +585,46 @@ export function CanvasView(props: Props) {
           </button>
         </div>
       </div>
+
+      {openNote && (
+        <>
+          {!fullPanel && (
+            <NotePanelDivider
+              fraction={fraction}
+              getArea={() => {
+                const rect = rootRef.current?.getBoundingClientRect()
+                return { left: rect?.left ?? 0, width: rect?.width ?? 0 }
+              }}
+              onPreview={setPreviewFraction}
+              onCommit={commitFraction}
+            />
+          )}
+          {/* The slot grows from the right edge; the panel inside keeps its width, so the
+              text does not rewrap while it slides. */}
+          <div
+            data-testid="note-panel-slot"
+            data-closing={closing}
+            inert={closing}
+            className="note-panel-slot ml-auto h-full min-w-0 shrink-0 overflow-clip"
+            style={{ width: panelWidth }}
+            onAnimationEnd={(e) => {
+              if (closing && e.target === e.currentTarget) finishClose()
+            }}
+          >
+            <div className="h-full" style={{ width: layout ? `${layout.panelWidth}px` : '100%' }}>
+              <NoteEditorPanel
+                key={openNote.id}
+                note={openNote}
+                onChange={(edit: NoteEdit) => updateNote(openNote.id, edit)}
+                onDraft={(content) =>
+                  setLiveDraft(content === null ? null : { id: openNote.id, content })
+                }
+                onClose={closePanel}
+              />
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Delete confirmation */}
       <ConfirmDialog

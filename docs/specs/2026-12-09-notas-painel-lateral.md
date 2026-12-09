@@ -10,14 +10,14 @@ No Canvas, clicar numa nota comum abre o `NoteModal`: uma camada que cobre a jan
 
 ## Objetivos
 
-- Clicar numa nota comum abre o editor num painel à esquerda, ocupando no máximo metade da área do Canvas; o canvas continua visível e utilizável na outra metade.
+- Clicar numa nota comum abre o editor num painel à direita, ocupando no máximo metade da área do Canvas; o canvas continua visível e utilizável na outra metade.
 - Trocar de nota com o painel aberto troca o conteúdo sem fechar o painel e sem perder nada.
 - O texto é salvo sozinho, e o card no canvas muda ao vivo.
 
 ## Fora do escopo
 
 - Blocos de texto do canvas (`type: 'text'`): continuam sendo editados direto no canvas, como hoje (veja "Decisões").
-- Dois painéis ao mesmo tempo, painel à direita ou flutuante.
+- Dois painéis ao mesmo tempo, painel à esquerda ou flutuante.
 - Mudar o formato persistido das notas, o canvas em si (zoom, arrastar, conexões) ou o app mobile.
 - Abrir o painel a partir da busca global (Ctrl+K): ela continua só rolando até o card e destacando.
 - Formatação rica ou Markdown no texto da nota.
@@ -46,7 +46,7 @@ No Canvas, clicar numa nota comum abre o `NoteModal`: uma camada que cobre a jan
 
 ## Comportamento
 
-- **Abrir.** Clique no corpo de uma nota comum, como hoje. O painel entra à esquerda com a largura salva (padrão 50%); o campo de texto recebe o foco, com o cursor no fim do texto. O canvas é redimensionado para o restante, mantendo zoom e posição.
+- **Abrir.** Clique no corpo de uma nota comum, como hoje. O painel entra deslizando da direita para a esquerda, com a largura salva (padrão 50%), e sai pelo mesmo caminho (sem animação com "reduzir movimento"); o card clicado não ganha borda de destaque; o campo de texto recebe o foco, com o cursor no fim do texto. O canvas é redimensionado para o restante, mantendo zoom e posição.
 - **Trocar de nota.** Clicar em outra nota comum com o painel aberto grava a atual, troca o conteúdo e mantém o foco no texto. Clicar num bloco de texto ou no fundo do canvas não fecha o painel.
 - **Texto.** Área de texto de altura total, com os mesmos placeholder e estilo de hoje. Nota concluída continua mostrada riscada e apagada.
 - **Conexões.** A faixa estreita fica na borda direita do painel, com o botão "Conexões" e o total de vínculos (tasks + notas + metas). Ao abrir, a gaveta (largura 288 px, no máximo a largura do painel) cobre parte do texto e tem as mesmas três listas e os mesmos menus "Vincular…" de hoje. Mudar um vínculo salva como o resto.
@@ -65,7 +65,7 @@ Um campo opcional novo em `UiPreferences`: `notePanelWidth?: number` (fração 0
 
 ## Telas
 
-- **Canvas com painel aberto (janela larga).** Painel `#16161a` à esquerda (borda neutra `#2b2b31`), canvas à direita. Barra de cima do painel com "Fechar" à esquerda, o indicador "Salvo" e a faixa de Conexões na borda direita.
+- **Canvas com painel aberto (janela larga).** Canvas à esquerda, painel `#16161a` à direita (borda neutra `#2b2b31`). Barra de cima do painel com "Fechar" à esquerda, o indicador "Salvo" e a faixa de Conexões na borda direita.
 - **Gaveta de Conexões.** Superfície `#16161a`, borda neutra, sombra apenas para separar do texto (sem brilho colorido).
 - **Janela estreita.** O painel cobre a área do Canvas.
 - Segue `UI_DESIGN.md`: cores sólidas, sem opacidade baixa como preenchimento, sem neon, sem `animate-pulse`. Estados: vazio (placeholder), salvando e salvo. Acessibilidade: painel como região "Editor da nota", foco ao abrir e restaurado ao fechar, divisor com `role="separator"`, `aria-orientation="vertical"` e `aria-valuenow`, e Escape como descrito.
@@ -73,3 +73,7 @@ Um campo opcional novo em `UiPreferences`: `notePanelWidth?: number` (fração 0
 ## Perguntas em aberto
 
 (nenhuma)
+
+## Ajuste de 2026-12-09 (depois da 1.16.0)
+
+Pedido de Luis: o painel passa para a direita (era à esquerda), abre e fecha deslizando e o card clicado não ganha borda roxa. O destaque do card continua só para o resultado da busca.

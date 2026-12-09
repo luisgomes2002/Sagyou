@@ -54,10 +54,11 @@ describe('notePanelLayout', () => {
 
 describe('fractionFromPointer', () => {
   it('converte a posição do ponteiro em fração da área, limitada a 0,3–0,5', () => {
-    expect(fractionFromPointer(100, 1000, 400)).toBe(0.3)
-    expect(fractionFromPointer(100, 1000, 550)).toBe(0.45)
-    expect(fractionFromPointer(100, 1000, 700)).toBe(0.5)
-    expect(fractionFromPointer(100, 1000, 50)).toBe(0.3)
+    // O painel fica à direita: a largura vai do ponteiro até a borda direita (1100).
+    expect(fractionFromPointer(100, 1000, 800)).toBe(0.3)
+    expect(fractionFromPointer(100, 1000, 650)).toBe(0.45)
+    expect(fractionFromPointer(100, 1000, 500)).toBe(0.5)
+    expect(fractionFromPointer(100, 1000, 1050)).toBe(0.3)
   })
 
   it('com área sem largura volta ao padrão', () => {
