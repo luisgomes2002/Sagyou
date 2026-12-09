@@ -47,6 +47,16 @@ describe('configuração de release do atualizador', () => {
     expect(workflow).toContain('fail_on_unmatched_files: true')
   })
 
+  // Native modules and the MarkItDown runtime link against the build machine's
+  // glibc: built on 26.04 they need 2.42 and the app does not start on older distros.
+  it('compila o Linux na imagem mais antiga e barra binário que exija glibc acima de 2.35', () => {
+    const start = workflow.indexOf('\n  build-linux:')
+    const linux = workflow.slice(start, workflow.indexOf('\n  notes:'))
+    expect(linux).toMatch(/runs-on: ubuntu-22\.04\r?$/m)
+    expect(linux).toContain('max=2.35')
+    expect(linux).toContain('find dist/linux-unpacked -type f')
+  })
+
   it('confere que a tag e o package.json têm a mesma versão', () => {
     expect(workflow).toContain('GITHUB_REF_NAME#v')
     expect(workflow).toMatch(/require\('\.\/apps\/desktop\/package\.json'\)\.version/)
