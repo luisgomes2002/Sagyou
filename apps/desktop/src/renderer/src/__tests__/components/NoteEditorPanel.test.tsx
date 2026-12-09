@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, type RenderResult } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // A gaveta de Conexões tem teste próprio; aqui ela é só um botão que mostra se está aberta.
@@ -35,7 +35,15 @@ const baseNote: StickyNote = {
   updatedAt: '2026-12-01T00:00:00.000Z'
 }
 
-function setup(note: StickyNote = baseNote, extra: { linksOpen?: boolean } = {}) {
+type Setup = Omit<RenderResult, 'rerender'> & {
+  onChange: ReturnType<typeof vi.fn>
+  onClose: ReturnType<typeof vi.fn>
+  field: () => HTMLTextAreaElement
+  type: (value: string) => void
+  rerender: (next: StickyNote) => void
+}
+
+function setup(note: StickyNote = baseNote, extra: { linksOpen?: boolean } = {}): Setup {
   const onChange = vi.fn()
   const onClose = vi.fn()
   const view = render(
@@ -48,7 +56,7 @@ function setup(note: StickyNote = baseNote, extra: { linksOpen?: boolean } = {})
   }
   const rerender = (next: StickyNote): void =>
     view.rerender(<NoteEditorPanel note={next} onChange={onChange} onClose={onClose} {...extra} />)
-  return { onChange, onClose, field, type, rerender, ...view }
+  return { ...view, onChange, onClose, field, type, rerender }
 }
 
 const wait = (ms: number): void => {
@@ -265,13 +273,21 @@ describe('NoteEditorPanel', () => {
   })
 
   it('nunca envia posição, tamanho, fonte nem imagens', () => {
-    const { onChange, type } = setup({ ...baseNote, images: [] })
+    const { onChange, type } = setup(baseNote)
     type('x')
     wait(NOTE_AUTOSAVE_MS)
     fireEvent.click(screen.getByRole('button', { name: `Cor ${NOTE_COLORS[3]}` }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Concluída' }))
 
-    const allowed = ['content', 'color', 'borderStyle', 'taskIds', 'connections', 'goalIds', 'completedAt']
+    const allowed = [
+      'content',
+      'color',
+      'borderStyle',
+      'taskIds',
+      'connections',
+      'goalIds',
+      'completedAt'
+    ]
     for (const [edit] of onChange.mock.calls) {
       for (const key of Object.keys(edit)) expect(allowed).toContain(key)
     }

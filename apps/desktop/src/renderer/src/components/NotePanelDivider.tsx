@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { NOTE_PANEL_MAX_WIDTH, NOTE_PANEL_MIN_WIDTH } from '@sagyou/core/types'
 import { fractionFromPointer, stepFraction } from '../utils/notePanel'
 
@@ -20,11 +20,13 @@ export function NotePanelDivider({
   onCommit
 }: Props): React.JSX.Element {
   const getAreaRef = useRef(getArea)
-  getAreaRef.current = getArea
   const onPreviewRef = useRef(onPreview)
-  onPreviewRef.current = onPreview
   const onCommitRef = useRef(onCommit)
-  onCommitRef.current = onCommit
+  useLayoutEffect(() => {
+    getAreaRef.current = getArea
+    onPreviewRef.current = onPreview
+    onCommitRef.current = onCommit
+  })
   const stopDragRef = useRef<(() => void) | null>(null)
 
   // A drag still running when this unmounts must not leave listeners on the window.

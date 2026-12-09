@@ -108,9 +108,8 @@ export function CanvasView(props: Props) {
   }, [])
 
   // A note that is no longer here (deleted, removed by sync, other project) closes the panel.
-  useEffect(() => {
-    if (openNoteId && !noteById.has(openNoteId)) setOpenNoteId(null)
-  }, [openNoteId, noteById])
+  // Adjusted while rendering (React re-renders at once), not in an effect.
+  if (openNoteId !== null && !noteById.has(openNoteId)) setOpenNoteId(null)
 
   // Closing the panel puts the focus back on the note's card.
   useEffect(() => {

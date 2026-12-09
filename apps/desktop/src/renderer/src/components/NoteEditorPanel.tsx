@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NOTE_COLORS, type StickyNote } from '@sagyou/core/types'
 import { NoteLinksDrawer } from './NoteLinksDrawer'
 import { registerPendingEdit } from '../services/pendingEdits'
@@ -42,13 +42,16 @@ export function NoteEditorPanel({
   const [drawerOpen, setDrawerOpen] = useState(linksOpen)
 
   const noteRef = useRef(note)
-  noteRef.current = note
   const onChangeRef = useRef(onChange)
-  onChangeRef.current = onChange
   const onCloseRef = useRef(onClose)
-  onCloseRef.current = onClose
   const drawerOpenRef = useRef(drawerOpen)
-  drawerOpenRef.current = drawerOpen
+  // Latest props for the handlers below (and for the unmount flush); never written in render.
+  useLayoutEffect(() => {
+    noteRef.current = note
+    onChangeRef.current = onChange
+    onCloseRef.current = onClose
+    drawerOpenRef.current = drawerOpen
+  })
 
   const draftRef = useRef(note.content)
   const dirtyRef = useRef(false)

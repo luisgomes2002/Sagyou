@@ -32,11 +32,7 @@ export function notePanelLayout(areaWidth: number, fraction: number | undefined)
   return { mode: 'split', panelWidth: Math.round(areaWidth * resolveNotePanelFraction(fraction)) }
 }
 
-export function fractionFromPointer(
-  areaLeft: number,
-  areaWidth: number,
-  pointerX: number
-): number {
+export function fractionFromPointer(areaLeft: number, areaWidth: number, pointerX: number): number {
   if (!(areaWidth > 0)) return NOTE_PANEL_DEFAULT
   return clampFraction((pointerX - areaLeft) / areaWidth)
 }

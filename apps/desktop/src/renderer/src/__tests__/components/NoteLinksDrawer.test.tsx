@@ -87,9 +87,9 @@ function seed(): void {
   })
 }
 
-function renderDrawer(
-  props: Partial<React.ComponentProps<typeof NoteLinksDrawer>> = {}
-): { onChange: ReturnType<typeof vi.fn>; onOpenChange: ReturnType<typeof vi.fn> } {
+type Harness = { onChange: ReturnType<typeof vi.fn>; onOpenChange: ReturnType<typeof vi.fn> }
+
+function renderDrawer(props: Partial<React.ComponentProps<typeof NoteLinksDrawer>> = {}): Harness {
   const onChange = vi.fn()
   const onOpenChange = vi.fn()
   render(

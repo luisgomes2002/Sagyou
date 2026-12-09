@@ -1,5 +1,5 @@
 // Canvas com o editor da nota num painel à esquerda (spec 2026-12-09-notas-painel-lateral).
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, type RenderResult } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../../services/ElectronStorage', () => {
@@ -49,9 +49,15 @@ class FakeResizeObserver {
   constructor(callback: ResizeObserverCallback) {
     observerCallback = callback
   }
-  observe(): void {}
-  unobserve(): void {}
-  disconnect(): void {}
+  observe(): void {
+    // O teste dispara o callback à mão.
+  }
+  unobserve(): void {
+    // Sem efeito.
+  }
+  disconnect(): void {
+    // Sem efeito.
+  }
 }
 
 /** O jsdom não mede nada: o teste diz qual é a largura da área do Canvas. */
@@ -77,7 +83,9 @@ function rect(left: number, top: number, width: number, height = 600): DOMRect {
   } as DOMRect
 }
 
-function renderCanvas(projectId = 'p1', key = 'a') {
+type Harness = RenderResult & { area: () => HTMLElement; root: () => HTMLElement }
+
+function renderCanvas(projectId = 'p1', key = 'a'): Harness {
   const view = render(
     <CanvasView key={key} project={project(projectId)} tasks={[]} onCreateTask={vi.fn()} />
   )
@@ -310,7 +318,9 @@ describe('CanvasView com o painel da nota', () => {
       fireEvent.click(screen.getByText('Nota um'))
       fireEvent.change(textField(), { target: { value: 'na hora da busca' } })
 
-      rerender(<CanvasView key="depois" project={project('p1')} tasks={[]} onCreateTask={vi.fn()} />)
+      rerender(
+        <CanvasView key="depois" project={project('p1')} tasks={[]} onCreateTask={vi.fn()} />
+      )
 
       expect(storeNote('n1')?.content).toBe('na hora da busca')
       expect(panel()).not.toBeInTheDocument()

@@ -1,8 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, type RenderResult } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { NotePanelDivider } from '../../components/NotePanelDivider'
 
-function setup(fraction = 0.5) {
+type Setup = RenderResult & {
+  onPreview: ReturnType<typeof vi.fn>
+  onCommit: ReturnType<typeof vi.fn>
+  separator: HTMLElement
+}
+
+function setup(fraction = 0.5): Setup {
   const onPreview = vi.fn()
   const onCommit = vi.fn()
   const view = render(

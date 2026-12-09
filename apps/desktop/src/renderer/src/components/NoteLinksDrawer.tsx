@@ -236,7 +236,11 @@ export function NoteLinksDrawer({
                 )
               })}
               <div className="relative mt-1">
-                <button type="button" onClick={() => toggleDropdown('task')} className={triggerClass}>
+                <button
+                  type="button"
+                  onClick={() => toggleDropdown('task')}
+                  className={triggerClass}
+                >
                   Vincular task... <ChevronIcon />
                 </button>
                 {openDropdown === 'task' && (
@@ -294,7 +298,9 @@ export function NoteLinksDrawer({
                   <button
                     type="button"
                     aria-label={`Remover vínculo com ${plain(cn.content).slice(0, 25) || 'Nota'}`}
-                    onClick={() => onChange({ connections: connections.filter((id) => id !== cn.id) })}
+                    onClick={() =>
+                      onChange({ connections: connections.filter((id) => id !== cn.id) })
+                    }
                     className={removeClass}
                   >
                     <CloseIcon />
@@ -302,7 +308,11 @@ export function NoteLinksDrawer({
                 </div>
               ))}
               <div className="relative mt-1">
-                <button type="button" onClick={() => toggleDropdown('note')} className={triggerClass}>
+                <button
+                  type="button"
+                  onClick={() => toggleDropdown('note')}
+                  className={triggerClass}
+                >
                   Conectar nota... <ChevronIcon />
                 </button>
                 {openDropdown === 'note' && (
@@ -361,7 +371,11 @@ export function NoteLinksDrawer({
                 </div>
               ))}
               <div className="relative mt-1">
-                <button type="button" onClick={() => toggleDropdown('goal')} className={triggerClass}>
+                <button
+                  type="button"
+                  onClick={() => toggleDropdown('goal')}
+                  className={triggerClass}
+                >
                   Vincular meta... <ChevronIcon />
                 </button>
                 {openDropdown === 'goal' && (

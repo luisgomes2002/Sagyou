@@ -25,8 +25,9 @@ import { ElectronStorage } from '../../services/ElectronStorage'
 import type { StickyNote } from '@sagyou/core/types'
 
 function saveMock(): ReturnType<typeof vi.fn> {
-  return (vi.mocked(ElectronStorage).mock.instances[0] as unknown as { save: ReturnType<typeof vi.fn> })
-    .save
+  return (
+    vi.mocked(ElectronStorage).mock.instances[0] as unknown as { save: ReturnType<typeof vi.fn> }
+  ).save
 }
 
 const note: StickyNote = {
