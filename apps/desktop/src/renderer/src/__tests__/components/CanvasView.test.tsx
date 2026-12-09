@@ -197,7 +197,8 @@ describe('CanvasView com o painel da nota', () => {
       const slot = screen.getByTestId('note-panel-slot')
       expect(slot).toHaveAttribute('data-closing', 'true')
 
-      fireEvent.animationEnd(slot)
+      // Sem AnimationEvent no jsdom, o React escuta o nome com prefixo.
+      fireEvent(slot, new Event('webkitAnimationEnd', { bubbles: true }))
       expect(panel()).not.toBeInTheDocument()
     })
 
