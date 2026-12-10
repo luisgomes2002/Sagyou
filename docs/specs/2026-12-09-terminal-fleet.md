@@ -1,6 +1,6 @@
 # Sessões de código: terminal com mais espaço, terminal comum e fundo transparente
 
-Status: approved by Luis on 2026-12-09
+Status: draft (as seções "Lado a lado" e "Contexto ao vivo" aguardam aprovação; o resto foi aprovado por Luis on 2026-12-09)
 Branch: feature/terminal-fleet
 
 ## Por quê
@@ -16,6 +16,8 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 3. Abrir um terminal comum do PC, sem agente.
 4. Visual parecido com um terminal do Linux.
 5. Fundo do terminal com transparência, para ver o que está atrás do app.
+6. Vários terminais na mesma tela, no estilo de um Arch com gerenciador de janelas.
+7. Ver, durante a sessão de agente, o que ele está carregando e usando.
 
 ## Fora do escopo
 
@@ -23,6 +25,8 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - Escolher branch ou criar cópia temporária ao abrir o terminal (dá para fazer isso dentro dele).
 - Escolher o shell, a fonte, o tamanho da letra ou o esquema de cores.
 - Controlar o terminal comum pelo celular ou por MCP.
+- Arrastar painéis para reordenar ou mudar o tamanho deles.
+- Painel de contexto no terminal comum, inclusive rodando `claude` dentro dele.
 - Reabrir terminais depois de fechar o Sagyou.
 - O app de celular.
 
@@ -33,6 +37,8 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - A transparência vai na mesma entrega que o resto.
 - A transparência vale também no Linux, testada em Docker e, se não bastar, no GitHub.
 - Cada barra se fecha por um botão nela mesma; a barra do app não se fecha pelas abas do terminal.
+- Visual "Arch customizado", com mais de um terminal na mesma tela como no Pop!_OS.
+- O painel de contexto ao vivo é só das sessões abertas por "Agente".
 
 ## Decisões do construtor (o agente decidiu; o humano pode mudar)
 
@@ -119,10 +125,45 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
   bordas, maximizar/restaurar, encaixar nas laterais e minimizar. A opção só entra na plataforma em
   que tudo isso continuar funcionando. A documentação do Electron diz que janelas transparentes não são redimensionáveis.
 
+### Lado a lado
+
+- Um botão **Lado a lado** nas abas liga e desliga. Desligado (padrão), é uma sessão por vez, como
+  hoje. A escolha é lembrada neste PC.
+- Ligado, as sessões de agente e os terminais comuns aparecem juntos e dividem o espaço sozinhos: 1
+  ocupa tudo; 2 ficam lado a lado; 3, um grande à esquerda e dois empilhados à direita; 4, em quatro
+  partes; 5 e 6, em três colunas. A partir do sétimo, os outros ficam nas abas e entram no lugar do
+  ativo ao serem clicados.
+- Há um espaço de 8 px entre os painéis. O ativo tem borda roxa; os outros, borda discreta. Com a
+  transparência ligada, o espaço entre eles também deixa ver o que está atrás.
+- Cada painel tem uma linha com o nome e um × para fechar (só nos terminais comuns, com a mesma
+  confirmação). Com tudo escondido, a linha some.
+- Atalhos: `Alt`+setas muda o painel ativo; `Ctrl+Shift+Enter` abre mais um terminal comum na pasta
+  do usuário; `Ctrl+Shift+M` amplia o painel ativo e volta.
+- Cartões de aprovação e perguntas aparecem dentro do painel da sessão que os pediu. O painel de
+  detalhes mostra a sessão de agente ativa.
+- As abas dos servidores Remote Control continuam sozinhas na tela, fora da grade.
+- Prompt colorido `[usuario@pc pasta]$` nos terminais comuns do Windows. Se o `$PROFILE` do
+  PowerShell já define um prompt próprio, ele vale. No Linux o shell do usuário não é alterado.
+
+### Contexto ao vivo
+
+- O painel de detalhes da sessão de agente se atualiza sozinho enquanto ela roda (a cada poucos
+  segundos).
+- Com **Claude Code**: modelo; arquivos `.md` de instruções carregados; arquivos `.md` lidos; quantas
+  skills estão disponíveis e quais foram usadas; servidores MCP conectados e quantas chamadas cada um
+  recebeu.
+- Com **Codex**: o modelo; as outras linhas dizem "O Codex não registra isso de forma legível."
+- Com **OpenCode**: "não informado pelo harness".
+- Antes da primeira resposta: "aguardando a primeira resposta". Se o registro do CLI mudar de
+  formato ou não puder ser lido, a linha diz "não informado", sem erro.
+- A fonte é o registro que o próprio CLI grava. O Sagyou tira dele só nomes e caminhos, nunca o
+  conteúdo, e não guarda, não sincroniza e não escreve isso em log.
+
 ## Dados
 
 Sem mudança no banco, no backup nem no sync. Novas chaves opcionais em `desktop-prefs.json` (só
-deste PC): o que está escondido na tela de sessões, se o fundo é transparente e a opacidade. Arquivo
+deste PC): o que está escondido na tela de sessões, se o lado a lado está ligado, se o fundo é
+transparente e a opacidade. Arquivo
 sem essas chaves, ou ilegível, usa os padrões (tudo visível, opaco). Terminais comuns não são
 gravados em lugar nenhum.
 
