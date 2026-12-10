@@ -1,11 +1,19 @@
 import { AgentTerminal } from '../AgentTerminal'
 import { AttentionPanel } from './AttentionPanel'
 import { Inspector } from './Inspector'
+import { allHidden, useFleetLayout } from './fleetLayout'
+import { ShowBarsButton } from './LayoutControls'
 import type { Harness } from './NewSessionPanel'
 import type { CodeAgentRunUI } from './useCodeAgentRuns'
 import { STATUS_STYLE, type SessionStatus } from './format'
 
-function StatusPill({ status, label }: { status: SessionStatus; label?: string }): React.JSX.Element {
+function StatusPill({
+  status,
+  label
+}: {
+  status: SessionStatus
+  label?: string
+}): React.JSX.Element {
   const style = STATUS_STYLE[status]
   return (
     <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${style.text}`}>
@@ -29,21 +37,22 @@ function Header({
   actions?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <header className="flex shrink-0 items-start justify-between gap-4 border-b border-[#2b2b31] px-5 py-3">
-      <div className="min-w-0">
-        <h2 className="truncate text-sm font-semibold text-[#ededed]" title={title}>
-          {title}
-        </h2>
-        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusPill status={status} label={statusLabel} />
-          {chips.filter(Boolean).map((chip) => (
-            <span key={chip} className="text-[11px] text-[#8a8a92]">
-              {chip}
-            </span>
-          ))}
-        </div>
+    <header className="flex shrink-0 items-center gap-3 border-b border-[#2b2b31] px-4 py-1.5">
+      <h2 className="min-w-0 truncate text-sm font-semibold text-[#ededed]" title={title}>
+        {title}
+      </h2>
+      <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden whitespace-nowrap">
+        <StatusPill status={status} label={statusLabel} />
+        {chips.filter(Boolean).map((chip) => (
+          <span key={chip} className="text-[11px] text-[#8a8a92]">
+            {chip}
+          </span>
+        ))}
       </div>
-      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+      <div className="flex shrink-0 items-center gap-2">
+        {actions}
+        <ShowBarsButton />
+      </div>
     </header>
   )
 }
@@ -75,55 +84,65 @@ export function LiveRunWorkspace({
   onTerminalResize: (runId: string, cols: number, rows: number) => Promise<void>
 }): React.JSX.Element {
   const attention = run.approvals.length > 0 || run.questions.length > 0
+  const headerHidden = useFleetLayout(allHidden)
+  const detailsHidden = useFleetLayout((state) => state.hidden.details)
   const status: SessionStatus = attention ? 'attention' : 'running'
   const title =
-    run.interactive && /^Abra uma sessão interativa/.test(run.task)
-      ? 'Sessão interativa'
-      : run.task
+    run.interactive && /^Abra uma sessão interativa/.test(run.task) ? 'Sessão interativa' : run.task
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <Header
-        title={title}
-        status={status}
-        statusLabel={
-          run.questions.length
-            ? 'Aguardando sua resposta'
-            : run.approvals.length
-              ? 'Aguardando sua aprovação'
-              : undefined
-        }
-        chips={[harness?.label ?? run.model, projectName]}
-        actions={
-          run.interactive ? (
-            <span className="text-[11px] text-[#8a8a92]">Encerre digitando /exit no terminal</span>
-          ) : (
-            <>
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-[#8a8a92]">
-                <input
-                  type="checkbox"
-                  checked={run.autoApprove}
-                  onChange={(event) => onSetAuto(run.id, event.target.checked)}
-                  className="accent-[#6d5bb8]"
-                />
-                Aprovar ações automaticamente
-              </label>
-              <button
-                type="button"
-                onClick={() => onStop(run.id)}
-                aria-label={`Parar agente: ${run.task}`}
-                title="Parar este agente de código"
-                className={stopButton}
-              >
-                <svg width="9" height="9" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <rect x="3" y="3" width="18" height="18" rx="3" />
-                </svg>
-                Parar
-              </button>
-            </>
-          )
-        }
-      />
+      {!headerHidden && (
+        <Header
+          title={title}
+          status={status}
+          statusLabel={
+            run.questions.length
+              ? 'Aguardando sua resposta'
+              : run.approvals.length
+                ? 'Aguardando sua aprovação'
+                : undefined
+          }
+          chips={[harness?.label ?? run.model, projectName]}
+          actions={
+            run.interactive ? (
+              <span className="text-[11px] text-[#8a8a92]">
+                Encerre digitando /exit no terminal
+              </span>
+            ) : (
+              <>
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-[#8a8a92]">
+                  <input
+                    type="checkbox"
+                    checked={run.autoApprove}
+                    onChange={(event) => onSetAuto(run.id, event.target.checked)}
+                    className="accent-[#6d5bb8]"
+                  />
+                  Aprovar ações automaticamente
+                </label>
+                <button
+                  type="button"
+                  onClick={() => onStop(run.id)}
+                  aria-label={`Parar agente: ${run.task}`}
+                  title="Parar este agente de código"
+                  className={stopButton}
+                >
+                  <svg
+                    width="9"
+                    height="9"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="3" />
+                  </svg>
+                  Parar
+                </button>
+              </>
+            )
+          }
+        />
+      )}
       <AttentionPanel run={run} onApprove={onApprove} />
       <div className="flex min-h-0 flex-1">
         <section
@@ -147,7 +166,7 @@ export function LiveRunWorkspace({
             </div>
           )}
         </section>
-        <Inspector run={run} harness={harness} projectName={projectName} />
+        {!detailsHidden && <Inspector run={run} harness={harness} projectName={projectName} />}
       </div>
     </div>
   )

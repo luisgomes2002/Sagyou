@@ -55,13 +55,16 @@ export function SessionTabs({
   selectedKey,
   onSelect,
   onNew,
-  starting
+  starting,
+  controls
 }: {
   items: SessionItem[]
   selectedKey: string | null
   onSelect: (key: string) => void
   onNew: () => void
   starting: boolean
+  /** Buttons of the screen that live on this bar. */
+  controls?: React.ReactNode
 }): React.JSX.Element {
   const selectedRef = useRef<HTMLButtonElement>(null)
   const selectedExists = items.some((item) => item.key === selectedKey)
@@ -99,6 +102,7 @@ export function SessionTabs({
           ))
         )}
       </div>
+      {controls}
       <button
         type="button"
         onClick={onNew}

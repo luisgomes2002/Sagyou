@@ -8,6 +8,8 @@ import { useCodeAgentRuns } from './fleet/useCodeAgentRuns'
 import { ServerTerminal } from './fleet/ServerTerminal'
 import { ShellTerminal } from './fleet/ShellTerminal'
 import { useShellTerminals } from './fleet/useShellTerminals'
+import { allHidden, useFleetLayout } from './fleet/fleetLayout'
+import { LayoutButtons, ShowBarsButton } from './fleet/LayoutControls'
 import { retainFleetSelection, retainedFleetSelection } from './fleet/fleetSelection'
 import { useRcServers } from '../../hooks/useRcServers'
 import {
@@ -126,6 +128,33 @@ export function FleetView({
     if (retainThread && hydrated && serversLoaded && terminalsLoaded)
       retainFleetSelection(effective === NEW ? null : effective)
   }, [effective, hydrated, serversLoaded, terminalsLoaded, retainThread])
+
+  // ── Layout ─────────────────────────────────────────────────────────────────
+  const showingSession = effective !== NEW
+  const waiting = items.filter((item) => item.status === 'attention').length
+  const tabsHidden = useFleetLayout((state) => showingSession && state.hidden.tabs)
+  const everythingHidden = useFleetLayout(allHidden)
+
+  useEffect(() => useFleetLayout.getState().load(), [])
+
+  useEffect(() => {
+    useFleetLayout.setState({ showingSession, waiting })
+  }, [showingSession, waiting])
+
+  // Leaving the screen gives the app its sidebar back.
+  useEffect(() => () => useFleetLayout.setState({ showingSession: false }), [])
+
+  useEffect(() => {
+    // Never Escape: the program in the terminal uses it.
+    const onKey = (event: KeyboardEvent): void => {
+      if (!event.ctrlKey || !event.shiftKey || event.code !== 'KeyF') return
+      if (!useFleetLayout.getState().showingSession) return
+      event.preventDefault()
+      useFleetLayout.getState().toggleAll()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const stopServer = async (projectId: string): Promise<void> => {
     if (stoppingServer) return
@@ -256,17 +285,22 @@ export function FleetView({
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col">
-      <SessionTabs
-        items={items}
-        selectedKey={effective === NEW ? null : effective}
-        onSelect={setSelected}
-        onNew={() => {
-          setStartError('')
-          setSelected(NEW)
-        }}
-        starting={starting}
-      />
+    <div className="relative flex h-full min-h-0 flex-1 flex-col">
+      {!tabsHidden && (
+        <SessionTabs
+          items={items}
+          selectedKey={effective === NEW ? null : effective}
+          onSelect={setSelected}
+          onNew={() => {
+            setStartError('')
+            setSelected(NEW)
+          }}
+          starting={starting}
+          controls={<LayoutButtons />}
+        />
+      )}
+      {/* Without a header to hold it, the button floats, clear of "Copiar". */}
+      {everythingHidden && <ShowBarsButton className="absolute right-24 top-1 z-20" />}
       <main className="min-h-0 min-w-0 flex-1 bg-[#0f0f13]">{renderMain()}</main>
     </div>
   )

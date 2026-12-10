@@ -57,6 +57,7 @@ import { useLoadOnFirstUnlock } from './hooks/useLoadOnFirstUnlock'
 import { isDataLocked, setDataLocked } from './services/lockState'
 import type { GlobalSearchHit } from '../../main/modules/search/global-search-query'
 import { retainFleetSelection } from './components/ai/fleet/fleetSelection'
+import { isSidebarHidden, useFleetLayout } from './components/ai/fleet/fleetLayout'
 import { serverSessionKey } from './utils/rcServers'
 
 interface TaskModalState {
@@ -267,6 +268,7 @@ export default function App() {
   const [restoreSyncOpen, setRestoreSyncOpen] = useState(false)
   // Count of live code-agent runs (supports N concurrent agents in different dirs).
   const [codeAgentRunCount, setCodeAgentRunCount] = useState(0)
+  const sidebarHidden = useFleetLayout((state) => isSidebarHidden(state, activeView))
 
   const enabledFeatures = featurePreferences ?? ALL_FEATURE_IDS
   const saveFeaturePreferences = (features: FeatureId[]) => {
@@ -694,46 +696,48 @@ export default function App() {
       <TitleBar />
 
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar
-          projects={projects}
-          activeProjectId={activeProjectId}
-          activeView={activeView}
-          onSelectProject={(id) => {
-            setSearchTarget(null)
-            setFinancialSearchTarget(null)
-            setActiveProject(id)
-            if (
-              activeView !== 'board' &&
-              activeView !== 'canvas' &&
-              activeView !== 'files' &&
-              activeView !== 'ai'
-            )
-              setActiveView('board')
-            setSprintFilter(null)
-          }}
-          onChangeView={(view) => {
-            setSearchTarget(null)
-            setFinancialSearchTarget(null)
-            // From the sidebar, the guide opens on its first article and settings on Geral.
-            setGuideArticleId(undefined)
-            setSettingsSection('geral')
-            setActiveView(view)
-          }}
-          onOpenSearch={() => setSearchOpen(true)}
-          onNewProject={handleNewProject}
-          onEditProject={handleEditProject}
-          onMoveProject={moveProject}
-          onDeleteProject={handleDeleteProject}
-          onArchiveProject={archiveProject}
-          onUnarchiveProject={unarchiveProject}
-          onExportBackup={handleExportBackup}
-          onOpenBackupFolder={handleOpenBackupFolder}
-          onImportBackup={handleImportBackup}
-          onImportAI={handleImportAI}
-          onExportExcel={() => setExcelExportOpen(true)}
-          enabledFeatures={enabledFeatures}
-          codeAgentRunCount={codeAgentRunCount}
-        />
+        {!sidebarHidden && (
+          <Sidebar
+            projects={projects}
+            activeProjectId={activeProjectId}
+            activeView={activeView}
+            onSelectProject={(id) => {
+              setSearchTarget(null)
+              setFinancialSearchTarget(null)
+              setActiveProject(id)
+              if (
+                activeView !== 'board' &&
+                activeView !== 'canvas' &&
+                activeView !== 'files' &&
+                activeView !== 'ai'
+              )
+                setActiveView('board')
+              setSprintFilter(null)
+            }}
+            onChangeView={(view) => {
+              setSearchTarget(null)
+              setFinancialSearchTarget(null)
+              // From the sidebar, the guide opens on its first article and settings on Geral.
+              setGuideArticleId(undefined)
+              setSettingsSection('geral')
+              setActiveView(view)
+            }}
+            onOpenSearch={() => setSearchOpen(true)}
+            onNewProject={handleNewProject}
+            onEditProject={handleEditProject}
+            onMoveProject={moveProject}
+            onDeleteProject={handleDeleteProject}
+            onArchiveProject={archiveProject}
+            onUnarchiveProject={unarchiveProject}
+            onExportBackup={handleExportBackup}
+            onOpenBackupFolder={handleOpenBackupFolder}
+            onImportBackup={handleImportBackup}
+            onImportAI={handleImportAI}
+            onExportExcel={() => setExcelExportOpen(true)}
+            enabledFeatures={enabledFeatures}
+            codeAgentRunCount={codeAgentRunCount}
+          />
+        )}
 
         <main className="flex-1 flex flex-col overflow-hidden">
           <UpdateBanner />
