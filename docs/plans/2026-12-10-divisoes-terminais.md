@@ -1,6 +1,6 @@
 # Plano de implementação: várias divisões de terminais
 
-Status: draft
+Status: approved by Luis on 2026-12-10
 Spec: docs/specs/2026-12-10-divisoes-terminais.md
 Branch: feature/divisoes-terminais
 
