@@ -216,6 +216,8 @@ import {
   type RcProject
 } from './modules/remote/rc-manager'
 import { rcServerList, registerRcServerHandlers } from './handlers/rc-servers'
+import { registerShellTerminalHandlers } from './handlers/shell-terminals'
+import { createShellTerminals, type ShellTerminals } from './modules/terminal/shell-terminals'
 import { createShutdown } from './modules/remote/shutdown'
 import {
   createRemoteCards,
@@ -245,6 +247,7 @@ let rendererHasData = false
 let remoteService: RemoteService | null = null
 // The Remote Control servers (modules/remote/rc-manager.ts); created with the service.
 let rcManager: RcManager | null = null
+let shellTerminals: ShellTerminals | null = null
 // Removing the Sagyou password takes the PC out of the controlled mode (set with the service).
 let disableRemoteForNoPassword: () => void = () => {}
 
@@ -1976,6 +1979,33 @@ app.whenReady().then(() => {
     },
     log
   })
+  // Plain terminals of the Sessões de código screen, after protectDataIpc: no MCP,
+  // worktree or archive (spec docs/specs/2026-12-09-terminal-fleet.md).
+  shellTerminals = createShellTerminals({
+    platform: process.platform,
+    env: process.env,
+    homeDir: homedir(),
+    findProject: (id) => {
+      const project = listProjectCodeRoots().find((item) => item.id === id)
+      return project ? { ...project, archived: project.archivedAt !== null } : null
+    },
+    fileExists: existsSync,
+    isDirectory: (path) => {
+      try {
+        return statSync(path).isDirectory()
+      } catch {
+        return false
+      }
+    },
+    now: () => Date.now(),
+    newId: () => randomUUID(),
+    onOutput: (id, chunk) => sendToRenderer('terminal:output', { id, chunk }),
+    onExit: (id) => sendToRenderer('terminal:exit', { id }),
+    onChanged: () => sendToRenderer('terminal:changed', shellTerminals?.list() ?? []),
+    log: (event, data) => log.info('pty', event, data)
+  })
+  registerShellTerminalHandlers(ipcMain, shellTerminals)
+
   // Remote control (spec docs/specs/2026-11-03-controle-remoto-app.md).
   {
     const remoteFile = remoteConfigFileName(is.dev)
@@ -2895,6 +2925,7 @@ app.on('before-quit', (event) => {
   syncEngine?.stop()
   // The servers this Sagyou started end with it; none starts from here on.
   rcManager?.stopAll('quit')
+  shellTerminals?.closeAll()
   stopCodeAgent()
 })
 

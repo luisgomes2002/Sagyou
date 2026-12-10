@@ -1,0 +1,69 @@
+// @vitest-environment node
+import { describe, it, expect, vi } from 'vitest'
+import { registerShellTerminalHandlers } from '../handlers/shell-terminals'
+
+vi.mock('node-pty', () => ({ spawn: vi.fn() }))
+
+function setup() {
+  const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
+  const manager = {
+    list: vi.fn(() => []),
+    open: vi.fn(() => ({ success: false as const, error: 'x' })),
+    input: vi.fn(() => true),
+    resize: vi.fn(() => true),
+    snapshot: vi.fn(() => ({ log: 'oi', cols: 90, rows: 20 })),
+    close: vi.fn(() => true),
+    closeAll: vi.fn()
+  }
+  registerShellTerminalHandlers(
+    { handle: (channel: string, fn: never) => handlers.set(channel, fn) } as never,
+    manager
+  )
+  const invoke = (channel: string, ...args: unknown[]) => handlers.get(channel)!({}, ...args)
+  return { manager, handlers, invoke }
+}
+
+describe('terminal:* handlers', () => {
+  it('registra só os canais do terminal comum', () => {
+    expect([...setup().handlers.keys()].sort()).toEqual([
+      'terminal:close',
+      'terminal:input',
+      'terminal:list',
+      'terminal:open',
+      'terminal:reconnect',
+      'terminal:resize'
+    ])
+  })
+
+  it.each(['run1', 'server:p1', 'shell:', 7, undefined])('recusa o id %s', (id) => {
+    const { manager, invoke } = setup()
+    for (const channel of ['terminal:input', 'terminal:resize', 'terminal:reconnect', 'terminal:close'])
+      expect(invoke(channel, id, 'x', 20)).toMatchObject({ success: false })
+    expect(manager.input).not.toHaveBeenCalled()
+    expect(manager.close).not.toHaveBeenCalled()
+  })
+
+  it('recusa entrada vazia ou grande demais e tamanho fora dos limites', () => {
+    const { manager, invoke } = setup()
+    expect(invoke('terminal:input', 'shell:a', '')).toMatchObject({ success: false })
+    expect(invoke('terminal:input', 'shell:a', 'x'.repeat(8001))).toMatchObject({ success: false })
+    expect(invoke('terminal:resize', 'shell:a', 5, 2)).toMatchObject({ success: false })
+    expect(manager.input).not.toHaveBeenCalled()
+    expect(manager.resize).not.toHaveBeenCalled()
+  })
+
+  it('repassa o que é válido', () => {
+    const { manager, invoke } = setup()
+    expect(invoke('terminal:input', 'shell:a', 'dir\r')).toEqual({ success: true })
+    expect(invoke('terminal:resize', 'shell:a', 100, 30)).toEqual({ success: true })
+    expect(invoke('terminal:reconnect', 'shell:a')).toEqual({
+      success: true,
+      log: 'oi',
+      cols: 90,
+      rows: 20
+    })
+    expect(invoke('terminal:close', 'shell:a')).toEqual({ success: true })
+    invoke('terminal:open', { projectId: null, rootPath: '' })
+    expect(manager.open).toHaveBeenCalledWith({ projectId: null, rootPath: '' })
+  })
+})

@@ -13,6 +13,8 @@ import type { UpdateStatus } from '../main/modules/update/app-updater'
 import type { McpExternalStatus } from '../main/modules/agent/mcp-external'
 import type { McpExternalIssued } from '../main/handlers/mcp-external'
 import type { DesktopPrefsView } from '../main/modules/desktop/desktop-prefs'
+import type { ShellOpenResult, ShellTerminalView } from '../main/modules/terminal/shell-terminals'
+import type { ShellTerminalResult } from '../main/handlers/shell-terminals'
 import type {
   GlobalSearchHit,
   GlobalSearchLookup,
@@ -285,6 +287,44 @@ export const api = {
       ipcRenderer.on('rc-server:exit', handler)
       return (): void => {
         ipcRenderer.removeListener('rc-server:exit', handler)
+      }
+    }
+  },
+  // Plain terminals of this PC (Sessões de código). Ids are `shell:<uuid>`.
+  terminals: {
+    list: (): Promise<ShellTerminalView[]> => ipcRenderer.invoke('terminal:list'),
+    /** Main picks the shell; the folder is the user's home or an active code root. */
+    open: (request: { projectId: string | null; rootPath: string }): Promise<ShellOpenResult> =>
+      ipcRenderer.invoke('terminal:open', request),
+    input: (id: string, data: string): Promise<ShellTerminalResult> =>
+      ipcRenderer.invoke('terminal:input', id, data),
+    resize: (id: string, cols: number, rows: number): Promise<ShellTerminalResult> =>
+      ipcRenderer.invoke('terminal:resize', id, cols, rows),
+    reconnect: (
+      id: string
+    ): Promise<{ success: boolean; log?: string; cols?: number; rows?: number; error?: string }> =>
+      ipcRenderer.invoke('terminal:reconnect', id),
+    close: (id: string): Promise<ShellTerminalResult> => ipcRenderer.invoke('terminal:close', id),
+    onChanged: (cb: (list: ShellTerminalView[]) => void) => {
+      const handler = (_: Electron.IpcRendererEvent, list: ShellTerminalView[]): void => cb(list)
+      ipcRenderer.on('terminal:changed', handler)
+      return (): void => {
+        ipcRenderer.removeListener('terminal:changed', handler)
+      }
+    },
+    onOutput: (cb: (data: { id: string; chunk: string }) => void) => {
+      const handler = (_: Electron.IpcRendererEvent, data: { id: string; chunk: string }): void =>
+        cb(data)
+      ipcRenderer.on('terminal:output', handler)
+      return (): void => {
+        ipcRenderer.removeListener('terminal:output', handler)
+      }
+    },
+    onExit: (cb: (data: { id: string }) => void) => {
+      const handler = (_: Electron.IpcRendererEvent, data: { id: string }): void => cb(data)
+      ipcRenderer.on('terminal:exit', handler)
+      return (): void => {
+        ipcRenderer.removeListener('terminal:exit', handler)
       }
     }
   },
