@@ -361,6 +361,15 @@ describe('release automático quando a versão nova chega na main', () => {
       expect(tagStep).toContain("if: inputs.tag != ''")
       expect(tagStep).toContain('gh release view "$TAG"')
       expect(tagStep).toContain('outro run já lançou esta versão.')
+      // A tag on another commit with no Release was not made by a run of ours:
+      // fail instead of drafting this build over someone else's code.
+      expect(tagStep).toContain('if [ "$sha" != "$GITHUB_SHA" ]')
+      expect(tagStep).toContain('aponta para outro commit')
+      // An annotated tag points at a tag object: compare the commit behind it.
+      expect(tagStep).toContain('git/tags/')
+      // A re-run of the same merge redoes an unfinished draft, never a published Release.
+      expect(tagStep).toContain('gh release delete "$TAG"')
+      expect(tagStep).toContain('--json isDraft')
       expect(tagStep).toContain('git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"')
       expect(tagStep).toContain('$GITHUB_STEP_SUMMARY')
       const publish = release.search(/softprops\/action-gh-release@|gh release create "\$TAG"/)

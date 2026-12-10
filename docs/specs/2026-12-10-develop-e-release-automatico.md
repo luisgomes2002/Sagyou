@@ -57,7 +57,7 @@ O Luis quer separar as duas coisas. O trabalho do dia a dia entra numa branch `d
 
 1. A branch `feature/`, `fix/` ou `chore/<slug>` sai da `origin/develop`.
 2. O PR vai para a `develop`, sem subir versão. Um humano faz o merge.
-3. Para lançar, alguém abre o PR `develop → main` ("release"). Esse PR sobe a versão de cada app que mudou desde a última tag dele (as mesmas regras SemVer de hoje: desktop em `package.json` + lock, celular em `app.json` + `package.json` + lock + `versionCode`) e diz qual versão subiu e por quê. A versão é subida num commit na própria `develop` (por uma branch `chore/release-<versões>` com PR para a `develop`) ou direto no PR de release, à escolha de quem lança; o que importa é que a versão nova esteja na `main` depois do merge.
+3. Para lançar, alguém abre o PR `develop → main` ("release"). Esse PR sobe a versão de cada app que mudou desde a última tag dele (as mesmas regras SemVer de hoje: desktop em `package.json` + lock, celular em `app.json` + `package.json` + lock + `versionCode`) e diz qual versão subiu e por quê. A versão é subida antes, num PR `chore/release-<versões>` para a `develop` (a `develop` é protegida, então o PR de release, com head `develop`, não recebe commits próprios; decisão do plano); o que importa é que a versão nova esteja na `main` depois do merge.
 4. Um humano faz o merge com merge commit.
 5. O `auto-release.yml` roda: detecta, builda, cria a tag e o Release em rascunho de cada app com versão nova.
 6. Um humano confere os arquivos do rascunho, troca a linha "✍️ Antes de publicar" e publica.
@@ -94,7 +94,8 @@ Nenhuma tela do app muda. O que o humano vê está no GitHub:
 - Criar a `develop` a partir da `main`, depois do merge deste trabalho.
 - Tornar a `develop` a branch padrão.
 - Proteger a `develop` como a `main`: sem force-push, sem apagar, merge só por PR.
-- Adicionar a branch `main` à política de deploy do environment `mobile-release`, mantendo o revisor obrigatório.
+- Adicionar a branch `main` à política de deploy do environment `mobile-release` como regra do tipo **Branch** (a de `mobile-v*` continua do tipo **Tag**), mantendo o revisor obrigatório. Conferir com `gh api repos/luisgomes2002/Sagyou/environments/mobile-release/deployment-branch-policies`: cada entrada mostra `type`. Uma regra `main` sem tipo casaria também uma **tag** chamada `main`, por onde alguém com push assinaria um APK com código próprio (achado da revisão de segurança).
+- Proteger as tags `v*` e `mobile-v*` com um ruleset (só administradores criam; ninguém move nem apaga), recomendado pela mesma revisão.
 - PRs abertos contra a `main` na hora da troca passam a apontar para a `develop` (mudar a base no GitHub).
 
 ## Perguntas em aberto

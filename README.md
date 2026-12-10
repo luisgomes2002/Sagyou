@@ -205,7 +205,7 @@ keytool -genkeypair -v -keystore sagyou.jks -alias sagyou -keyalg RSA -keysize 2
 base64 -w0 sagyou.jks > sagyou.jks.b64       # no macOS: base64 -i sagyou.jks -o sagyou.jks.b64
 ```
 
-Em **Settings → Environments** do repositório, crie o ambiente **`mobile-release`**. Limite-o às tags `mobile-v*` e à branch `main` (em **Deployment branches and tags**), para que nenhuma execução a partir da `develop` ou de outra branch leia a chave, e marque você mesmo como revisor obrigatório: cada APK espera sua aprovação no Actions. Nesse ambiente, cadastre os secrets:
+Em **Settings → Environments** do repositório, crie o ambiente **`mobile-release`**. Limite-o à tag `mobile-v*` (regra do tipo **Tag**) e à branch `main` (regra do tipo **Branch**), em **Deployment branches and tags**, para que nenhuma execução a partir da `develop` ou de outra branch leia a chave, e marque você mesmo como revisor obrigatório: cada APK espera sua aprovação no Actions. Nesse ambiente, cadastre os secrets:
 
 | Secret                      | Valor                          |
 | --------------------------- | ------------------------------ |

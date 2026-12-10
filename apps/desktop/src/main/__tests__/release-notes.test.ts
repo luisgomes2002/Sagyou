@@ -70,6 +70,21 @@ describe('notas de release por app', () => {
     expect(
       pullRequestOf('Merge pull request #92 from luisgomes2002/feature/develop-tools', 'feat: x\n')
     ).toEqual({ number: 92, title: 'feat: x' })
+    // A fork's main or develop is a real contribution: only the repository's own branches are skipped.
+    expect(
+      pullRequestOf(
+        'Merge pull request #77 from evil-fork/main',
+        'feat: inocente\n',
+        'luisgomes2002'
+      )
+    ).toEqual({ number: 77, title: 'feat: inocente' })
+    expect(
+      pullRequestOf(
+        'Merge pull request #90 from luisgomes2002/develop',
+        'release\n',
+        'luisgomes2002'
+      )
+    ).toBeNull()
   })
 
   it('deixa o lembrete de descrever as mudanças e a comparação', () => {

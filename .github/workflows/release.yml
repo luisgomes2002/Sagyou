@@ -211,14 +211,35 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "O Release $TAG já existe: outro run já lançou esta versão." | tee -a "$GITHUB_STEP_SUMMARY"
-            echo "skip=true" >> "$GITHUB_OUTPUT"
-          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
-            # An earlier run created the tag and then failed to upload: finish it.
-            echo "A tag $TAG já existe sem Release: o rascunho sai sobre ela."
-          else
+          ref="$RUNNER_TEMP/tag-ref.json"
+          if ! gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > "$ref" 2>/dev/null; then
             gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" > /dev/null
+            exit 0
+          fi
+          # The commit behind the tag (an annotated tag points at a tag object first).
+          sha="$(jq -r .object.sha "$ref")"
+          if [ "$(jq -r .object.type "$ref")" = tag ]; then
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/git/tags/$sha" --jq .object.sha)"
+          fi
+          if [ "$sha" != "$GITHUB_SHA" ]; then
+            if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              # A run queued behind another one for the same version.
+              echo "O Release $TAG já existe: outro run já lançou esta versão." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # Not made by a run of ours: never draft this build over someone else's commit.
+            echo "A tag $TAG aponta para outro commit ($sha), não para $GITHUB_SHA, e não tem Release. Confira quem a criou; nada foi lançado." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          # A re-run of this same merge: redo an unfinished draft, never touch a published Release.
+          draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft 2>/dev/null || true)"
+          if [ "$draft" = false ]; then
+            echo "O Release $TAG já foi publicado: nada a refazer." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif [ "$draft" = true ]; then
+            echo "Refazendo o rascunho de $TAG (a tag continua)." | tee -a "$GITHUB_STEP_SUMMARY"
+            gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --yes
           fi
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:

@@ -61,9 +61,11 @@ export function touchesApp(files, app) {
  * Pull requests out of first-parent commits: a merge commit ("Merge pull
  * request #N", its body's first line is the title) or a squash ("title (#N)").
  */
-export function pullRequestOf(subject, body) {
+export function pullRequestOf(subject, body, owner = undefined) {
   // The release PR and the merge back carry other PRs, never a change of their own.
-  if (/^Merge pull request #\d+ from [^/\s]+\/(develop|main)$/.test(subject)) return null
+  // Only this repository's own branches: a fork's main or develop is a real contribution.
+  const carrier = /^Merge pull request #\d+ from (\S+)\/(develop|main)$/.exec(subject)
+  if (carrier && (owner === undefined || carrier[1] === owner)) return null
   const merge = /^Merge pull request #(\d+)\b/.exec(subject)
   if (merge) {
     const title =
@@ -113,7 +115,7 @@ export function collect(tag, repo, ref = tag, cwd = undefined) {
   for (const entry of log.split('\x1e')) {
     const [hash, subject = '', body = ''] = entry.trim().split('\x1f')
     if (!hash) continue
-    const pr = pullRequestOf(subject, body)
+    const pr = pullRequestOf(subject, body, repo.split('/')[0])
     if (!pr) continue
     const files = git(['diff', '--name-only', `${hash}^1`, hash])
       .split('\n')
