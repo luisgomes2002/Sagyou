@@ -280,6 +280,15 @@ describe('AgentTerminal', () => {
     expect(xterm.instances[0].options).not.toHaveProperty('rows')
   })
 
+  it('keeps the screen and session shortcuts away from the program', () => {
+    render(<AgentTerminal {...props('run-owned')} />)
+    const terminal = xterm.instances[0]
+    expect(terminal.key({ ctrlKey: true, code: 'Digit3' })).toBe(false)
+    expect(terminal.key({ altKey: true, code: 'Digit2' })).toBe(false)
+    expect(terminal.key({ ctrlKey: true, code: 'Tab' })).toBe(false)
+    expect(terminal.key({ ctrlKey: true, altKey: true, code: 'Digit2' })).toBe(true)
+  })
+
   it('gives the pane shortcuts to the screen only while the grid is up', () => {
     render(<AgentTerminal {...props('run-owned')} />)
     const terminal = xterm.instances[0]

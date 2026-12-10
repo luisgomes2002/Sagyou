@@ -1,4 +1,5 @@
-﻿import { useState, useMemo } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useState, useMemo } from 'react'
 import type { CSSProperties } from 'react'
 import { useKanbanStore } from '../../store/kanban'
 import type { TimeBlock, TimeBlockBorderStyle, Routine } from '@sagyou/core/types'
@@ -1016,14 +1017,16 @@ function RoutinesPanel({
 
       {adding && (
         <div className="mb-3 p-2 rounded bg-[#16161a] border border-[#2b2b31] space-y-2">
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Nome da rotina (ex: Academia)"
-            className="w-full bg-[#101014] border border-white/10 rounded px-2 py-1 text-xs text-[#d4d4d4] placeholder:text-[#666666] outline-none focus:border-[#a080f0]"
-            onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
-          />
+          <FieldHint text="Enter adiciona">
+            <input
+              type="text"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="Nome da rotina (ex: Academia)"
+              className="w-full bg-[#101014] border border-white/10 rounded px-2 py-1 text-xs text-[#d4d4d4] placeholder:text-[#666666] outline-none focus:border-[#a080f0]"
+              onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
+            />
+          </FieldHint>
           <div className="flex gap-2">
             <div className="flex-1">
               <label className="text-[9px] text-[#999999] block mb-0.5">Inicio</label>

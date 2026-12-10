@@ -19,10 +19,12 @@ import {
 } from './fleet/fleetSelection'
 import { DropArea } from './fleet/DropArea'
 import { ShortcutBar } from './fleet/ShortcutBar'
+import { sessionShortcut } from '../../utils/shortcuts'
 import {
   MAX_PANES,
   detach,
   dropInto,
+  groupTabs,
   leaves,
   pruneAll,
   removePane,
@@ -212,6 +214,35 @@ export function FleetView({
     setSplits(detach(splits, moved))
     if (rest) setSelected(leaves(rest)[0])
   }
+
+  // `Alt+number` and `Ctrl+Tab` follow the order the tabs are shown in.
+  const switching = useRef({ order: [] as string[], current: effective })
+  useEffect(() => {
+    const order = groupTabs(items, splits)
+      .flat()
+      .map((item) => item.key)
+    switching.current = { order, current: effective }
+  })
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const asked = sessionShortcut(event)
+      if (!asked) return
+      event.preventDefault()
+      if (document.querySelector('[aria-modal="true"]')) return
+      const { order, current } = switching.current
+      const here = order.indexOf(current)
+      const key =
+        'index' in asked
+          ? order[asked.index]
+          : order[here < 0 ? 0 : (here + asked.step + order.length) % order.length]
+      if (!key) return
+      setStartError('')
+      setSelected(key)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const everythingHidden = useFleetLayout(allHidden)
   useSeeThrough(showingSession)
@@ -459,6 +490,7 @@ export function FleetView({
         <ShortcutBar
           split={tiling}
           canSplit={splittable.length > 1}
+          canSwitch={items.length > 1}
           shell={effective.startsWith('shell:')}
         />
       )}

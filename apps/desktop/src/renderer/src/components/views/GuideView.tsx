@@ -1,3 +1,4 @@
+import { FieldHint } from '../ShortcutHint'
 import { useMemo, useState, type JSX } from 'react'
 import type { FeatureId } from '@sagyou/core/types'
 import { isViewEnabled, type NavTarget } from '../../navigation'
@@ -60,20 +61,22 @@ export function GuideView({
   const search = (
     <label className="flex items-center gap-2 rounded-lg border border-[#2b2b31] bg-[#101014] px-2.5 py-1.5 text-[#999999] focus-within:border-[#6d5bb8]">
       {SECTION_ICONS.search}
-      <input
-        type="search"
-        value={query}
-        aria-label="Buscar no guia"
-        placeholder="Buscar no guia"
-        onChange={(event) => changeQuery(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') {
-            event.preventDefault()
-            clearSearch()
-          }
-        }}
-        className="min-w-0 flex-1 bg-transparent text-sm text-[#d4d4d4] outline-none placeholder:text-[#999999]"
-      />
+      <FieldHint text="Esc limpa" className="min-w-0 flex-1">
+        <input
+          type="search"
+          value={query}
+          aria-label="Buscar no guia"
+          placeholder="Buscar no guia"
+          onChange={(event) => changeQuery(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault()
+              clearSearch()
+            }
+          }}
+          className="min-w-0 flex-1 bg-transparent text-sm text-[#d4d4d4] outline-none placeholder:text-[#999999]"
+        />
+      </FieldHint>
     </label>
   )
 

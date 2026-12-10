@@ -403,3 +403,40 @@ describe('várias divisões ao mesmo tempo', () => {
     expect(panes()).toBe(2)
   })
 })
+
+describe('trocar de sessão pelo teclado', () => {
+  const current = (title: string): void =>
+    expect(tab(title)).toHaveAttribute('aria-current', 'true')
+
+  it('Alt+número vai à aba nessa posição; sem aba, nada muda', async () => {
+    await onScreen()
+    press({ code: 'Digit2', altKey: true })
+    current('Terminal 1')
+    expect(focused('shell:1')).toBe('true')
+    press({ code: 'Digit9', altKey: true })
+    current('Terminal 1')
+  })
+
+  it('Ctrl+Tab dá a volta, e AltGr não troca', async () => {
+    await onScreen()
+    press({ code: 'Tab', ctrlKey: true })
+    current('Terminal 1')
+    press({ code: 'Tab', ctrlKey: true })
+    current('Corrigir bug')
+    press({ code: 'Digit2', altKey: true, ctrlKey: true })
+    current('Corrigir bug')
+  })
+
+  it('numa divisão, segue a ordem agrupada e ativa o painel', async () => {
+    setup({ shells: [shell(1), shell(2)] })
+    await onScreen()
+    drag(tab('Terminal 2'), 990, 400)
+    // Shown as: [run, Terminal 2], Terminal 1.
+    press({ code: 'Digit3', altKey: true })
+    expect(panes()).toBe(0)
+    current('Terminal 1')
+    press({ code: 'Digit2', altKey: true })
+    expect(panes()).toBe(2)
+    expect(focused('shell:2')).toBe('true')
+  })
+})

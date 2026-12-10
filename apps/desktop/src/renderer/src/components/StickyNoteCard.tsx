@@ -1,4 +1,5 @@
-﻿import { useRef, useState, useEffect, useCallback } from 'react'
+﻿import { FieldHint } from './ShortcutHint'
+import { useRef, useState, useEffect, useCallback } from 'react'
 import { format, parseISO } from 'date-fns'
 import type { StickyNote, Task } from '@sagyou/core/types'
 import { PRIORITY_CONFIG } from '@sagyou/core/types'
@@ -210,21 +211,23 @@ export function StickyNoteCard({
             </button>
             <label className="flex items-center gap-1 text-[10px] text-[#999999]">
               Fonte
-              <input
-                ref={fontInputRef}
-                type="number"
-                min={12}
-                max={72}
-                value={fontSizeDraft}
-                aria-label="Tamanho da fonte"
-                onChange={(e) => setFontSizeDraft(e.target.value)}
-                onFocus={(e) => e.currentTarget.select()}
-                onBlur={commitFontSize}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.currentTarget.blur()
-                }}
-                className="w-12 rounded border border-[#34343a] bg-[#101014] px-1 text-center text-[#d4d4d4] outline-none focus:border-[#a080f0]"
-              />
+              <FieldHint text="Enter salva">
+                <input
+                  ref={fontInputRef}
+                  type="number"
+                  min={12}
+                  max={72}
+                  value={fontSizeDraft}
+                  aria-label="Tamanho da fonte"
+                  onChange={(e) => setFontSizeDraft(e.target.value)}
+                  onFocus={(e) => e.currentTarget.select()}
+                  onBlur={commitFontSize}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur()
+                  }}
+                  className="w-12 rounded border border-[#34343a] bg-[#101014] px-1 text-center text-[#d4d4d4] outline-none focus:border-[#a080f0]"
+                />
+              </FieldHint>
             </label>
             <button
               type="button"

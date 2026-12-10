@@ -24,6 +24,7 @@ export function ShellTerminal({ terminal }: { terminal: ShellTerminalView }): Re
         log=""
         running
         runId={id}
+        focused
         onInput={onInput}
         onResize={onResize}
         ariaLabel={`Terminal ${terminal.number}`}

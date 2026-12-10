@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { STATUS_STYLE, type SessionStatus } from './format'
 import { groupTabs, type SplitNode } from './tiling'
+import { Kbd } from '../../ShortcutHint'
 
 export interface SessionItem {
   /** Stable selection key: `run:<id>`, `shell:<id>` or `server:<projectId>`. */
@@ -25,6 +26,7 @@ interface TabEvents {
 
 function SessionTab({
   item,
+  position,
   selected,
   selectedRef,
   onSelect,
@@ -33,15 +35,18 @@ function SessionTab({
   onDragEnd
 }: TabEvents & {
   item: SessionItem
+  /** Where the tab is shown, from 1: the first nine answer to Alt+number. */
+  position: number
   selected: boolean
   selectedRef: React.RefObject<HTMLButtonElement | null>
 }): React.JSX.Element {
   const style = STATUS_STYLE[item.status]
   const draggable = item.kind !== 'server' && Boolean(onDragStart)
   const closable = item.kind === 'shell' && Boolean(onClose)
+  const keys = position <= 9 ? `Alt+${position}` : undefined
   return (
     <div
-      className={`flex w-44 shrink-0 items-center rounded-md border transition-colors ${
+      className={`group flex w-44 shrink-0 items-center rounded-md border transition-colors ${
         selected
           ? 'border-[#3a3a42] bg-[#2a2a30]'
           : 'border-[#2b2b31] bg-[#16161a] hover:bg-[#222227]'
@@ -59,6 +64,7 @@ function SessionTab({
         onDragEnd={onDragEnd}
         onClick={() => onSelect(item.key)}
         aria-current={selected ? 'true' : undefined}
+        aria-keyshortcuts={keys}
         aria-label={`${item.title} — ${style.label} — ${item.subtitle} — ${item.key.slice(item.key.indexOf(':') + 1)}`}
         title={`${item.title} — ${item.subtitle}`}
         className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-2.5 py-0.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]"
@@ -73,6 +79,9 @@ function SessionTab({
           </span>
         </span>
         {item.meta && <span className="shrink-0 text-[10px] text-[#8a8a92]">{item.meta}</span>}
+        {keys && (
+          <Kbd keys={keys} className="hidden group-focus-within:inline group-hover:inline" />
+        )}
       </button>
       {closable && (
         <button
@@ -119,10 +128,13 @@ export function SessionTabs({
       selectedRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [selectedKey, selectedExists])
 
+  const groups = groupTabs(items, splits)
+  const order = groups.flat()
   const tab = (item: SessionItem): React.JSX.Element => (
     <SessionTab
       key={item.key}
       item={item}
+      position={order.indexOf(item) + 1}
       selected={item.key === selectedKey}
       selectedRef={selectedRef}
       onSelect={onSelect}
@@ -154,7 +166,7 @@ export function SessionTabs({
         {items.length === 0 ? (
           <p className="shrink-0 py-1 text-xs text-[#8a8a92]">Nenhuma sessão em andamento.</p>
         ) : (
-          groupTabs(items, splits).map((group) =>
+          groups.map((group) =>
             group.length === 1 ? (
               tab(group[0])
             ) : (

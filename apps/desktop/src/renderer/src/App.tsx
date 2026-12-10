@@ -54,6 +54,7 @@ import { ViewErrorBoundary } from './components/ViewErrorBoundary'
 import { applyMcpAction, mcpWriteBlocked, prepareMcpAction } from './services/mcpActions'
 import { useSyncOnReconnect } from './hooks/useSync'
 import { useAppLock } from './hooks/useAppLock'
+import { useViewShortcuts } from './hooks/useViewShortcuts'
 import { useLoadOnFirstUnlock } from './hooks/useLoadOnFirstUnlock'
 import { isDataLocked, setDataLocked } from './services/lockState'
 import type { GlobalSearchHit } from '../../main/modules/search/global-search-query'
@@ -284,6 +285,23 @@ export default function App() {
     else if (target.view === 'settings') setSettingsSection(target.section)
     setActiveView(target.view)
   }
+
+  /** Opening a screen from the sidebar or its shortcut. */
+  const openView = (view: AppView): void => {
+    setSearchTarget(null)
+    setFinancialSearchTarget(null)
+    // From there, the guide opens on its first article and settings on Geral.
+    setGuideArticleId(undefined)
+    setSettingsSection('geral')
+    setActiveView(view)
+  }
+
+  useViewShortcuts({
+    unlocked: securityState === 'unlocked' && isLoaded,
+    features: enabledFeatures,
+    current: activeView,
+    onView: openView
+  })
 
   useEffect(() => {
     const root = document.documentElement
@@ -724,14 +742,7 @@ export default function App() {
                 setActiveView('board')
               setSprintFilter(null)
             }}
-            onChangeView={(view) => {
-              setSearchTarget(null)
-              setFinancialSearchTarget(null)
-              // From the sidebar, the guide opens on its first article and settings on Geral.
-              setGuideArticleId(undefined)
-              setSettingsSection('geral')
-              setActiveView(view)
-            }}
+            onChangeView={openView}
             onOpenSearch={() => setSearchOpen(true)}
             onNewProject={handleNewProject}
             onEditProject={handleEditProject}

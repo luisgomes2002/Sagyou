@@ -1,6 +1,6 @@
 import type { GuideArticle, GuideChapter } from './types'
 import { SYNC_ARTICLES } from './sync-content'
-import { SHORTCUTS } from '../components/ai/fleet/shortcuts'
+import { SHORTCUTS } from '../utils/shortcuts'
 
 export { articleText, normalizeForSearch, searchGuide } from './search'
 
@@ -427,7 +427,7 @@ const sessoesCodigo: GuideArticle[] = [
     blocks: [
       {
         type: 'p',
-        text: 'Os atalhos que valem no momento aparecem numa linha embaixo dos terminais.'
+        text: 'Todos os atalhos do Sagyou. A tecla também aparece onde funciona: ao passar o mouse num item da barra lateral ou numa aba, e sob o campo que está com o cursor. Nas Sessões de código, os que valem no momento ficam numa linha embaixo dos terminais.'
       },
       {
         type: 'table',

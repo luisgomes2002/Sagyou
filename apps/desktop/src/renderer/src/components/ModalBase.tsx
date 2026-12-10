@@ -1,3 +1,4 @@
+import { Kbd } from './ShortcutHint'
 import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 
@@ -5,9 +6,16 @@ interface Props {
   open: boolean
   onClose: () => void
   children: ReactNode
+  /** What Esc does here, when it does more than close. */
+  escHint?: string
 }
 
-export function ModalBase({ open, onClose, children }: Props) {
+export function ModalBase({
+  open,
+  onClose,
+  children,
+  escHint = 'Esc fecha'
+}: Props): React.JSX.Element | null {
   const dialogRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
@@ -57,6 +65,7 @@ export function ModalBase({ open, onClose, children }: Props) {
       <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
       <div ref={dialogRef} role="dialog" aria-modal="true" tabIndex={-1} className="relative z-10">
         {children}
+        <Kbd keys={escHint} className="absolute right-0 top-full mt-1" />
       </div>
     </div>
   )

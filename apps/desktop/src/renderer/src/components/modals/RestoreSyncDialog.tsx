@@ -27,7 +27,7 @@ export function RestoreSyncDialog({
   }
 
   return (
-    <ModalBase open={open} onClose={() => void answer('pause')}>
+    <ModalBase escHint="Esc pausa" open={open} onClose={() => void answer('pause')}>
       <div className="relative z-10 mx-4 w-full max-w-sm rounded-xl border border-[#2b2b31] bg-[#16161a] p-6">
         <h3 className="mb-2 text-base font-semibold text-[#d4d4d4]">
           Restaurar também nos outros aparelhos?

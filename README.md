@@ -86,7 +86,10 @@ As sessões abertas aparecem em abas acima do terminal; o **+** abre outra: um *
 - **Mais espaço:** `Ctrl+Shift+F` esconde tudo e volta. A barra lateral se recolhe para uma coluna de ícones com as cores dos projetos.
 - **Fundo do terminal:** em Configurações → Aparência, sólido, transparente ou fosco (Windows 11), com a opacidade de 50% a 100%. Trocar o tipo reinicia o app.
 - **Contexto ao vivo:** com o Claude Code, o painel de detalhes mostra os `.md` carregados e lidos, as skills e as chamadas de MCP, lidos do registro do próprio CLI (só nomes e caminhos).
+- `Alt+1…9` vai à aba nessa posição e `Ctrl+Tab` à próxima.
 - Os atalhos aparecem numa linha embaixo dos terminais e em **Como funciona → Atalhos de teclado**.
+
+**Atalhos no app todo:** `Ctrl+1` a `Ctrl+9` trocam de tela (Início, Board, Financeiro, Sessões de código, Próximas, Metas, Hábitos, Planejamento, Canvas) e `Ctrl+,` abre as Configurações (`⌘` no macOS). A tecla aparece onde funciona: no item da barra lateral, na aba e sob o campo com o cursor.
 
 **Isolamento.** Cada sessão roda em uma worktree Git separada, então vários agentes podem trabalhar no mesmo repositório ao mesmo tempo sem tocar nos seus arquivos. Funciona até em uma pasta sem Git ou só com `git init`, sem criar commits na sua branch. Ao sair do CLI, o Sagyou valida todos os caminhos alterados (inclusive renames e symlinks) e arquiva o diff para revisão. Nada é aplicado ao projeto original automaticamente.
 

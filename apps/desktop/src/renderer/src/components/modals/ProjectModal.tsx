@@ -1,4 +1,5 @@
-﻿import { useState, useEffect } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useState, useEffect } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import type { Project, ProjectLink } from '@sagyou/core/types'
 import { PROJECT_COLORS } from '@sagyou/core/types'
@@ -168,23 +169,27 @@ export function ProjectModal({ open, project, onSave, onClose }: Props) {
               )}
 
               <div className="space-y-2">
-                <input
-                  type="text"
-                  value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
-                  onKeyDown={handleLinkKeyDown}
-                  placeholder="Rótulo  (ex: Frontend PC Casa)"
-                  className="w-full px-3 py-2 rounded-lg border border-[#2b2b31] bg-[#101014] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
-                />
-                <div className="flex gap-2">
+                <FieldHint text="Enter adiciona">
                   <input
                     type="text"
-                    value={newUrl}
-                    onChange={(e) => setNewUrl(e.target.value)}
+                    value={newLabel}
+                    onChange={(e) => setNewLabel(e.target.value)}
                     onKeyDown={handleLinkKeyDown}
-                    placeholder="URL ou caminho  (ex: /home/luis/projetos/app)"
-                    className="flex-1 px-3 py-2 rounded-lg border border-[#2b2b31] bg-[#101014] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
+                    placeholder="Rótulo  (ex: Frontend PC Casa)"
+                    className="w-full px-3 py-2 rounded-lg border border-[#2b2b31] bg-[#101014] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
                   />
+                </FieldHint>
+                <div className="flex gap-2">
+                  <FieldHint text="Enter adiciona" className="min-w-0 flex-1">
+                    <input
+                      type="text"
+                      value={newUrl}
+                      onChange={(e) => setNewUrl(e.target.value)}
+                      onKeyDown={handleLinkKeyDown}
+                      placeholder="URL ou caminho  (ex: /home/luis/projetos/app)"
+                      className="flex-1 px-3 py-2 rounded-lg border border-[#2b2b31] bg-[#101014] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
+                    />
+                  </FieldHint>
                   <button
                     type="button"
                     onClick={handleAddLink}

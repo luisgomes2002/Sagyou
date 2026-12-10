@@ -592,6 +592,9 @@ Não "simplifique" nenhuma destas sem ler o comentário que as acompanha:
   continua com `liveTerminals.ts` quando a aba muda ou a tela é dividida. Há várias
   divisões (`SplitNode[]`, regras puras em `fleet/tiling.ts`), só em memória; cada
   sessão está em no máximo uma.
+- **Atalhos vivem numa lista só** (`renderer/src/utils/shortcuts.ts`): dicas, barra dos
+  terminais e "Como funciona" leem dela. A dica (`components/ShortcutHint.tsx`) nunca
+  pode prometer uma tecla que o campo não trata.
 - **O terminal comum não é um agente** (`main/modules/terminal/`, canais `terminal:*`):
   sem MCP, worktree, handoff ou arquivo. ⚠️ A tela nunca escolhe o programa nem uma
   pasta livre, e nada do que passa nele vai para log, memória, backup ou sync.

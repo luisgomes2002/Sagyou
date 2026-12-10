@@ -5,6 +5,7 @@
 // or scrambled screen until the CLI happened to repaint. A hidden terminal keeps
 // parsing its stream, so showing it again is just re-attaching its element.
 
+import { sessionShortcut, viewShortcut } from '../../utils/shortcuts'
 import { FitAddon } from '@xterm/addon-fit'
 import { Terminal } from '@xterm/xterm'
 import { isServerTerminalId } from '../../utils/rcServers'
@@ -125,6 +126,8 @@ export function copyTerminal(terminal: Terminal): void {
  */
 function handleKeys(terminal: Terminal): void {
   terminal.attachCustomKeyEventHandler((event) => {
+    // Screens and sessions are switched by the app, even with the cursor here.
+    if (viewShortcut(event) || sessionShortcut(event)) return false
     const tiling = useFleetLayout.getState().tiling
     if (
       tiling &&
