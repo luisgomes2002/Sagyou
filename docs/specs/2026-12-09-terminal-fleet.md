@@ -1,6 +1,6 @@
 # Sessões de código: terminal com mais espaço, terminal comum e fundo transparente
 
-Status: draft (as seções "Lado a lado" e "Contexto ao vivo" aguardam aprovação; o resto foi aprovado por Luis on 2026-12-09)
+Status: approved by Luis on 2026-12-09
 Branch: feature/terminal-fleet
 
 ## Por quê
