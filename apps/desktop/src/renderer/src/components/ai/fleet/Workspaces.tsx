@@ -126,7 +126,10 @@ export function LiveRunWorkspace({
       />
       <AttentionPanel run={run} onApprove={onApprove} />
       <div className="flex min-h-0 flex-1">
-        <section aria-label="Terminal" className="flex min-h-0 min-w-0 flex-1 flex-col p-3">
+        <section
+          aria-label="Terminal"
+          className={`flex min-h-0 min-w-0 flex-1 flex-col ${run.interactive ? '' : 'p-3'}`}
+        >
           {run.interactive ? (
             <AgentTerminal
               log={run.log}

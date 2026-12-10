@@ -51,38 +51,83 @@ function listen(): void {
   const servers = window.electronAPI.rcServers
   const offServerOutput = servers?.onOutput(({ id, chunk }) => receive(id, chunk))
   const offServerExit = servers?.onExit(({ id }) => disposeLiveTerminal(id))
+  // Plain terminals (`shell:<uuid>`) too.
+  const shells = window.electronAPI.terminals
+  const offShellOutput = shells?.onOutput(({ id, chunk }) => receive(id, chunk))
+  const offShellExit = shells?.onExit(({ id }) => disposeLiveTerminal(id))
   unsubscribe = () => {
     offOutput()
     offExit()
     offServerOutput?.()
     offServerExit?.()
+    offShellOutput?.()
+    offShellExit?.()
   }
 }
 
-/** Main's buffer of a terminal: a server's comes from its own channel. */
+/** Main's buffer of a terminal: servers and plain terminals have their own channels. */
 function reconnect(
   id: string
 ): Promise<{ success: boolean; log?: string; cols?: number; rows?: number } | undefined> {
   if (isServerTerminalId(id)) {
     return Promise.resolve(window.electronAPI.rcServers?.terminalReconnect?.(id))
   }
+  if (id.startsWith('shell:')) {
+    return Promise.resolve(window.electronAPI.terminals?.reconnect(id))
+  }
   return Promise.resolve(window.electronAPI.ai.codeAgent.terminalReconnect?.(id))
 }
 
+// The look of a Linux terminal (spec docs/specs/2026-12-09-terminal-fleet.md):
+// whatever monospace font is installed, and the Tango palette.
+const FONT_FAMILY =
+  '"JetBrains Mono", "Ubuntu Mono", "DejaVu Sans Mono", "Liberation Mono", "Cascadia Mono", Consolas, monospace'
+
 const THEME = {
   background: '#101014',
-  foreground: '#d4d4d4',
-  cursor: '#46d478',
-  selectionBackground: '#3a3158',
-  black: '#101014',
-  brightBlack: '#777777',
-  red: '#ff7b72',
-  green: '#46d478',
-  yellow: '#f0b820',
-  blue: '#79c0ff',
-  magenta: '#c4a7e7',
-  cyan: '#76e3ea',
-  white: '#d4d4d4'
+  foreground: '#d3d7cf',
+  cursor: '#d3d7cf',
+  selectionBackground: '#4a4a55',
+  black: '#2e3436',
+  red: '#cc0000',
+  green: '#4e9a06',
+  yellow: '#c4a000',
+  blue: '#3465a4',
+  magenta: '#75507b',
+  cyan: '#06989a',
+  white: '#d3d7cf',
+  brightBlack: '#555753',
+  brightRed: '#ef2929',
+  brightGreen: '#8ae234',
+  brightYellow: '#fce94f',
+  brightBlue: '#729fcf',
+  brightMagenta: '#ad7fa8',
+  brightCyan: '#34e2e2',
+  brightWhite: '#eeeeec'
+}
+
+/** The selection, or everything the terminal holds when nothing is selected. */
+export function copyTerminal(terminal: Terminal): void {
+  let text = terminal.getSelection()
+  if (!text) {
+    terminal.selectAll()
+    text = terminal.getSelection().trimEnd()
+    terminal.clearSelection()
+  }
+  if (text) void navigator.clipboard.writeText(text)
+}
+
+/** Ctrl+Shift+C copies; Ctrl+Shift+F belongs to the screen. Everything else is the program's. */
+function handleKeys(terminal: Terminal): void {
+  terminal.attachCustomKeyEventHandler((event) => {
+    if (!event.ctrlKey || !event.shiftKey) return true
+    if (event.code === 'KeyC') {
+      event.preventDefault()
+      if (event.type === 'keydown') copyTerminal(terminal)
+      return false
+    }
+    return event.code !== 'KeyF'
+  })
 }
 
 /** The terminal of a run, created (and reconnected to main's buffer) on first use. */
@@ -99,14 +144,15 @@ export function acquireLiveTerminal(
     rows: options.rows,
     cursorBlink: true,
     cursorStyle: 'block',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
-    fontSize: 12,
-    lineHeight: 1.35,
+    fontFamily: FONT_FAMILY,
+    fontSize: 13,
+    lineHeight: 1.2,
     scrollback: 10_000,
     theme: THEME
   })
   const fit = new FitAddon()
   terminal.loadAddon(fit)
+  handleKeys(terminal)
   const element = document.createElement('div')
   element.style.width = '100%'
   element.style.height = '100%'

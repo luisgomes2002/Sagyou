@@ -328,3 +328,18 @@ body {
     animation: none;
   }
 }
+
+/* The terminal area stays dark in both themes (xterm's colours are made for it), so
+   it has its own classes, which the light-theme overrides above do not catch. */
+.terminal-surface {
+  background-color: rgb(16 16 20 / var(--terminal-alpha, 1));
+}
+.terminal-copy {
+  background-color: #222227;
+  color: #d3d7cf;
+  opacity: 0.7;
+}
+.terminal-copy:hover,
+.terminal-copy:focus-visible {
+  opacity: 1;
+}
