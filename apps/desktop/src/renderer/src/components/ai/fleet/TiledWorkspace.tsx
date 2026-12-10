@@ -78,6 +78,13 @@ export function TiledWorkspace({
   const headersHidden = useFleetLayout(allHidden)
   const detailsHidden = useFleetLayout((state) => state.hidden.details)
   const [zoomedByUser, setZoomed] = useState(false)
+  // Another split on screen (no pane in common) starts at its normal size.
+  const keys = leaves(split)
+  const [shown, setShown] = useState(keys)
+  if (keys.join() !== shown.join()) {
+    setShown(keys)
+    if (!keys.some((key) => shown.includes(key))) setZoomed(false)
+  }
   // A card is never hidden: another pane asking for an answer undoes the zoom.
   const elsewhere = runs.some(
     (run) =>
