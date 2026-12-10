@@ -15,4 +15,4 @@ export function renderNotes(input: {
   repo: string
   prs: PullRequest[]
 }): string
-export function collect(tag: string, repo: string): string
+export function collect(tag: string, repo: string, ref?: string, cwd?: string): string
