@@ -58,7 +58,8 @@ describe('configuração de release do atualizador', () => {
   })
 
   it('confere que a tag e o package.json têm a mesma versão', () => {
-    expect(workflow).toContain('GITHUB_REF_NAME#v')
+    expect(workflow).toContain('TAG: ${{ inputs.tag || github.ref_name }}')
+    expect(workflow).toContain('tag="${TAG#v}"')
     expect(workflow).toMatch(/require\('\.\/apps\/desktop\/package\.json'\)\.version/)
   })
 
@@ -106,16 +107,19 @@ describe('configuração de release do atualizador', () => {
   })
 
   it('fixa toda action por SHA', () => {
-    const uses = workflow.match(/uses: \S+/g) ?? []
-    expect(uses.length).toBeGreaterThan(0)
-    for (const use of uses) expect(use).toMatch(/@[0-9a-f]{40}$/)
+    for (const file of ['release.yml', 'mobile-apk.yml', 'auto-release.yml', 'quality.yml']) {
+      // A local reusable workflow (uses: ./…) has no SHA: it is this commit.
+      const uses = (readRepo(`.github/workflows/${file}`).match(/uses: [^.\s]\S*/g) ?? [])
+      expect(uses.length).toBeGreaterThan(0)
+      for (const use of uses) expect(use).toMatch(/@[0-9a-f]{40}$/)
+    }
   })
 
   it('roda os builds à mão sem criar Release', () => {
     expect(workflow).toMatch(/^on:[\s\S]*workflow_dispatch:/m)
     const release = workflow.slice(workflow.indexOf('\n  release:'))
     expect(release.length).toBeGreaterThan(0)
-    expect(release).toContain("if: startsWith(github.ref, 'refs/tags/')")
+    expect(release).toContain("if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/')")
   })
 
   // @sagyou/core is TypeScript source: left external, the packaged app would
@@ -208,8 +212,10 @@ describe('configuração de release do atualizador', () => {
     expect(release).toContain('needs: [apk, notes]')
     // Run by hand from a tag, github.ref is that tag too: only the push may release.
     expect(release).toContain(
-      "if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v')"
+      "if: inputs.tag != '' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v'))"
     )
+    expect(release).toContain('gh release create "$TAG"')
+    expect(release).toContain('--target "$GITHUB_SHA"')
     expect(release).toContain('--draft')
     expect(release).toContain('--latest=false')
     expect(release).toContain('--title "Sagyou Android $v"')
@@ -224,7 +230,7 @@ describe('configuração de release do atualizador', () => {
       workflow.indexOf('\n  notes:'),
       workflow.indexOf('\n  release:')
     )
-    expect(desktopNotes).toContain('node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME"')
+    expect(desktopNotes).toContain('node apps/desktop/scripts/release-notes.mjs "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_SHA"')
     expect(desktopNotes).toContain('fetch-depth: 0')
     expect(desktopNotes).not.toContain('contents: write')
     const desktopRelease = workflow.slice(workflow.indexOf('\n  release:'))
@@ -236,7 +242,7 @@ describe('configuração de release do atualizador', () => {
 
     const apk = readRepo('.github/workflows/mobile-apk.yml')
     const apkNotes = apk.slice(apk.indexOf('\n  notes:'), apk.indexOf('\n  release:'))
-    expect(apkNotes).toContain('node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME"')
+    expect(apkNotes).toContain('node apps/desktop/scripts/release-notes.mjs "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_SHA"')
     expect(apkNotes).toContain('fetch-depth: 0')
     expect(apkNotes).not.toContain('secrets.')
     expect(apkNotes).not.toContain('environment:')
@@ -259,7 +265,7 @@ describe('configuração de release do atualizador', () => {
     expect(check).toBeGreaterThan(0)
     expect(check).toBeLessThan(apk.indexOf('npm ci'))
     const step = apk.slice(apk.lastIndexOf('- name: Tag matches app.json', check), check)
-    expect(step).toContain("if: startsWith(github.ref, 'refs/tags/mobile-v')")
+    expect(step).toContain("if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/mobile-v')")
   })
 
   it('os builds do desktop não instalam o app do celular', () => {
@@ -274,5 +280,91 @@ describe('configuração de release do atualizador', () => {
     expect(readRepo('.github/workflows/quality.yml')).toContain(
       'npm run typecheck -w sagyou-sync-server'
     )
+  })
+
+  it('o Quality roda no push da main e da develop', () => {
+    const quality = readRepo('.github/workflows/quality.yml')
+    const push = quality.slice(quality.indexOf('\n  push:'), quality.indexOf('\npermissions:'))
+    expect(push).toMatch(/^ {6}- main\r?$/m)
+    expect(push).toMatch(/^ {6}- develop\r?$/m)
+  })
+})
+
+// A tag created by GITHUB_TOKEN never starts another workflow, so the push to
+// main calls the release workflows directly. The tag is created only by the
+// release job, after every build passed.
+describe('release automático quando a versão nova chega na main', () => {
+  const auto = readRepo('.github/workflows/auto-release.yml')
+  const desktopWf = readRepo('.github/workflows/release.yml')
+  const apk = readRepo('.github/workflows/mobile-apk.yml')
+  const job = (text: string, name: string): string => {
+    const start = text.indexOf(`\n  ${name}:`)
+    expect(start).toBeGreaterThan(0)
+    const next = text.slice(start + 1).search(/\n {2}[a-z][\w-]*:/)
+    return next < 0 ? text.slice(start) : text.slice(start, start + 1 + next)
+  }
+
+  it('dispara só pelo push na main', () => {
+    const on = auto.slice(auto.indexOf('\non:'), auto.indexOf('\npermissions:'))
+    expect(on).toMatch(/^ {2}push:\r?\n {4}branches:\r?\n {6}- main\r?$/m)
+    expect(on.match(/^ {6}- /gm)).toHaveLength(1)
+    expect(auto).not.toContain('pull_request')
+    expect(auto).not.toContain('workflow_dispatch')
+    expect(auto).toMatch(/^permissions:\r?\n {2}contents: read\r?$/m)
+  })
+
+  it('detecta com o histórico e as tags, lendo só os Releases publicados', () => {
+    const detect = job(auto, 'detect')
+    expect(detect).toContain('fetch-depth: 0')
+    expect(detect).toContain('persist-credentials: false')
+    expect(detect).toContain('--exclude-drafts')
+    expect(detect).toContain('GH_TOKEN: ${{ github.token }}')
+    expect(detect).toContain('node apps/desktop/scripts/release-detect.mjs')
+    expect(detect).not.toContain('contents: write')
+  })
+
+  it('chama cada workflow de release só quando o app tem versão nova, com fila por app', () => {
+    for (const [app, file] of [
+      ['desktop', 'release.yml'],
+      ['mobile', 'mobile-apk.yml']
+    ]) {
+      const call = job(auto, app)
+      expect(call).toContain(`uses: ./.github/workflows/${file}`)
+      expect(call).toContain(`if: needs.detect.outputs.${app} != ''`)
+      expect(call).toContain(`tag: \${{ needs.detect.outputs.${app} }}`)
+      expect(call).toContain(`group: auto-release-${app}`)
+      expect(call).toContain('cancel-in-progress: false')
+      expect(call).toContain('contents: write')
+    }
+    // The signing secrets live in the mobile-release environment: nothing is passed on.
+    expect(auto).not.toContain('secrets:')
+  })
+
+  it('os workflows de release aceitam ser chamados com a tag', () => {
+    for (const text of [desktopWf, apk]) {
+      const on = text.slice(text.indexOf('\non:'), text.indexOf('\npermissions:'))
+      expect(on).toMatch(/workflow_call:\r?\n {4}inputs:\r?\n {6}tag:/)
+      expect(text).toContain('TAG: ${{ inputs.tag || github.ref_name }}')
+    }
+  })
+
+  it('cria a tag só no job de release, depois dos builds, e não repete um Release que existe', () => {
+    for (const text of [desktopWf, apk]) {
+      const release = job(text, 'release')
+      const step = release.indexOf('- name: Tag at the merged commit')
+      expect(step).toBeGreaterThan(0)
+      const tagStep = release.slice(step, release.indexOf('\n      - ', step + 1))
+      expect(tagStep).toContain("if: inputs.tag != ''")
+      expect(tagStep).toContain('gh release view "$TAG"')
+      expect(tagStep).toContain('outro run já lançou esta versão.')
+      expect(tagStep).toContain('git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"')
+      expect(tagStep).toContain('$GITHUB_STEP_SUMMARY')
+      const publish = release.search(/softprops\/action-gh-release@|gh release create "\$TAG"/)
+      expect(publish).toBeGreaterThan(step)
+      const publishStep = release.slice(release.lastIndexOf('\n      - ', publish), publish)
+      expect(publishStep).toContain("if: steps.tag.outputs.skip != 'true'")
+    }
+    expect(job(desktopWf, 'release')).toContain('target_commitish: ${{ github.sha }}')
+    expect(job(desktopWf, 'release')).toContain('tag_name: ${{ env.TAG }}')
   })
 })

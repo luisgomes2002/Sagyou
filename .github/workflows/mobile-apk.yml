@@ -5,6 +5,14 @@ on:
   push:
     tags:
       - 'mobile-v*'
+  # Called by auto-release.yml when a new version reaches main. The tag does
+  # not exist yet: the release job creates it, after the APK was built.
+  workflow_call:
+    inputs:
+      tag:
+        description: 'The tag to release (mobile-vX.Y.Z), from expo.version in apps/mobile/app.json'
+        required: true
+        type: string
 
 # Builds and uploads the signed APK as an artifact. A mobile-v* tag also
 # creates a draft Release with it, in a separate job: the only one that can
@@ -12,6 +20,10 @@ on:
 # never creates a Release.
 permissions:
   contents: read
+
+# The pushed tag, or the one auto-release.yml passes (called from main, github.ref is main).
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   apk:
@@ -27,9 +39,9 @@ jobs:
           persist-credentials: false
       # Fails before anything is built: the APK name and the Release come from the tag.
       - name: Tag matches app.json
-        if: startsWith(github.ref, 'refs/tags/mobile-v')
+        if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/mobile-v')
         run: |
-          tag="${GITHUB_REF_NAME#mobile-v}"
+          tag="${TAG#mobile-v}"
           app="$(node -p "require('./apps/mobile/app.json').expo.version")"
           [ "$tag" = "$app" ] || { echo "A tag mobile-v$tag não bate com a versão do app.json ($app)."; exit 1; }
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -90,7 +102,7 @@ jobs:
   # since the previous mobile-v* tag (the desktop's v* releases come from the
   # same repository). No secrets and no write access here.
   notes:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v')
+    if: inputs.tag != '' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -99,7 +111,8 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Notes with only the Android app's pull requests
-        run: node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > release-notes.md
+        # The commit ends the range: called from main, the tag does not exist yet.
+        run: node apps/desktop/scripts/release-notes.mjs "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > release-notes.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-notes
@@ -108,8 +121,9 @@ jobs:
 
   release:
     needs: [apk, notes]
-    # A manual run started on a tag also has refs/tags/… as its ref: only the tag push releases.
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v')
+    # A manual run started on a tag also has refs/tags/… as its ref: only the tag
+    # push or the call from auto-release.yml releases.
+    if: inputs.tag != '' || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/mobile-v'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -123,16 +137,35 @@ jobs:
         with:
           name: release-notes
           path: notes
-      # Draft and never Latest: a person publishes it, and Latest belongs to the desktop.
-      - name: Draft Release with the APK
+      # Called from auto-release.yml only. Created here, after the APK was built,
+      # so a failed build leaves no tag and a re-run tries again. A tag created by
+      # GITHUB_TOKEN does not start this workflow's own tag trigger: one build per version.
+      - name: Tag at the merged commit
+        id: tag
+        if: inputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          v="${GITHUB_REF_NAME#mobile-v}"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "O Release $TAG já existe: outro run já lançou esta versão." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            # An earlier run created the tag and then failed to upload: finish it.
+            echo "A tag $TAG já existe sem Release: o rascunho sai sobre ela."
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" > /dev/null
+          fi
+      # Draft and never Latest: a person publishes it, and Latest belongs to the desktop.
+      - name: Draft Release with the APK
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${TAG#mobile-v}"
           f="apk/sagyou-mobile-$v.apk"
           test -f "$f" || { echo "Falta $f"; exit 1; }
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            echo "O release $GITHUB_REF_NAME já existe."
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "O release $TAG já existe."
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" "$f" --repo "$GITHUB_REPOSITORY" --draft --latest=false --title "Sagyou Android $v" --notes-file notes/release-notes.md
+          gh release create "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --latest=false --title "Sagyou Android $v" --notes-file notes/release-notes.md

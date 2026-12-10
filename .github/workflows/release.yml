@@ -6,10 +6,22 @@ on:
       - 'v*.*.*'
   # Manual run: builds and uploads the installers as artifacts, never a Release.
   workflow_dispatch:
+  # Called by auto-release.yml when a new version reaches main. The tag does
+  # not exist yet: the release job creates it, after every build passed.
+  workflow_call:
+    inputs:
+      tag:
+        description: 'The tag to release (vX.Y.Z), from the version in apps/desktop/package.json'
+        required: true
+        type: string
 
 # Only the release job may write: npm/pip scripts in the build jobs never see a writable token.
 permissions:
   contents: read
+
+# The pushed tag, or the one auto-release.yml passes (called from main, github.ref is main).
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
   check:
@@ -23,9 +35,9 @@ jobs:
           node-version: 24
           cache: 'npm'
       - name: Tag matches package.json
-        if: startsWith(github.ref, 'refs/tags/')
+        if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/')
         run: |
-          tag="${GITHUB_REF_NAME#v}"
+          tag="${TAG#v}"
           pkg="$(node -p "require('./apps/desktop/package.json').version")"
           if [ "$tag" != "$pkg" ]; then echo "tag v$tag != package.json $pkg"; exit 1; fi
       - run: npm ci
@@ -163,7 +175,7 @@ jobs:
   # generated notes would list its pull requests too. These list only the ones
   # that changed the desktop or the shared core, since the previous v* tag.
   notes:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -175,7 +187,8 @@ jobs:
         with:
           node-version: 24
       - name: Notes with only the desktop's pull requests
-        run: node apps/desktop/scripts/release-notes.mjs "$GITHUB_REF_NAME" "$GITHUB_REPOSITORY" > release-notes.md
+        # The commit ends the range: called from main, the tag does not exist yet.
+        run: node apps/desktop/scripts/release-notes.mjs "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_SHA" > release-notes.md
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: release-notes
@@ -184,16 +197,37 @@ jobs:
 
   release:
     needs: [build-windows, build-mac, build-linux, notes]
-    if: startsWith(github.ref, 'refs/tags/')
+    if: inputs.tag != '' || startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
+      # Called from auto-release.yml only. Created here, after every build passed,
+      # so a failed build leaves no tag and a re-run tries again. A tag created by
+      # GITHUB_TOKEN does not start this workflow's own tag trigger: one build per version.
+      - name: Tag at the merged commit
+        id: tag
+        if: inputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "O Release $TAG já existe: outro run já lançou esta versão." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          elif gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            # An earlier run created the tag and then failed to upload: finish it.
+            echo "A tag $TAG já existe sem Release: o rascunho sai sobre ela."
+          else
+            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" > /dev/null
+          fi
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           path: artifacts
-      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
+      - if: steps.tag.outputs.skip != 'true'
+        uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2
         with:
+          tag_name: ${{ env.TAG }}
+          target_commitish: ${{ github.sha }}
           # The installers only: the notes artifact is the body, not an asset.
           files: |
             artifacts/windows/*
