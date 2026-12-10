@@ -69,6 +69,58 @@ export function prune(node: SplitNode | null, keys: string[]): SplitNode | null 
   return result && leaves(result).length > 1 ? result : null
 }
 
+// Several splits at once (spec docs/specs/2026-12-10-divisoes-terminais.md): a
+// session is in at most one, and a split that is not touched keeps its identity.
+
+export function splitOf(splits: SplitNode[], key: string): SplitNode | null {
+  return splits.find((split) => leaves(split).includes(key)) ?? null
+}
+
+/** Takes that session out of its split. */
+export function detach(splits: SplitNode[], key: string): SplitNode[] {
+  return splits.flatMap((split) => {
+    const rest = removePane(split, key)
+    if (rest === split) return [split]
+    return rest && leaves(rest).length > 1 ? [rest] : []
+  })
+}
+
+export function pruneAll(splits: SplitNode[], keys: string[]): SplitNode[] {
+  return splits.flatMap((split) => prune(split, keys) ?? [])
+}
+
+/** `moved` dropped on that side of `target`, which may be alone on screen. */
+export function dropInto(
+  splits: SplitNode[],
+  target: string,
+  moved: string,
+  edge: Edge
+): { splits: SplitNode[]; full: boolean } {
+  const current = splitOf(splits, target)
+  const next = splitPane(current ?? { key: target }, target, moved, edge)
+  if (!next || leaves(next).length < 2) return { splits, full: false }
+  // splitPane leaves a full split as it was.
+  if (!leaves(next).includes(moved)) return { splits, full: true }
+  if (target === moved) return { splits, full: false }
+  const others = splits.filter((split) => split !== current)
+  const index = current ? splits.indexOf(current) : splits.length
+  const before = detach(others.slice(0, index), moved)
+  const after = detach(others.slice(index), moved)
+  return { splits: [...before, next, ...after], full: false }
+}
+
+/** The tabs in the order shown: those of a split together, where its first one was. */
+export function groupTabs<T extends { key: string }>(items: T[], splits: SplitNode[]): T[][] {
+  const shown = new Set<string>()
+  return items.flatMap((item) => {
+    if (shown.has(item.key)) return []
+    const split = splitOf(splits, item.key)
+    const group = split ? items.filter((other) => leaves(split).includes(other.key)) : [item]
+    group.forEach((member) => shown.add(member.key))
+    return [group]
+  })
+}
+
 export function paneRects(node: SplitNode, x = 0, y = 0, width = 100, height = 100): PaneRect[] {
   if ('key' in node) return [{ key: node.key, x, y, width, height }]
   const [first, second] = node.children
