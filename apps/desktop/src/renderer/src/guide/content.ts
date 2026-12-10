@@ -1,6 +1,6 @@
 import type { GuideArticle, GuideChapter } from './types'
 import { SYNC_ARTICLES } from './sync-content'
-import { SHORTCUTS } from '../components/ai/fleet/shortcuts'
+import { SHORTCUTS } from '../utils/shortcuts'
 
 export { articleText, normalizeForSearch, searchGuide } from './search'
 

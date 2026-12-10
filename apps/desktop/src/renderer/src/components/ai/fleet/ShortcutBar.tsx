@@ -1,9 +1,10 @@
-import { SHORTCUTS } from './shortcuts'
+import { SHORTCUTS } from '../../../utils/shortcuts'
 
 /** A low line under the terminals with the shortcuts that work there right now. */
 export function ShortcutBar({
   split,
   canSplit,
+  canSwitch = false,
   shell = false
 }: {
   split: boolean
@@ -11,10 +12,14 @@ export function ShortcutBar({
   shell?: boolean
   /** There is another session that could be dragged onto this one. */
   canSplit: boolean
+  /** There are two tabs or more to switch between. */
+  canSwitch?: boolean
 }): React.JSX.Element {
   const shown = SHORTCUTS.filter(
     (item) =>
-      item.bar === 'session' || (shell && item.bar === 'shell') || (split && item.bar === 'split')
+      item.bar === 'session' ||
+      (canSwitch && item.bar === 'switch') ||
+      (shell && item.bar === 'shell') || (split && item.bar === 'split')
   )
   return (
     <div

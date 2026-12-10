@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import { ShortcutBar } from '../../components/ai/fleet/ShortcutBar'
-import { SHORTCUTS } from '../../components/ai/fleet/shortcuts'
+import { SHORTCUTS } from '../../utils/shortcuts'
 import { GUIDE_CHAPTERS, articleText } from '../../guide/content'
 
 vi.hoisted(() => {
@@ -24,6 +24,13 @@ describe('barrinha de atalhos', () => {
     expect(bar()).toContain('Ctrl+Shift+W')
     rerender(<ShortcutBar split={false} canSplit={false} shell={false} />)
     expect(bar()).not.toContain('Ctrl+Shift+W')
+  })
+
+  it('com duas sessões ou mais mostra como trocar', () => {
+    const { rerender } = render(<ShortcutBar split={false} canSplit={false} canSwitch />)
+    expect(bar()).toContain('Alt+1…9')
+    rerender(<ShortcutBar split={false} canSplit={false} />)
+    expect(bar()).not.toContain('Alt+1…9')
   })
 
   it('com outra sessão aberta ensina a dividir', () => {
@@ -56,15 +63,8 @@ describe('atalhos em Como funciona', () => {
       expect(articleText(article)).toContain(shortcut.keys)
       expect(articleText(article)).toContain(shortcut.action)
     }
-    expect(SHORTCUTS.map((item) => item.keys)).toEqual([
-      'Ctrl+K',
-      'Ctrl+Shift+F',
-      'Ctrl+Shift+C',
-      'Ctrl+Shift+W',
-      'Alt+setas',
-      'Ctrl+Shift+Enter',
-      'Ctrl+Shift+M'
-    ])
+    for (const keys of ['Ctrl+1', 'Ctrl+,', 'Alt+1…9', 'Ctrl+Tab', 'Ctrl+Shift+Tab'])
+      expect(SHORTCUTS.map((item) => item.keys)).toContain(keys)
   })
 })
 

@@ -152,6 +152,7 @@ export function LiveRunWorkspace({
               running
               interactive
               runId={run.id}
+              focused
               onInput={(input) => onTerminalInput(run.id, input)}
               onResize={(cols, rows) => onTerminalResize(run.id, cols, rows)}
               initialCols={run.terminalCols}
