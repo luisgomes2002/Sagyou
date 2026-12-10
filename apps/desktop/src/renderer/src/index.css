@@ -337,9 +337,11 @@ body {
 .terminal-copy {
   background-color: #222227;
   color: #d3d7cf;
-  opacity: 0.7;
+  /* Out of the way of the text until the pointer or the focus is on the terminal. */
+  opacity: 0;
 }
-.terminal-copy:hover,
+.terminal-surface:hover .terminal-copy,
+.terminal-surface:focus-within .terminal-copy:hover,
 .terminal-copy:focus-visible {
   opacity: 1;
 }
