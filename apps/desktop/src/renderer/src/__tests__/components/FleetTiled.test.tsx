@@ -225,4 +225,40 @@ describe('lado a lado arrastando', () => {
     expect(within(pane('Terminal 1')).queryByText('Terminal 1')).toBeNull()
     expect(screen.getByRole('button', { name: 'Mostrar barras' })).toBeInTheDocument()
   })
+
+  it('com seis painéis, Ctrl+Shift+Enter avisa e não abre o sétimo', async () => {
+    let next = 10
+    open.mockImplementation(async () => ({ success: true, terminal: shell(next++) }))
+    await sideBySide()
+    for (let i = 0; i < 5; i++) {
+      await act(async () => {
+        fireEvent.keyDown(window, { key: 'Enter', code: 'Enter', ctrlKey: true, shiftKey: true })
+      })
+    }
+    expect(panes()).toBe(6)
+    expect(open).toHaveBeenCalledTimes(4)
+    expect(screen.getByRole('alert')).toHaveTextContent('No máximo 6 painéis.')
+  })
+
+  it('ampliado, um cartão de outro painel desfaz a ampliação', async () => {
+    setup({
+      runs: [
+        run,
+        {
+          ...run,
+          id: 'run-2',
+          task: 'Outra',
+          approvals: [{ id: 'a1', name: 'delete_task', resumo: 'Apagar X' }]
+        }
+      ]
+    })
+    const user = userEvent.setup()
+    await sideBySide()
+    drag(tab('Outra'), 500, 790)
+    await user.click(screen.getByRole('textbox', { name: 'shell:1' }))
+    press({ code: 'KeyM', ctrlKey: true, shiftKey: true })
+    expect(panes()).toBe(3)
+    expect(within(pane('Outra')).getByText(/Apagar X/)).toBeInTheDocument()
+  })
 })
+

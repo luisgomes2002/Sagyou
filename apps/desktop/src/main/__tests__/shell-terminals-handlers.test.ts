@@ -19,7 +19,7 @@ function fakeManager(): ShellTerminals {
   }
 }
 
-function setup(): {
+function setup(canOpen = (): boolean => true): {
   manager: ShellTerminals
   handlers: Map<string, Handler>
   invoke: (channel: string, ...args: unknown[]) => unknown
@@ -28,7 +28,8 @@ function setup(): {
   const manager = fakeManager()
   registerShellTerminalHandlers(
     { handle: (channel: string, fn: never) => handlers.set(channel, fn) } as never,
-    manager
+    manager,
+    { canOpen }
   )
   const invoke = (channel: string, ...args: unknown[]): unknown =>
     handlers.get(channel)!({}, ...args)
@@ -82,5 +83,14 @@ describe('terminal:* handlers', () => {
     expect(invoke('terminal:close', 'shell:a')).toEqual({ success: true })
     invoke('terminal:open', { projectId: null, rootPath: '' })
     expect(manager.open).toHaveBeenCalledWith({ projectId: null, rootPath: '' })
+  })
+
+  it('não abre com a janela escondida ou sem foco', () => {
+    const { manager, invoke } = setup(() => false)
+    expect(invoke('terminal:open', { projectId: null, rootPath: '' })).toEqual({
+      success: false,
+      error: 'Não foi possível abrir o terminal.'
+    })
+    expect(manager.open).not.toHaveBeenCalled()
   })
 })

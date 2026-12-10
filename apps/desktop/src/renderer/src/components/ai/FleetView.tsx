@@ -19,7 +19,17 @@ import {
 } from './fleet/fleetSelection'
 import { DropArea } from './fleet/DropArea'
 import { ShortcutBar } from './fleet/ShortcutBar'
-import { leaves, prune, removePane, splitPane, type Edge, type SplitNode } from './fleet/tiling'
+import {
+  MAX_PANES,
+  leaves,
+  prune,
+  removePane,
+  splitPane,
+  type Edge,
+  type SplitNode
+} from './fleet/tiling'
+
+const FULL_TEXT = `No máximo ${MAX_PANES} painéis.`
 import { ConfirmDialog } from '../ConfirmDialog'
 import { useRcServers } from '../../hooks/useRcServers'
 import { useSeeThrough } from '../../hooks/useTerminalAppearance'
@@ -176,6 +186,8 @@ export function FleetView({
     if (!moved || !dropSplit) return
     const next = splitPane(dropSplit, target, moved, edge)
     if (!next || leaves(next).length < 2) return
+    // A full screen keeps its panes; the dropped session is not shown alone instead.
+    if (!leaves(next).includes(moved)) return setStartError(FULL_TEXT)
     setSplit(next)
     setSelected(moved)
   }
@@ -273,6 +285,7 @@ export function FleetView({
   /** `Ctrl+Shift+Enter`: one more terminal, to the right of the active pane. */
   const addPane = async (): Promise<void> => {
     if (!split) return
+    if (leaves(split).length >= MAX_PANES) return setStartError(FULL_TEXT)
     const target = effective
     const result = await openShell({ projectId: null, rootPath: '' }).catch(() => null)
     if (!result?.success) {

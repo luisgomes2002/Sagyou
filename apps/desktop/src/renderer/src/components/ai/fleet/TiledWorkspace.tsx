@@ -11,7 +11,7 @@ import type { CodeAgentRunUI } from './useCodeAgentRuns'
 import type { ShellTerminalView } from './useShellTerminals'
 import { allHidden, useFleetLayout } from './fleetLayout'
 import { DetailsRail } from './LayoutControls'
-import { neighbor, paneRects, type Direction, type SplitNode } from './tiling'
+import { leaves, neighbor, paneRects, type Direction, type SplitNode } from './tiling'
 
 const ARROWS: Record<string, Direction> = {
   ArrowLeft: 'left',
@@ -77,7 +77,15 @@ export function TiledWorkspace({
 }: Props): React.JSX.Element {
   const headersHidden = useFleetLayout(allHidden)
   const detailsHidden = useFleetLayout((state) => state.hidden.details)
-  const [zoomed, setZoomed] = useState(false)
+  const [zoomedByUser, setZoomed] = useState(false)
+  // A card is never hidden: another pane asking for an answer undoes the zoom.
+  const elsewhere = runs.some(
+    (run) =>
+      `run:${run.id}` !== activeKey &&
+      leaves(split).includes(`run:${run.id}`) &&
+      (run.approvals.length > 0 || run.questions.length > 0)
+  )
+  const zoomed = zoomedByUser && !elsewhere
 
   const panes = zoomed
     ? [{ key: activeKey, x: 0, y: 0, width: 100, height: 100 }]

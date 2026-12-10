@@ -50,4 +50,11 @@ describe('reiniciar o Sagyou', () => {
     })
     expect(steps).toEqual(['timers', 'abort'])
   })
+
+  it('um segundo clique enquanto reinicia não reinicia duas vezes', async () => {
+    const { deps } = setup()
+    const relaunch = createRelaunch(deps)
+    await Promise.all([relaunch(), relaunch()])
+    expect(deps.relaunch).toHaveBeenCalledOnce()
+  })
 })

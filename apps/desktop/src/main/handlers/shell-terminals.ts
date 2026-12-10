@@ -17,10 +17,24 @@ const INVALID = {
 const validId = (value: unknown): value is string =>
   typeof value === 'string' && /^shell:[\w-]{1,64}$/.test(value)
 
-export function registerShellTerminalHandlers(ipcMain: IpcMain, manager: ShellTerminals): void {
+export function registerShellTerminalHandlers(
+  ipcMain: IpcMain,
+  manager: ShellTerminals,
+  /**
+   * A shell is one call away from the page, so it only opens while the user is at
+   * the window: a script running in a hidden or background window gets nothing.
+   */
+  { canOpen }: { canOpen: () => boolean }
+): void {
   ipcMain.handle('terminal:list', () => manager.list())
 
-  ipcMain.handle('terminal:open', (_, request: unknown): ShellOpenResult => manager.open(request))
+  ipcMain.handle(
+    'terminal:open',
+    (_, request: unknown): ShellOpenResult =>
+      canOpen()
+        ? manager.open(request)
+        : { success: false, error: 'Não foi possível abrir o terminal.' }
+  )
 
   ipcMain.handle('terminal:input', (_, id: unknown, data: unknown): ShellTerminalResult => {
     if (!validId(id)) return INVALID.terminal

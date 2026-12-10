@@ -16,7 +16,16 @@ export interface RelaunchDeps {
 export type RelaunchResult = { success: true } | { success: false; error: string }
 
 export function createRelaunch(deps: RelaunchDeps): () => Promise<RelaunchResult> {
-  return async () => {
+  // A second click while one is under way gets the same answer, never a second restart.
+  let running: Promise<RelaunchResult> | null = null
+  return () => {
+    running ??= run().finally(() => {
+      running = null
+    })
+    return running
+  }
+
+  async function run(): Promise<RelaunchResult> {
     await deps.stopAgentTimers()
     if (!(await deps.flush())) {
       deps.abort()

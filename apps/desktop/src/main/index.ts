@@ -2040,7 +2040,9 @@ app.whenReady().then(() => {
     onChanged: () => sendToRenderer('terminal:changed', shellTerminals?.list() ?? []),
     log: (event, data) => log.info('pty', event, data)
   })
-  registerShellTerminalHandlers(ipcMain, shellTerminals)
+  registerShellTerminalHandlers(ipcMain, shellTerminals, {
+    canOpen: () => Boolean(mainWindow?.isVisible() && mainWindow.isFocused())
+  })
 
   // "Reiniciar agora" of Configurações → Aparência, in the order of an update install.
   const relaunchApp = createRelaunch({
