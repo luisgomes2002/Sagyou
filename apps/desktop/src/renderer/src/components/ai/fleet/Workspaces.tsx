@@ -28,13 +28,16 @@ function Header({
   status,
   statusLabel,
   chips,
-  actions
+  actions,
+  detailsButton
 }: {
   title: string
   status: SessionStatus
   statusLabel?: string
   chips: string[]
   actions?: React.ReactNode
+  /** Brings the inspector back once it was closed. */
+  detailsButton?: React.ReactNode
 }): React.JSX.Element {
   return (
     <header className="flex shrink-0 items-center gap-3 border-b border-[#2b2b31] px-4 py-1.5">
@@ -51,6 +54,7 @@ function Header({
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {actions}
+        {detailsButton}
         <ShowBarsButton />
       </div>
     </header>
@@ -104,6 +108,17 @@ export function LiveRunWorkspace({
                 : undefined
           }
           chips={[harness?.label ?? run.model, projectName]}
+          detailsButton={
+            detailsHidden && (
+              <button
+                type="button"
+                onClick={() => useFleetLayout.getState().toggle('details')}
+                className="shrink-0 rounded-md border border-[#2b2b31] bg-[#2a2a30] px-2 py-1 text-[11px] text-[#d4d4d4] hover:bg-[#303036] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]"
+              >
+                Mostrar detalhes
+              </button>
+            )
+          }
           actions={
             run.interactive ? (
               <span className="text-[11px] text-[#8a8a92]">

@@ -1,58 +1,67 @@
-import { useFleetLayout, type FleetPart } from './fleetLayout'
-
-const PARTS: [FleetPart, string][] = [
-  ['sidebar', 'Barra do app'],
-  ['tabs', 'Abas'],
-  ['details', 'Detalhes']
-]
+// Each bar of the Sessões de código screen is closed from the bar itself, and
+// leaves a small button where it was (spec docs/specs/2026-12-09-terminal-fleet.md).
+import { allHidden, isSidebarHidden, useFleetLayout } from './fleetLayout'
 
 const button =
-  'shrink-0 rounded-md border px-2 py-1 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]'
+  'shrink-0 rounded-md border border-[#2b2b31] bg-[#2a2a30] px-2 py-1 text-[11px] text-[#d4d4d4] hover:bg-[#303036] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]'
 
-/** One show/hide button per bar, pressed while the bar is visible. */
-export function LayoutButtons(): React.JSX.Element {
-  const hidden = useFleetLayout((state) => state.hidden)
+export function HideTabsButton(): React.JSX.Element {
   const toggle = useFleetLayout((state) => state.toggle)
   return (
-    <div role="group" aria-label="Mostrar ou esconder" className="flex shrink-0 gap-1">
-      {PARTS.map(([part, label]) => (
-        <button
-          key={part}
-          type="button"
-          aria-pressed={!hidden[part]}
-          onClick={() => toggle(part)}
-          title={`${hidden[part] ? 'Mostrar' : 'Esconder'} (Ctrl+Shift+F esconde ou mostra tudo)`}
-          className={`${button} ${
-            hidden[part]
-              ? 'border-[#2b2b31] bg-[#16161a] text-[#8a8a92]'
-              : 'border-[#3a3a42] bg-[#2a2a30] text-[#d4d4d4]'
-          }`}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
+    <button
+      type="button"
+      onClick={() => toggle('tabs')}
+      title="Ctrl+Shift+F esconde ou mostra tudo"
+      className={button}
+    >
+      Esconder abas
+    </button>
   )
 }
 
-/** The way back once the tabs (and their buttons) are hidden. */
+/** The way back once the tabs are hidden; with everything hidden it brings all back. */
 export function ShowBarsButton({
   className = ''
 }: {
   className?: string
 }): React.JSX.Element | null {
   const tabsHidden = useFleetLayout((state) => state.showingSession && state.hidden.tabs)
+  const everything = useFleetLayout(allHidden)
   const waiting = useFleetLayout((state) => state.waiting)
-  const showAll = useFleetLayout((state) => state.showAll)
   if (!tabsHidden) return null
   return (
     <button
       type="button"
-      onClick={showAll}
+      onClick={() => {
+        const layout = useFleetLayout.getState()
+        if (everything) layout.showAll()
+        else layout.toggle('tabs')
+      }}
       title="Ctrl+Shift+F"
-      className={`${button} border-[#3a3a42] bg-[#2a2a30] text-[#d4d4d4] hover:bg-[#303036] ${className}`}
+      className={`${button} ${className}`}
     >
-      Mostrar barras{waiting ? ` · ${waiting} aguardando` : ''}
+      {everything ? 'Mostrar barras' : 'Mostrar abas'}
+      {waiting ? ` · ${waiting} aguardando` : ''}
     </button>
+  )
+}
+
+/** A thin strip where the app sidebar was. With everything hidden, not even that. */
+export function SidebarRail({ view }: { view: string }): React.JSX.Element | null {
+  const show = useFleetLayout((state) => isSidebarHidden(state, view) && !allHidden(state))
+  const toggle = useFleetLayout((state) => state.toggle)
+  if (!show) return null
+  return (
+    <div className="flex w-6 shrink-0 flex-col items-center border-r border-[#2b2b31] bg-[#121216] pt-2">
+      <button
+        type="button"
+        onClick={() => toggle('sidebar')}
+        aria-label="Mostrar barra lateral"
+        title="Mostrar barra lateral"
+        className="rounded px-1 text-sm text-[#999999] hover:bg-[#222227] hover:text-[#d4d4d4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]"
+      >
+        »
+      </button>
+    </div>
   )
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Project } from '@sagyou/core/types'
 import { FleetView } from '../../components/ai/FleetView'
@@ -77,18 +77,22 @@ beforeEach(() => {
 })
 
 describe('esconder barras', () => {
-  it('tem um botão por barra, que esconde só a dele e lembra a escolha', async () => {
+  it('cada barra tem o próprio botão de fechar, que esconde só ela e lembra', async () => {
     const user = userEvent.setup()
     render(<FleetView projects={projects} />)
-    const details = await screen.findByRole('button', { name: 'Detalhes' })
-    expect(details).toHaveAttribute('aria-pressed', 'true')
-    for (const name of ['Barra do app', 'Abas'])
-      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
-
-    await user.click(details)
+    const inspector = await screen.findByRole('complementary', { name: 'Inspetor' })
+    await user.click(within(inspector).getByRole('button', { name: 'Esconder detalhes' }))
     expect(parts().inspector).toBeNull()
     expect(parts().header).not.toBeNull()
     expect(setPrefs).toHaveBeenLastCalledWith({ fleetHidden: { ...NONE, details: true } })
+    await user.click(screen.getByRole('button', { name: 'Mostrar detalhes' }))
+    expect(parts().inspector).not.toBeNull()
+
+    const tabs = screen.getByRole('navigation', { name: 'Sessões' })
+    // The sidebar closes from the sidebar itself, not from the session tabs.
+    expect(within(tabs).queryByRole('button', { name: /Barra|Detalhes/ })).toBeNull()
+    await user.click(within(tabs).getByRole('button', { name: 'Esconder abas' }))
+    expect(setPrefs).toHaveBeenLastCalledWith({ fleetHidden: { ...NONE, tabs: true } })
   })
 
   it('Ctrl+Shift+F esconde tudo e o cabeçalho, de novo mostra; Escape não muda nada', async () => {
@@ -116,12 +120,20 @@ describe('esconder barras', () => {
     expect(parts().tabs).toBeNull()
   })
 
-  it('"Mostrar barras" mostra tudo', async () => {
-    setup([run], { ...NONE, tabs: true })
+  it('com só as abas escondidas, "Mostrar abas" traz só elas', async () => {
+    setup([run], { ...NONE, tabs: true, sidebar: true })
+    const user = userEvent.setup()
+    render(<FleetView projects={projects} />)
+    await user.click(await screen.findByRole('button', { name: 'Mostrar abas' }))
+    expect(parts().tabs).not.toBeNull()
+    expect(setPrefs).toHaveBeenLastCalledWith({ fleetHidden: { ...NONE, sidebar: true } })
+  })
+
+  it('com tudo escondido, "Mostrar barras" mostra tudo', async () => {
+    setup([run], ALL)
     const user = userEvent.setup()
     render(<FleetView projects={projects} />)
     await user.click(await screen.findByRole('button', { name: 'Mostrar barras' }))
-    expect(parts().tabs).not.toBeNull()
     expect(setPrefs).toHaveBeenLastCalledWith({ fleetHidden: NONE })
   })
 

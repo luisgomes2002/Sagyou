@@ -25,6 +25,8 @@ interface Props {
   onExportExcel: () => void
   enabledFeatures: FeatureId[]
   codeAgentRunCount?: number
+  /** Set while the sidebar may be closed (a code session on screen). */
+  onHide?: () => void
 }
 
 interface NavItem {
@@ -53,7 +55,8 @@ export function Sidebar({
   onImportAI,
   onExportExcel,
   enabledFeatures,
-  codeAgentRunCount = 0
+  codeAgentRunCount = 0,
+  onHide
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [projectMenuId, setProjectMenuId] = useState<string | null>(null)
@@ -488,6 +491,18 @@ export function Sidebar({
         <div className="flex items-center">
           <span className="text-sm font-semibold text-[#d4d4d4]">Sagyou</span>
         </div>
+
+        {onHide && (
+          <button
+            type="button"
+            onClick={onHide}
+            aria-label="Esconder barra lateral"
+            title="Esconder barra lateral"
+            className="ml-auto mr-1 rounded px-1.5 text-sm text-[#999999] hover:text-[#d4d4d4] hover:bg-[#222227] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0] transition-colors"
+          >
+            «
+          </button>
+        )}
 
         {/* import/export menu */}
         <div className="relative">

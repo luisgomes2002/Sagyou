@@ -58,6 +58,7 @@ import { isDataLocked, setDataLocked } from './services/lockState'
 import type { GlobalSearchHit } from '../../main/modules/search/global-search-query'
 import { retainFleetSelection } from './components/ai/fleet/fleetSelection'
 import { isSidebarHidden, useFleetLayout } from './components/ai/fleet/fleetLayout'
+import { SidebarRail } from './components/ai/fleet/LayoutControls'
 import { serverSessionKey } from './utils/rcServers'
 
 interface TaskModalState {
@@ -269,6 +270,7 @@ export default function App() {
   // Count of live code-agent runs (supports N concurrent agents in different dirs).
   const [codeAgentRunCount, setCodeAgentRunCount] = useState(0)
   const sidebarHidden = useFleetLayout((state) => isSidebarHidden(state, activeView))
+  const sidebarClosable = useFleetLayout((state) => activeView === 'ai' && state.showingSession)
 
   const enabledFeatures = featurePreferences ?? ALL_FEATURE_IDS
   const saveFeaturePreferences = (features: FeatureId[]) => {
@@ -696,8 +698,10 @@ export default function App() {
       <TitleBar />
 
       <div className="flex flex-1 overflow-hidden">
+        <SidebarRail view={activeView} />
         {!sidebarHidden && (
           <Sidebar
+            onHide={sidebarClosable ? () => useFleetLayout.getState().toggle('sidebar') : undefined}
             projects={projects}
             activeProjectId={activeProjectId}
             activeView={activeView}

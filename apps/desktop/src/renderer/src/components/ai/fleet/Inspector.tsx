@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CodeAgentRunUI } from './useCodeAgentRuns'
 import type { Harness } from './NewSessionPanel'
 import { formatElapsed, formatTokens } from './format'
+import { useFleetLayout } from './fleetLayout'
 
 const CAPABILITY_LABEL: Record<string, string> = {
   available: 'disponível',
@@ -51,7 +52,9 @@ function ContextFacts({
       {total > 0 && <Fact label="Tokens" value={`${formatTokens(total)} no total`} />}
       <Fact
         label="Instruções locais"
-        value={run.localInstructions?.length ? run.localInstructions.join(', ') : 'nenhuma detectada'}
+        value={
+          run.localInstructions?.length ? run.localInstructions.join(', ') : 'nenhuma detectada'
+        }
       />
       <Fact
         label="Skills detectadas"
@@ -97,10 +100,22 @@ export function Inspector({
   projectName: string
 }): React.JSX.Element {
   return (
-    <aside aria-label="Inspetor" className="flex w-80 shrink-0 flex-col border-l border-[#2b2b31] bg-[#131317]">
-      <h2 className="shrink-0 border-b border-[#2b2b31] px-4 py-2.5 text-xs font-medium text-[#ededed]">
-        Contexto
-      </h2>
+    <aside
+      aria-label="Inspetor"
+      className="flex w-80 shrink-0 flex-col border-l border-[#2b2b31] bg-[#131317]"
+    >
+      <div className="flex shrink-0 items-center justify-between border-b border-[#2b2b31] px-4 py-1.5">
+        <h2 className="text-xs font-medium text-[#ededed]">Contexto</h2>
+        <button
+          type="button"
+          onClick={() => useFleetLayout.getState().toggle('details')}
+          aria-label="Esconder detalhes"
+          title="Esconder detalhes"
+          className="rounded px-1.5 text-sm text-[#999999] hover:bg-[#222227] hover:text-[#d4d4d4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]"
+        >
+          »
+        </button>
+      </div>
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         <ContextFacts run={run} harness={harness} projectName={projectName} />
       </div>

@@ -9,7 +9,7 @@ import { ServerTerminal } from './fleet/ServerTerminal'
 import { ShellTerminal } from './fleet/ShellTerminal'
 import { useShellTerminals } from './fleet/useShellTerminals'
 import { allHidden, useFleetLayout } from './fleet/fleetLayout'
-import { LayoutButtons, ShowBarsButton } from './fleet/LayoutControls'
+import { HideTabsButton, ShowBarsButton } from './fleet/LayoutControls'
 import { retainFleetSelection, retainedFleetSelection } from './fleet/fleetSelection'
 import { useRcServers } from '../../hooks/useRcServers'
 import {
@@ -296,7 +296,7 @@ export function FleetView({
             setSelected(NEW)
           }}
           starting={starting}
-          controls={<LayoutButtons />}
+          controls={<HideTabsButton />}
         />
       )}
       {/* Without a header to hold it, the button floats, clear of "Copiar". */}

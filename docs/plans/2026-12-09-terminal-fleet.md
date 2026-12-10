@@ -212,6 +212,10 @@ toggleAll() }`, salvando por `desktop.setPrefs({ fleetHidden })`.
 - [ ] Passo 4: mesmo comando. Esperado: PASSA
 - [ ] Passo 5: commit `feat(terminal-fleet): esconder barras e cabeçalho compacto`
 
+Mudança pedida pelo Luis durante o build (depois da Task 7): cada barra se fecha por um botão nela
+mesma (`HideTabsButton`, `SidebarRail`, `onHide` na `Sidebar`, botão no `Inspector`); o grupo de três
+botões nas abas saiu. Teste em `SidebarHide.test.tsx` e `FleetLayout.test.tsx`.
+
 ### Task 8: janela transparente e reinício seguro (depende da Task 1)
 
 **Arquivos:** Criar `src/main/modules/desktop/relaunch.ts` / Modificar `handlers/window.ts`,

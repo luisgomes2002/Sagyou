@@ -32,6 +32,7 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
   dentro de um projeto.
 - A transparência vai na mesma entrega que o resto.
 - A transparência vale também no Linux, testada em Docker e, se não bastar, no GitHub.
+- Cada barra se fecha por um botão nela mesma; a barra do app não se fecha pelas abas do terminal.
 
 ## Decisões do construtor (o agente decidiu; o humano pode mudar)
 
@@ -85,10 +86,12 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - O terminal ocupa a área toda, sem margem, moldura, cantos arredondados nem a barra com três
   bolinhas.
 - O cabeçalho da sessão vira uma linha só (título, estado, executor, projeto, ações).
-- Na barra das abas há três botões de mostrar/esconder: **Barra do app**, **Abas** e **Detalhes**.
+- Cada barra tem o próprio botão: a barra do app (« no topo dela), o painel de detalhes (» no
+  cabeçalho dele) e as abas (**Esconder abas**). Fechada, a barra do app deixa uma faixa fina com »;
+  o cabeçalho da sessão ganha **Mostrar detalhes** e **Mostrar abas**.
 - `Ctrl+Shift+F` esconde tudo (as três e o cabeçalho); apertado de novo, mostra tudo.
-- Com as abas escondidas, fica um botão pequeno **Mostrar barras** no canto superior direito. Se
-  alguma sessão pede resposta, ele diz "Mostrar barras · 1 aguardando".
+- Com tudo escondido fica um botão pequeno **Mostrar barras** no canto superior direito. Com alguma
+  sessão pedindo resposta e as abas escondidas, o botão diz "· 1 aguardando".
 - Cartões de aprovação e perguntas do agente **nunca** ficam escondidos.
 - Vale só na tela Sessões de código; nas outras a barra do app aparece normalmente.
 - A escolha é lembrada neste PC.
