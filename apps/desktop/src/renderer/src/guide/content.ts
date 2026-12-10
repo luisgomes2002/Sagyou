@@ -1,5 +1,6 @@
 import type { GuideArticle, GuideChapter } from './types'
 import { SYNC_ARTICLES } from './sync-content'
+import { SHORTCUTS } from '../components/ai/fleet/shortcuts'
 
 export { articleText, normalizeForSearch, searchGuide } from './search'
 
@@ -399,6 +400,30 @@ const sessoesCodigo: GuideArticle[] = [
           'Escolha o agente. A sessão abre direto na tela do próprio agente.',
           'Escreva o pedido no terminal, como faria fora do Sagyou.'
         ]
+      }
+    ],
+    target: { view: 'ai' }
+  },
+  {
+    id: 'sessoes-atalhos',
+    title: 'Atalhos de teclado',
+    blocks: [
+      {
+        type: 'p',
+        text: 'Os atalhos que valem no momento aparecem numa linha embaixo dos terminais.'
+      },
+      {
+        type: 'table',
+        head: ['Atalho', 'O que faz'],
+        rows: SHORTCUTS.map((item): [string, string] => [
+          item.keys,
+          `${item.action} (${item.where})`
+        ])
+      },
+      {
+        type: 'callout',
+        tone: 'tip',
+        text: 'Para ver dois terminais juntos, arraste uma aba para um dos lados do que está na tela. Arraste o título do painel de volta às abas para tirá-lo dali.'
       }
     ],
     target: { view: 'ai' }

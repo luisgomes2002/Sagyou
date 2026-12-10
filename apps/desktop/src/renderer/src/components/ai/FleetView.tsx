@@ -8,7 +8,7 @@ import { useCodeAgentRuns } from './fleet/useCodeAgentRuns'
 import { ServerTerminal } from './fleet/ServerTerminal'
 import { ShellTerminal } from './fleet/ShellTerminal'
 import { useShellTerminals } from './fleet/useShellTerminals'
-import { useFleetLayout } from './fleet/fleetLayout'
+import { allHidden, useFleetLayout } from './fleet/fleetLayout'
 import { ShowBarsButton } from './fleet/LayoutControls'
 import { TiledWorkspace } from './fleet/TiledWorkspace'
 import {
@@ -18,6 +18,7 @@ import {
   retainedSplit
 } from './fleet/fleetSelection'
 import { DropArea } from './fleet/DropArea'
+import { ShortcutBar } from './fleet/ShortcutBar'
 import { leaves, prune, removePane, splitPane, type Edge, type SplitNode } from './fleet/tiling'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { useRcServers } from '../../hooks/useRcServers'
@@ -187,6 +188,8 @@ export function FleetView({
     setSplit(rest && leaves(rest).length > 1 ? rest : null)
     if (rest) setSelected(leaves(rest)[0])
   }
+
+  const everythingHidden = useFleetLayout(allHidden)
 
   useEffect(() => useFleetLayout.getState().load(), [])
 
@@ -399,6 +402,9 @@ export function FleetView({
         )}
         {dragging && dropSplit && <DropArea split={dropSplit} onDrop={dropOn} />}
       </main>
+      {showingSession && !everythingHidden && (
+        <ShortcutBar split={tiling} canSplit={splittable.length > 1} />
+      )}
       <ConfirmDialog
         open={closing !== null}
         title="Fechar este terminal?"

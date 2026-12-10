@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen } from '@testing-library/react'
+import { ShortcutBar } from '../../components/ai/fleet/ShortcutBar'
+import { SHORTCUTS } from '../../components/ai/fleet/shortcuts'
+import { GUIDE_CHAPTERS, articleText } from '../../guide/content'
+
+vi.hoisted(() => {
+  Object.assign(window, { electron: { process: { platform: 'win32' } } })
+})
+
+const bar = (): string => screen.getByRole('note', { name: 'Atalhos' }).textContent ?? ''
+
+describe('barrinha de atalhos', () => {
+  it('numa sessão só mostra o que vale ali', () => {
+    render(<ShortcutBar split={false} canSplit={false} />)
+    expect(bar()).toContain('Ctrl+Shift+F')
+    expect(bar()).toContain('Ctrl+Shift+C')
+    expect(bar()).not.toContain('Alt+setas')
+    expect(bar()).not.toContain('Arraste')
+  })
+
+  it('com outra sessão aberta ensina a dividir', () => {
+    render(<ShortcutBar split={false} canSplit />)
+    expect(bar()).toContain('Arraste uma aba para dividir a tela')
+  })
+
+  it('dividida mostra os atalhos de painel', () => {
+    render(<ShortcutBar split canSplit />)
+    for (const keys of ['Alt+setas', 'Ctrl+Shift+Enter', 'Ctrl+Shift+M'])
+      expect(bar()).toContain(keys)
+    expect(bar()).not.toContain('Arraste')
+  })
+})
+
+describe('atalhos em Como funciona', () => {
+  it('o artigo traz a mesma lista da barrinha', () => {
+    const article = GUIDE_CHAPTERS.flatMap((chapter) => chapter.articles).find(
+      (item) => item.id === 'sessoes-atalhos'
+    )!
+    expect(article.title).toBe('Atalhos de teclado')
+    for (const shortcut of SHORTCUTS) {
+      expect(articleText(article)).toContain(shortcut.keys)
+      expect(articleText(article)).toContain(shortcut.action)
+    }
+    expect(SHORTCUTS.map((item) => item.keys)).toEqual([
+      'Ctrl+K',
+      'Ctrl+Shift+F',
+      'Ctrl+Shift+C',
+      'Alt+setas',
+      'Ctrl+Shift+Enter',
+      'Ctrl+Shift+M'
+    ])
+  })
+})
+
+describe('versão do app', () => {
+  it('aparece ao lado do nome, na barra de título', async () => {
+    window.electronAPI ??= {} as never
+    window.electronAPI.window = {
+      isMaximized: vi.fn().mockResolvedValue(false),
+      onMaximizedChange: vi.fn(() => vi.fn())
+    } as never
+    const { TitleBar } = await import('../../components/layout/TitleBar')
+    render(<TitleBar />)
+    expect(screen.getByText('v0.0.0-test')).toBeInTheDocument()
+  })
+})

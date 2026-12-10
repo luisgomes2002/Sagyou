@@ -42,6 +42,8 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - Lado a lado só arrastando; nada se divide sozinho.
 - O destaque de foco do app inteiro fica discreto, e os terminais não usam a borda roxa.
 - A barra lateral recolhida continua mostrando os ícones das telas e as cores dos projetos.
+- Os atalhos ficam em "Como funciona" e numa barrinha perto dos terminais; a versão do app fica à
+  vista.
 - O painel de contexto ao vivo é só das sessões abertas por "Agente".
 
 ## Decisões do construtor (o agente decidiu; o humano pode mudar)
@@ -171,6 +173,14 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - Em todo o app, o foco do teclado é uma linha neutra de 1 px (antes, 3 px roxos).
 - Com **Alto contraste** ligado, o destaque forte continua.
 - Na área dos terminais não há contorno: o cursor já mostra onde se digita.
+
+### Atalhos e versão
+
+- Embaixo dos terminais, uma linha baixa mostra os atalhos que valem no momento: sempre esconder
+  tudo e copiar; com a tela dividida, os de painel; com outra sessão aberta e sem divisão, "Arraste
+  uma aba para dividir a tela". Com tudo escondido, a linha também some.
+- "Como funciona" → Sessões de código → **Atalhos de teclado** lista todos, da mesma fonte.
+- A barra de título mostra a versão ao lado do nome (`Sagyou v1.17.0`), em todas as telas.
 
 ## Dados
 
