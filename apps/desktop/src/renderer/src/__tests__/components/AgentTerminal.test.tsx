@@ -266,4 +266,12 @@ describe('AgentTerminal', () => {
     act(() => exit({ id: 'shell:abc' }))
     expect(terminal.dispose).toHaveBeenCalledOnce()
   })
+
+  // xterm rejects `cols: undefined` with a console error: servers and plain
+  // terminals open without a known size.
+  it('gives xterm no size at all when none is known yet', () => {
+    render(<AgentTerminal {...props('run-owned')} />)
+    expect(xterm.instances[0].options).not.toHaveProperty('cols')
+    expect(xterm.instances[0].options).not.toHaveProperty('rows')
+  })
 })

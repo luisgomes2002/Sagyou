@@ -140,8 +140,8 @@ export function acquireLiveTerminal(
   listen()
 
   const terminal = new Terminal({
-    cols: options.cols,
-    rows: options.rows,
+    // Left out when unknown: xterm rejects an explicit `undefined`.
+    ...(options.cols && options.rows ? { cols: options.cols, rows: options.rows } : {}),
     cursorBlink: true,
     cursorStyle: 'block',
     fontFamily: FONT_FAMILY,
