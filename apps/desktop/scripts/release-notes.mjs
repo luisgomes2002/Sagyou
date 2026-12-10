@@ -3,8 +3,14 @@
 // every pull request between two tags, the other app's included. This lists
 // only the pull requests that changed the app being released (or the shared
 // core), between its previous tag and this one, read from the merge commits.
+// Pull requests reach main through develop, so every merge in the range counts
+// (not only main's first parents), except the release PR (develop → main) and
+// the merge back (main → develop), which only carry the others.
 //
-//   node apps/desktop/scripts/release-notes.mjs <tag> <owner/repo> > notes.md
+// The automatic release writes the notes before the tag exists: the optional
+// commit ends the range in its place.
+//
+//   node apps/desktop/scripts/release-notes.mjs <tag> <owner/repo> [commit] > notes.md
 import { execFileSync } from 'node:child_process'
 import { pathToFileURL } from 'node:url'
 
@@ -55,7 +61,11 @@ export function touchesApp(files, app) {
  * Pull requests out of first-parent commits: a merge commit ("Merge pull
  * request #N", its body's first line is the title) or a squash ("title (#N)").
  */
-export function pullRequestOf(subject, body) {
+export function pullRequestOf(subject, body, owner = undefined) {
+  // The release PR and the merge back carry other PRs, never a change of their own.
+  // Only this repository's own branches: a fork's main or develop is a real contribution.
+  const carrier = /^Merge pull request #\d+ from (\S+)\/(develop|main)$/.exec(subject)
+  if (carrier && (owner === undefined || carrier[1] === owner)) return null
   const merge = /^Merge pull request #(\d+)\b/.exec(subject)
   if (merge) {
     const title =
@@ -93,21 +103,19 @@ export function renderNotes({ app, tag, previous, repo, prs }) {
   return lines.join('\n') + '\n'
 }
 
-function git(args) {
-  return execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-}
-
-export function collect(tag, repo) {
+export function collect(tag, repo, ref = tag, cwd = undefined) {
+  const git = (args) =>
+    execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
   const info = tagInfo(tag)
   if (!info) throw new Error(`Tag fora do padrão: ${tag}`)
   const previous = previousTag(git(['tag', '--list']).split('\n').filter(Boolean), tag)
-  const range = previous ? `${previous}..${tag}` : tag
-  const log = git(['log', '--first-parent', '--format=%H%x1f%s%x1f%b%x1e', range])
+  const range = previous ? `${previous}..${ref}` : ref
+  const log = git(['log', '--format=%H%x1f%s%x1f%b%x1e', range])
   const prs = []
   for (const entry of log.split('\x1e')) {
     const [hash, subject = '', body = ''] = entry.trim().split('\x1f')
     if (!hash) continue
-    const pr = pullRequestOf(subject, body)
+    const pr = pullRequestOf(subject, body, repo.split('/')[0])
     if (!pr) continue
     const files = git(['diff', '--name-only', `${hash}^1`, hash])
       .split('\n')
@@ -119,10 +127,10 @@ export function collect(tag, repo) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [tag, repo] = process.argv.slice(2)
+  const [tag, repo, commit] = process.argv.slice(2)
   if (!tag || !repo) {
-    console.error('Uso: node release-notes.mjs <tag> <owner/repo>')
+    console.error('Uso: node release-notes.mjs <tag> <owner/repo> [commit]')
     process.exit(1)
   }
-  process.stdout.write(collect(tag, repo))
+  process.stdout.write(collect(tag, repo, commit || tag))
 }

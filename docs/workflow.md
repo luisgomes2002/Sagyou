@@ -4,17 +4,18 @@ Fonte da verdade do fluxo. `CLAUDE.md`, `GUIDE.md` e `README.md` só resumem e a
 
 Toda mudança passa pelos mesmos estágios, seja qual for a ferramenta. Os estágios passam o trabalho adiante por **arquivos no repositório**, não pela memória do chat: qualquer pessoa ou agente retoma de onde o anterior parou.
 
-| Estágio    | Saída                             | Portão antes do próximo                   | Skill (Claude Code)    |
-| ---------- | --------------------------------- | ----------------------------------------- | ---------------------- |
-| 1. Spec    | `docs/specs/AAAA-MM-DD-<slug>.md` | **um humano aprova**                      | `/sagyou-spec`         |
-| 2. Plano   | `docs/plans/AAAA-MM-DD-<slug>.md` | **um humano aprova**                      | `/sagyou-plan`         |
-| 3. Build   | commits em `feature/<slug>`       | typecheck + testes verdes por task        | `/sagyou-build`        |
-| 4. Review  | achados corrigidos                | nenhum Critical/Important aberto          | `/sagyou-review`       |
-| 5. PR      | pull request para `main`          | **um humano faz o merge**                 | `/sagyou-pr`           |
-| 6. Release | tag/build de distribuição         | **um humano** cria a tag e roda o release | nenhuma (agente nunca) |
+| Estágio    | Saída                                         | Portão antes do próximo                        | Skill (Claude Code)    |
+| ---------- | --------------------------------------------- | ---------------------------------------------- | ---------------------- |
+| 1. Spec    | `docs/specs/AAAA-MM-DD-<slug>.md`             | **um humano aprova**                           | `/sagyou-spec`         |
+| 2. Plano   | `docs/plans/AAAA-MM-DD-<slug>.md`             | **um humano aprova**                           | `/sagyou-plan`         |
+| 3. Build   | commits em `feature/<slug>`                   | typecheck + testes verdes por task             | `/sagyou-build`        |
+| 4. Review  | achados corrigidos                            | nenhum Critical/Important aberto               | `/sagyou-review`       |
+| 5. PR      | pull request para `develop`                   | **um humano faz o merge**                      | `/sagyou-pr`           |
+| 6. Release | PR `develop → main`; o CI cria tag e rascunho | **um humano** faz o merge e publica o rascunho | nenhuma (agente nunca) |
 
 Caminhos menores:
 
+- **Hotfix** (`hotfix/<slug>`): só para bug urgente que não pode esperar o que já está na `develop`. Sai de `origin/main`, o PR vai para a `main` com a correção, o teste de regressão e o PATCH do app afetado; o merge lança a versão (veja Versão dos apps). Depois, um PR `main → develop` traz a correção de volta (num conflito de versão, fica a maior).
 - **Bug** (`fix/<slug>`, `/sagyou-fix`): sem spec nem plano. Reproduz, escreve o teste que falha por causa do bug, acha a causa raiz, corrige, e segue para os estágios 4-5. Se a correção exige mudar schema persistido ou criar tela, é feature: volta ao estágio 1.
 - **Chore** (`chore/<slug>`: docs, config, dependência já aprovada): direto para os estágios 4-5.
 - **Mudança trivial** (typo, uma linha sem efeito em dados): pode pular spec e plano, mas não o review nem o PR.
@@ -30,7 +31,9 @@ Caminhos menores:
 
 ## Git
 
-- Nunca commite direto na `main`, nunca faça force-push. Uma branch por história ou tarefa: `feature/<slug>`, `fix/<slug>`, `chore/<slug>`.
+- Duas branches longas: **`develop`** (a padrão do repositório, onde entra o dia a dia) e **`main`** (o que foi lançado). Nunca commite direto em nenhuma das duas, nunca faça force-push.
+- Uma branch por história ou tarefa, saída de `origin/develop`: `feature/<slug>`, `fix/<slug>`, `chore/<slug>`, com PR para a `develop`. Exceções que usam `origin/main`: `hotfix/<slug>` (PR para a `main`) e o PR de release.
+- **PR de release:** sempre `develop → main` (head `develop`), com merge por **Create a merge commit**, nunca squash nem rebase (squash faz as duas branches divergirem a cada release). A versão sobe antes, num PR `chore/release-<versões>` para a `develop`.
 - Conventional Commits curtos e com escopo: `feat(board): add poster grid`, `fix(backup): reject traversal ids`.
 - Agentes fazem commit e push **na branch da feature** quando o desenvolvedor pediu para construir ou entregar ("sobe", "abre o PR", `/sagyou-build`, `/sagyou-pr`). Fora isso, listam os arquivos e propõem a mensagem.
 - Não misture trabalho alheio no commit: se a árvore tem mudanças que não são suas, não as toque. Pergunte, ou trabalhe num `git worktree` separado.
@@ -38,14 +41,17 @@ Caminhos menores:
 
 ## Versão dos apps (SemVer)
 
-Cada app tem a própria versão `MAJOR.MINOR.PATCH`, e o PR que muda o que vai para o usuário sobe a do app afetado (doc, CI e testes não sobem nada):
+Cada app tem a própria versão `MAJOR.MINOR.PATCH`. Os PRs para a `develop` **não** mexem em versão: ela sobe uma vez por release, no PR `chore/release-<versões>` para a `develop` que antecede o PR `develop → main`, para cada app que mudou desde a última tag dele (doc, CI e testes não sobem nada). Um hotfix sobe o PATCH no próprio PR para a `main`.
 
 - **PATCH** para correção; **MINOR** para feature ou mudança visível compatível; **MAJOR** para quebra (formato de dados sem migração, sync que não conversa com a versão anterior).
 - **Desktop:** `apps/desktop/package.json` e `packages["apps/desktop"]` do `package-lock.json`. A tag é `vX.Y.Z`.
 - **Celular:** `expo.version` do `apps/mobile/app.json`, `apps/mobile/package.json`, `packages["apps/mobile"]` do lock e `expo.android.versionCode = MAJOR×10000 + MINOR×100 + PATCH` (MINOR e PATCH < 100; o Android recusa instalar um `versionCode` menor). A tag é `mobile-vX.Y.Z`.
 - Testes amarram os arquivos de cada app (`release-config.test.ts`, `app-config.test.ts`). O PR diz qual versão subiu e por quê.
-- Tag e publicação do Release são humanas, depois do merge. O Latest do GitHub fica para o desktop (o celular sai com `--latest=false`), mas nenhum dos dois depende dele.
-- **Descrição do Release:** os workflows geram as notas com `apps/desktop/scripts/release-notes.mjs`, que lista **só os PRs que mexeram no app daquela tag** (`apps/desktop/` ou `apps/mobile/`, mais `packages/core/`, que vale para os dois) desde a tag anterior do mesmo app; um Release do desktop não traz PRs só do celular, e vice-versa. ⚠️ **Antes de publicar**, troque a linha "✍️ Antes de publicar" do rascunho por um resumo, em linguagem de quem usa, do que muda nesta versão. Para (re)gerar à mão: `node apps/desktop/scripts/release-notes.mjs <tag> luisgomes2002/Sagyou`.
+- **Release automático** (`.github/workflows/auto-release.yml`, spec `docs/specs/2026-12-10-develop-e-release-automatico.md`): todo push na `main` roda `apps/desktop/scripts/release-detect.mjs`, que diz no resumo do run, por app, `Desktop 1.19.0: lançando v1.19.0.`, `… já tem a tag …: nada a lançar.` ou um erro (versão fora de `X.Y.Z`, ou menor que a última **publicada**: um erro em qualquer app não lança nada naquele merge). Para cada versão nova, ele chama `release.yml` / `mobile-apk.yml`, que buildam e só no fim criam a tag no commit do merge e o Release **rascunho**. Um build que falha não deixa tag; "Re-run failed jobs" tenta de novo (e refaz um rascunho cujo upload caiu no meio). O APK espera a aprovação do ambiente `mobile-release` no Actions.
+- A publicação continua humana: confira os arquivos do rascunho, troque a linha "✍️ Antes de publicar" e publique. O Latest do GitHub fica para o desktop (o celular sai com `--latest=false`), mas nenhum dos dois depende dele.
+- **Plano B:** com a cota do Actions esgotada, empurre a tag à mão (`git tag vX.Y.Z <commit da main> && git push origin vX.Y.Z`, ou `mobile-vX.Y.Z`): os workflows rodam por tag como antes. Para refazer um release automático que falhou, use **Re-run failed jobs**: no mesmo commit, ele refaz o rascunho (nunca um Release publicado). Uma tag que aponta para outro commit e não tem Release faz o job falhar sem lançar nada: confira quem a criou.
+- ⚠️ **Tags de experimento sem Release:** `v2.0.0`…`v2.0.5` e `v3.4.1` existem no repositório. O desktop nunca deve usar essas versões: o resumo diria "já tem a tag" e nada seria lançado.
+- **Descrição do Release:** os workflows geram as notas com `apps/desktop/scripts/release-notes.mjs`, que lista **só os PRs que mexeram no app daquela tag** (`apps/desktop/` ou `apps/mobile/`, mais `packages/core/`, que vale para os dois) desde a tag anterior do mesmo app; um Release do desktop não traz PRs só do celular, e vice-versa. Ele lê todos os merges do intervalo (os PRs chegam pela `develop`) e ignora o PR de release e o merge de volta (`from <owner>/develop` e `from <owner>/main`). ⚠️ **Antes de publicar**, troque a linha "✍️ Antes de publicar" do rascunho por um resumo, em linguagem de quem usa, do que muda nesta versão. Para (re)gerar à mão: `node apps/desktop/scripts/release-notes.mjs <tag> luisgomes2002/Sagyou [commit]` (o commit substitui a tag que ainda não existe).
 
 ## Definition of done
 

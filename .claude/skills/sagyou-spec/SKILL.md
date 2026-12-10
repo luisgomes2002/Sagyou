@@ -14,7 +14,7 @@ Estágio 1 do fluxo em `docs/workflow.md`. Saída: spec aprovada em `docs/specs/
 - `git fetch -q && git branch -a` e `gh pr list`: alguém já está construindo isto ou algo de que depende? Se sim, avise e pare até o humano decidir.
 - Leia `GUIDE.md` (e "Regras que quebram dados" se tocar algo persistido) e qualquer spec em `docs/specs/` da mesma área.
 - Se depende de algo ainda não construído, diga e pergunte: esperar, partir da branch em andamento, ou ampliar o escopo. Não construa a peça faltante em silêncio.
-- Crie a branch antes de escrever: `git switch -c feature/<slug> origin/main`. Se a árvore tem mudanças que não são suas, não as toque: pergunte, ou use `git worktree add ../Sagyou-<slug> -b feature/<slug> origin/main`.
+- Crie a branch antes de escrever: `git switch -c feature/<slug> origin/develop`. Se a árvore tem mudanças que não são suas, não as toque: pergunte, ou use `git worktree add ../Sagyou-<slug> -b feature/<slug> origin/develop`.
 
 ## 2. Entrevista
 Uma pergunta por mensagem, em linguagem simples, ancorada num momento real ("me conta a última vez que…"). Cubra: o problema e quem o tem, como é o sucesso, o que está explicitamente fora, os detalhes que importam (textos, regras, casos de borda) e como deve parecer. Ofereça um menu curto só se a pessoa travar. Se disserem "você decide", proponha algo concreto e marque como decisão sua.

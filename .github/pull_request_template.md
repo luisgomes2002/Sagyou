@@ -9,7 +9,9 @@
 - Migração / compatibilidade com dados existentes: <!-- ou "n/a" -->
 
 ## Versão
-<!-- Regra em docs/workflow.md (SemVer por app). Doc/CI/testes: "não muda". -->
+<!-- Regra em docs/workflow.md (SemVer por app). Doc/CI/testes: "não muda".
+     PR para a develop: não muda. PR chore/release-… ou hotfix: a versão nova de cada app.
+     PR de release (develop → main): faça o merge com "Create a merge commit", nunca squash nem rebase. -->
 - Desktop: <!-- ex.: 1.0.0 → 1.0.1 (PATCH: …) ou não muda -->
 - Celular: <!-- ex.: 0.0.1 → 0.1.0 (MINOR: …) ou não muda -->
 

@@ -1,0 +1,72 @@
+name: Auto release
+
+# A push to main releases each app whose version has no tag yet (spec
+# docs/specs/2026-12-10-develop-e-release-automatico.md): the desktop from
+# apps/desktop/package.json (vX.Y.Z), the Android app from apps/mobile/app.json
+# (mobile-vX.Y.Z). Both come out as drafts that a person publishes.
+#
+# A tag created by GITHUB_TOKEN never starts another workflow, so this one
+# calls the release workflows directly; each creates its tag only after every
+# build passed. Pushing a tag by hand still works as before.
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      desktop: ${{ steps.detect.outputs.desktop }}
+      mobile: ${{ steps.detect.outputs.mobile }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          # Every tag: an app is released only when its version has none.
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      # Published only: old experiment tags without a Release must not count
+      # as the last version (the updaters ignore them too).
+      - name: Published releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 1000 --json tagName --jq '.[].tagName' > "$RUNNER_TEMP/released.txt"
+      - name: What to release
+        id: detect
+        run: node apps/desktop/scripts/release-detect.mjs "$RUNNER_TEMP/released.txt"
+
+  # One queue per app: the APK waits for the mobile-release approval, and a
+  # desktop hotfix must not wait behind it.
+  desktop:
+    needs: detect
+    if: needs.detect.outputs.desktop != ''
+    concurrency:
+      group: auto-release-desktop
+      cancel-in-progress: false
+    # The ceiling for the called workflow: only its release job asks for write.
+    permissions:
+      contents: write
+    uses: ./.github/workflows/release.yml
+    with:
+      tag: ${{ needs.detect.outputs.desktop }}
+
+  # The signing secrets live in the mobile-release environment, which the
+  # called job names: nothing is passed from here.
+  mobile:
+    needs: detect
+    if: needs.detect.outputs.mobile != ''
+    concurrency:
+      group: auto-release-mobile
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    uses: ./.github/workflows/mobile-apk.yml
+    with:
+      tag: ${{ needs.detect.outputs.mobile }}

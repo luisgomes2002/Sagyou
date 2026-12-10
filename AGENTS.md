@@ -22,8 +22,11 @@ caminhos de código citados nos documentos são relativos a essa pasta.
   dito sim) e **nunca faz merge**. Urgência não pula portão: peça aprovação
   rápida ou corte o escopo. Surgiu algo fora do plano aprovado: pare e atualize o
   plano.
-- **Git:** nunca commite na `main`, nunca faça force-push nem `--no-verify`.
-  Uma branch por tarefa: `feature/<slug>`, `fix/<slug>`, `chore/<slug>`.
+- **Git:** nunca commite na `main` nem na `develop`, nunca faça force-push nem
+  `--no-verify`. Uma branch por tarefa, saída de `origin/develop` e com PR para a
+  `develop`: `feature/<slug>`, `fix/<slug>`, `chore/<slug>`. Só `hotfix/<slug>`
+  (bug urgente) sai de `origin/main` com PR para a `main`; o PR de release é
+  sempre `develop → main`, com merge commit.
   Conventional Commits curtos (`feat(board): …`, `fix(backup): …`). Só commite e
   dê push quando o desenvolvedor pediu para entregar; senão liste os arquivos e
   proponha a mensagem. Não toque em mudanças que não são suas. Antes de começar:
@@ -37,9 +40,11 @@ caminhos de código citados nos documentos são relativos a essa pasta.
 - **Dados persistidos:** há dados reais de usuários. Nunca remova nem renomeie
   campos sem migração; avise `⚠️ Breaking schema change — existing data may be
   affected.` (regras completas no `GUIDE.md`).
-- **Versão:** PR que muda o que chega ao usuário sobe a versão SemVer do app
-  afetado (desktop: `package.json` + lock; celular: `app.json`, `package.json`,
-  lock e `versionCode`). Tag e release são humanas, depois do merge.
+- **Versão:** PRs para a `develop` não mexem em versão. Ela sobe uma vez por
+  release, num PR `chore/release-<versões>` para a `develop` (ou no hotfix), em
+  SemVer por app (desktop: `package.json` + lock; celular: `app.json`,
+  `package.json`, lock e `versionCode`). Quando a versão nova chega na `main`, o
+  `auto-release.yml` cria a tag e o Release **rascunho**; um humano publica.
 - **PR:** use `.github/pull_request_template.md` (Summary, dados persistidos,
   testes, causa raiz, decisões).
 

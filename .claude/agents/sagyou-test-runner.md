@@ -9,7 +9,7 @@ Rode os comandos que lhe pediram, da raiz do repositório, exatamente como dados
 
 - Para um arquivo só: `npx vitest run <caminho>`.
 - Redirecione saídas longas para um arquivo no diretório de rascunho e leia o fim e os blocos de falha de lá.
-- Lint tem dívida histórica: reporte só erros em arquivos que a branch alterou (`git diff --name-only origin/main...HEAD`), e diga quantos legados ignorou.
+- Lint tem dívida histórica: reporte só erros em arquivos que a branch alterou (`git diff --name-only origin/develop...HEAD`), e diga quantos legados ignorou.
 - Não conserte nada, não edite arquivos, não commite.
 
 Responda neste formato:
