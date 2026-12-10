@@ -11,7 +11,7 @@ Bug: $ARGUMENTS
 **Sem correção sem causa raiz, e sem causa raiz sem evidência.** Detalhes em `docs/workflow.md` → Disciplina de bug.
 
 ## 1. É mesmo um fix?
-Se corrigir exige mudar formato de dado persistido, criar tela ou comportamento que ninguém especificou, é feature: vá para `/sagyou-spec`. Senão, crie a branch `fix/<slug>` a partir de `origin/main`.
+Se corrigir exige mudar formato de dado persistido, criar tela ou comportamento que ninguém especificou, é feature: vá para `/sagyou-spec`. Senão, crie a branch `fix/<slug>` a partir de `origin/develop`. Só um bug urgente que não pode esperar o que já está na `develop` vira `hotfix/<slug>` a partir de `origin/main`, com PR para a `main` e o PATCH do app (veja `docs/workflow.md`); pergunte ao humano antes de escolher hotfix.
 
 ## 2. Reproduza e reúna evidência
 - **Passos exatos, esperado vs. obtido**, e se acontece sempre.

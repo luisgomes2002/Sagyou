@@ -12,7 +12,7 @@ Plano: $ARGUMENTS
 
 ## Preparação
 1. Leia o plano e a spec uma vez. Anote as Restrições Globais e o Foco de Review: valem para toda task.
-2. Vá para a branch do plano (`git switch feature/<slug>`, ou crie a partir de `origin/main`). Nunca trabalhe na `main`.
+2. Vá para a branch do plano (`git switch feature/<slug>`, ou crie a partir de `origin/develop`; um `hotfix/<slug>` sai de `origin/main`). Nunca trabalhe na `main` nem na `develop`.
 3. Registro de progresso: `.sagyou/work/<slug>/progress.md` (ignorado pelo git, dentro do repo para subagentes lerem). A primeira linha é `# plan: <caminho do plano>`. Se já existe, cada linha `Task N: complete` está feita: retome na primeira task sem ela, e confie no `git log` mais que na memória.
 4. Ao tocar dados persistidos, releia "Regras que quebram dados" no `GUIDE.md`.
 
@@ -30,7 +30,7 @@ Uma task grande com interfaces claras pode ir para o agente `sagyou-implementer`
 
 ## Só isto interrompe o build
 - algo destrutivo ou irreversível (apagar dados do usuário, reescrever histórico git);
-- qualquer coisa que publique (tag, release, push para `main`), que agentes nunca fazem;
+- qualquer coisa que publique (tag, release, push para `main` ou `develop`), que agentes nunca fazem;
 - uma escolha de segurança ou de formato de dados que o plano não resolve;
 - um plano tão errado que todo caminho adiante é chute.
 

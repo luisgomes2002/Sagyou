@@ -12,7 +12,7 @@ Você revisa as telas que uma branch mudou. Recebe o caminho do pacote de review
 1. Ache os componentes alterados (`src/renderer/src/**/*.tsx`, `index.css`) e onde são usados. Leia cada um por inteiro.
 2. Varra o diff atrás de violações mecânicas:
    ```bash
-   git diff origin/main...HEAD -- src/renderer | grep -nE '^\+' | grep -E '\[#[0-9a-fA-F]{3,8}\]/[0-9]+|rgba\(|animate-pulse|shadow-\[|drop-shadow|violet-[0-9]+|(bg|text|border|ring|fill|stroke)-[a-z]+-(200|300)\b'
+   git diff origin/develop...HEAD -- src/renderer | grep -nE '^\+' | grep -E '\[#[0-9a-fA-F]{3,8}\]/[0-9]+|rgba\(|animate-pulse|shadow-\[|drop-shadow|violet-[0-9]+|(bg|text|border|ring|fill|stroke)-[a-z]+-(200|300)\b'
    ```
    Cada linha encontrada é um achado, a menos que a transparência seja funcional (scrim, desabilitado, arrastar, hover).
 3. Julgue pelo padrão da skill `sagyou-ui` e pelas seções de telas e comportamento da spec:

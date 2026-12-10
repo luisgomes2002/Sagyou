@@ -12,11 +12,11 @@ Branch: $ARGUMENTS (padrão: a atual)
 ```bash
 slug=<slug>; mkdir -p .sagyou/work/$slug
 git fetch -q origin
-{ git log --oneline origin/main..HEAD; echo; git diff --stat origin/main...HEAD; echo; \
-  git diff -U10 origin/main...HEAD -- . ':!package-lock.json'; } \
+{ git log --oneline origin/develop..HEAD; echo; git diff --stat origin/develop...HEAD; echo; \
+  git diff -U10 origin/develop...HEAD -- . ':!package-lock.json'; } \
   > .sagyou/work/$slug/review.diff
 ```
-Vai dentro do repo, nunca em `/tmp`: subagentes não leem fora do diretório de trabalho.
+Vai dentro do repo, nunca em `/tmp`: subagentes não leem fora do diretório de trabalho. Num `hotfix/<slug>`, troque `origin/develop` por `origin/main`.
 
 ## 2. Despache o revisor
 Passe ao `sagyou-reviewer`: o caminho do pacote, os caminhos da spec e do plano (se houver), o **Foco de Review** do plano colado literalmente e o caminho do registro de progresso, para ele pesar as linhas `Decisão:`.

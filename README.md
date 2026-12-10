@@ -181,7 +181,7 @@ npx wrangler deploy
 **Notificações (opcional).** Para o celular receber os avisos do controle remoto — "PC pronto.", "Aprovação pendente no Sagyou.", "O PC não foi desligado.", "Servidor de Remote Control ligado.", "O servidor de Remote Control não subiu ou caiu.", "O PC parou de responder.", "Uma sessão de código terminou." e os de segurança ("Controle remoto suspenso por tentativas recusadas.", "Acesso remoto cortado.", "Um aparelho foi pareado ao seu sync.", "Um aparelho do seu sync foi revogado.") —, crie um projeto no [Firebase](https://console.firebase.google.com/) com um app Android de pacote `com.sagyou.mobile`, e então:
 
 1. Baixe a chave de uma conta de serviço (Configurações do projeto → Contas de serviço → Gerar nova chave privada) e guarde-a no Worker: `npx wrangler secret put FCM_SERVICE_ACCOUNT` (cole o JSON inteiro).
-2. Baixe o `google-services.json` do app Android e cadastre o conteúdo dele como o secret `GOOGLE_SERVICES_JSON` no ambiente `mobile-release` (veja App Android). Gere o APK de novo por uma tag `mobile-v*`.
+2. Baixe o `google-services.json` do app Android e cadastre o conteúdo dele como o secret `GOOGLE_SERVICES_JSON` no ambiente `mobile-release` (veja App Android). Gere o APK de novo (o próximo release do celular, ou uma tag `mobile-v*`).
 
 Sem esses dois, tudo funciona, só sem notificações. As notificações levam só esses textos fixos: o conteúdo dos cartões é lido no app, decifrado no celular. No celular, um sino no cabeçalho abre a tela **Notificações** (os cartões para aprovar e o histórico do aparelho) e **Ajustes → Notificações** leva às configurações do Android de cada categoria (PC e servidores, Sessões de código, Segurança), onde você silencia a que quiser.
 
@@ -205,7 +205,7 @@ keytool -genkeypair -v -keystore sagyou.jks -alias sagyou -keyalg RSA -keysize 2
 base64 -w0 sagyou.jks > sagyou.jks.b64       # no macOS: base64 -i sagyou.jks -o sagyou.jks.b64
 ```
 
-Em **Settings → Environments** do repositório, crie o ambiente **`mobile-release`**. É recomendável limitá-lo às tags `mobile-v*`, para que nenhuma execução a partir de outra branch leia a chave. Nesse ambiente, cadastre os secrets:
+Em **Settings → Environments** do repositório, crie o ambiente **`mobile-release`**. Limite-o às tags `mobile-v*` e à branch `main` (em **Deployment branches and tags**), para que nenhuma execução a partir da `develop` ou de outra branch leia a chave, e marque você mesmo como revisor obrigatório: cada APK espera sua aprovação no Actions. Nesse ambiente, cadastre os secrets:
 
 | Secret                      | Valor                          |
 | --------------------------- | ------------------------------ |
@@ -215,13 +215,15 @@ Em **Settings → Environments** do repositório, crie o ambiente **`mobile-rele
 | `ANDROID_KEY_PASSWORD`      | a senha da chave               |
 | `GOOGLE_SERVICES_JSON`      | opcional: o conteúdo do `google-services.json` do Firebase, para as notificações do controle remoto |
 
-Depois, empurre uma tag `mobile-v*` (veja abaixo) e baixe o APK do Release rascunho ou o artefato `sagyou-mobile-apk`. Com o ambiente limitado às tags, o **Run workflow** manual não consegue assinar o APK: use a tag. Para instalar, copie o `.apk` para o celular, abra-o e permita a instalação de apps dessa origem quando o Android pedir.
+Depois, lance uma versão (veja abaixo) e baixe o APK do Release rascunho ou o artefato `sagyou-mobile-apk`. Com o ambiente limitado às tags e à `main`, o **Run workflow** manual a partir de outra branch não consegue assinar o APK. Para instalar, copie o `.apk` para o celular, abra-o e permita a instalação de apps dessa origem quando o Android pedir.
 
 ### Lançar uma versão do celular
 
-1. Suba a versão do app seguindo a regra de [`docs/workflow.md`](docs/workflow.md) (SemVer): `expo.version` e `android.versionCode` no `apps/mobile/app.json`, a versão no `apps/mobile/package.json` e no `package-lock.json`. Faça o merge.
-2. Crie e envie a tag: `git tag mobile-vX.Y.Z && git push origin mobile-vX.Y.Z`. O workflow confere que a tag bate com o `app.json`, gera o APK e cria um Release **rascunho** com `sagyou-mobile-X.Y.Z.apk`.
-3. Confira o rascunho, troque a linha **"✍️ Antes de publicar"** por um resumo do que mudou no app (a lista abaixo dela já traz só os PRs que mexeram no celular) e publique-o, de preferência sem marcar "Latest" (que fica para o desktop; marcar por engano não quebra nada). O Release do desktop (tag `vX.Y.Z`) funciona igual, com os PRs do desktop.
+O trabalho do dia a dia entra na branch `develop`; a `main` é o que foi lançado (fluxo completo em [`docs/workflow.md`](docs/workflow.md)).
+
+1. Suba a versão do app (SemVer) num PR `chore/release-…` para a `develop`: `expo.version` e `android.versionCode` no `apps/mobile/app.json`, a versão no `apps/mobile/package.json` e no `package-lock.json`.
+2. Abra o PR `develop → main` e faça o merge com **Create a merge commit**. O workflow **Auto release** vê a versão nova, gera o APK (aprove o ambiente `mobile-release` quando o Actions pedir) e só então cria a tag `mobile-vX.Y.Z` e um Release **rascunho** com `sagyou-mobile-X.Y.Z.apk`. O resumo do run diz, para cada app, o que lançou ou por que não lançou. Se ele falhar, **Re-run failed jobs** tenta de novo; também dá para empurrar a tag à mão (`git tag mobile-vX.Y.Z && git push origin mobile-vX.Y.Z`).
+3. Confira o rascunho, troque a linha **"✍️ Antes de publicar"** por um resumo do que mudou no app (a lista abaixo dela já traz só os PRs que mexeram no celular) e publique-o, de preferência sem marcar "Latest" (que fica para o desktop; marcar por engano não quebra nada). O Release do desktop (versão do `apps/desktop/package.json`, tag `vX.Y.Z`) funciona igual, com os PRs do desktop e sem aprovação de ambiente; os dois podem sair do mesmo PR de release.
 
 O celular procura uma versão nova ao abrir (no máximo uma vez por dia) e mostra a faixa **"Versão X.Y.Z disponível"**: **Baixar** abre o APK no navegador e o Android pede para instalar por cima, sem perder o pareamento; **Agora não** esconde aquela versão. Em **Ajustes → Versão do app** aparecem a versão instalada e o botão **Procurar atualização**.
 
