@@ -22,6 +22,7 @@ import { ShortcutBar } from './fleet/ShortcutBar'
 import { leaves, prune, removePane, splitPane, type Edge, type SplitNode } from './fleet/tiling'
 import { ConfirmDialog } from '../ConfirmDialog'
 import { useRcServers } from '../../hooks/useRcServers'
+import { useSeeThrough } from '../../hooks/useTerminalAppearance'
 import {
   SERVER_LIVE_STATES,
   SERVER_STATE_TEXT,
@@ -190,6 +191,7 @@ export function FleetView({
   }
 
   const everythingHidden = useFleetLayout(allHidden)
+  useSeeThrough(showingSession)
 
   useEffect(() => useFleetLayout.getState().load(), [])
 
@@ -359,7 +361,7 @@ export function FleetView({
   }
 
   return (
-    <div className="relative flex h-full min-h-0 flex-1 flex-col">
+    <div className="see-through relative flex h-full min-h-0 flex-1 flex-col">
       {!tabsHidden && (
         <SessionTabs
           items={items}
@@ -378,7 +380,7 @@ export function FleetView({
       )}
       {/* Without a bar to hold it, the button floats, clear of "Copiar". */}
       {tabsHidden && <ShowBarsButton className="absolute right-24 top-1 z-20" />}
-      <main className="relative min-h-0 min-w-0 flex-1 bg-[#0f0f13]">
+      <main className="see-through relative min-h-0 min-w-0 flex-1 bg-[#0f0f13]">
         {tiling && split ? (
           <TiledWorkspace
             sessions={splittable}

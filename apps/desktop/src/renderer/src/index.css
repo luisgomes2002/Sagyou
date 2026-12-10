@@ -373,3 +373,13 @@ html[data-high-contrast='true'] :focus-visible {
 .terminal-copy:focus-visible {
   opacity: 1;
 }
+
+/* A see-through window: only what is marked `see-through` stops painting, and only while
+   a session is on screen. Every bar around the terminals paints its own background. */
+html[data-see-through='true'],
+html[data-see-through='true'] body,
+html[data-see-through='true'] #root,
+html[data-see-through='true'] .see-through {
+  background-color: transparent !important;
+}
+

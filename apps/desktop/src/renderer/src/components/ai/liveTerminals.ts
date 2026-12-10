@@ -9,6 +9,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import { Terminal } from '@xterm/xterm'
 import { isServerTerminalId } from '../../utils/rcServers'
 import { useFleetLayout } from './fleet/fleetLayout'
+import { useTerminalAppearance } from '../../hooks/useTerminalAppearance'
 
 export interface LiveTerminal {
   terminal: Terminal
@@ -153,6 +154,8 @@ export function acquireLiveTerminal(
   if (existing) return existing
   listen()
 
+  // A see-through window: xterm paints nothing behind the text, CSS paints the surface.
+  const seeThrough = useTerminalAppearance.getState().active !== 'solid'
   const terminal = new Terminal({
     // Left out when unknown: xterm rejects an explicit `undefined`.
     ...(options.cols && options.rows ? { cols: options.cols, rows: options.rows } : {}),
@@ -162,7 +165,8 @@ export function acquireLiveTerminal(
     fontSize: 13,
     lineHeight: 1.2,
     scrollback: 10_000,
-    theme: THEME
+    theme: seeThrough ? { ...THEME, background: '#10101400' } : THEME,
+    allowTransparency: seeThrough
   })
   const fit = new FitAddon()
   terminal.loadAddon(fit)

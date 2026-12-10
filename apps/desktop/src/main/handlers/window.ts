@@ -28,6 +28,14 @@ interface CreateManagedWindowOptions {
   onHidden?: () => void
   /** Started by the OS at login: load everything but never show the window. */
   startHidden?: boolean
+  /** What shows behind the terminal; it can only be set when the window is created. */
+  background?: 'solid' | 'transparent' | 'acrylic'
+}
+
+const BACKGROUND_OPTIONS = {
+  solid: {},
+  transparent: { transparent: true, backgroundColor: '#00000000' },
+  acrylic: { backgroundMaterial: 'acrylic' as const, backgroundColor: '#00000000' }
 }
 
 /** Owns window navigation policy and the async renderer-flush close protocol. */
@@ -41,6 +49,7 @@ export function createManagedWindow(options: CreateManagedWindowOptions): Manage
     autoHideMenuBar: true,
     title: 'Sagyou',
     frame: false,
+    ...BACKGROUND_OPTIONS[options.background ?? 'solid'],
     ...(process.platform === 'linux' && options.icon ? { icon: options.icon } : {}),
     webPreferences: {
       preload: options.preloadPath,

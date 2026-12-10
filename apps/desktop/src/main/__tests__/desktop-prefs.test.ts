@@ -8,12 +8,13 @@ import {
   desktopPrefsFileName,
   loadDesktopPrefs,
   saveDesktopPrefs,
-  transparencySupported
+  terminalBackgrounds,
+  usableBackground
 } from '../modules/desktop/desktop-prefs'
 
 const NEW_DEFAULTS = {
   fleetHidden: { sidebar: false, tabs: false, details: false },
-  terminalTransparency: false,
+  terminalBackground: 'solid',
   terminalOpacity: 100
 }
 
@@ -121,23 +122,36 @@ describe('desktop prefs', () => {
   })
 
   it('saving one terminal option leaves the others', () => {
-    saveDesktopPrefs(dir, false, 'win32', { terminalTransparency: true })
+    saveDesktopPrefs(dir, false, 'win32', { terminalBackground: 'acrylic' })
     saveDesktopPrefs(dir, false, 'win32', { terminalOpacity: 60 })
     const saved = saveDesktopPrefs(dir, false, 'win32', {
       fleetHidden: { sidebar: true, tabs: false, details: false }
     })
     expect(saved).toMatchObject({
-      terminalTransparency: true,
+      terminalBackground: 'acrylic',
       terminalOpacity: 60,
       fleetHidden: { sidebar: true },
       closeToTray: true
     })
   })
 
-  it('offers transparency on Windows and Linux, never on macOS', () => {
-    expect(transparencySupported('win32')).toBe(true)
-    expect(transparencySupported('linux')).toBe(true)
-    expect(transparencySupported('darwin')).toBe(false)
+  it.each(['mica', true, null, 3])('reads the background %s as solid', (value) => {
+    write(JSON.stringify({ terminalBackground: value }))
+    expect(loadDesktopPrefs(dir, false, 'win32').terminalBackground).toBe('solid')
+  })
+
+  it('offers what each system can draw', () => {
+    expect(terminalBackgrounds('win32', '10.0.26300')).toEqual(['solid', 'transparent', 'acrylic'])
+    // Acrylic needs Windows 11 22H2 (build 22621).
+    expect(terminalBackgrounds('win32', '10.0.19045')).toEqual(['solid', 'transparent'])
+    expect(terminalBackgrounds('linux', '6.8.0')).toEqual(['solid', 'transparent'])
+    expect(terminalBackgrounds('darwin', '23.0.0')).toEqual(['solid'])
+  })
+
+  it('draws a choice this system cannot as solid', () => {
+    expect(usableBackground('acrylic', 'linux', '6.8.0')).toBe('solid')
+    expect(usableBackground('transparent', 'darwin', '23.0.0')).toBe('solid')
+    expect(usableBackground('transparent', 'win32', '10.0.26300')).toBe('transparent')
   })
 
   it('writes the dev file in dev', () => {

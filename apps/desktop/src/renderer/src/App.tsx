@@ -36,6 +36,7 @@ import { ExcelExportModal } from './components/modals/ExcelExportModal'
 import { ExternalApprovalDialog } from './components/modals/ExternalApprovalDialog'
 import { ProjectLinksDropdown } from './components/ProjectLinksDropdown'
 import { SearchModal } from './components/modals/SearchModal'
+import { useTerminalAppearance } from './hooks/useTerminalAppearance'
 import { SprintBadge } from './components/SprintBadge'
 import { TaskModal } from './components/modals/TaskModal'
 import { ProjectModal } from './components/modals/ProjectModal'
@@ -332,7 +333,9 @@ export default function App() {
 
   // The collapsed sidebar is remembered on this PC and holds on every screen.
   useEffect(() => {
-    if (securityState === 'unlocked') useFleetLayout.getState().load()
+    if (securityState !== 'unlocked') return
+    useFleetLayout.getState().load()
+    useTerminalAppearance.getState().load()
   }, [securityState])
 
   useEffect(() => {
@@ -697,7 +700,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-[#0b0b0f]">
+    <div className="see-through flex flex-col h-screen overflow-hidden bg-[#0b0b0f]">
       <TitleBar />
 
       <div className="flex flex-1 overflow-hidden">

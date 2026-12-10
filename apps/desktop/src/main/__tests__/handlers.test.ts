@@ -214,11 +214,11 @@ describe('motor na bandeja', () => {
       lockOnSystemLock: true,
       trayNoticeShown: false,
       fleetHidden: { sidebar: false, tabs: false, details: false },
-      terminalTransparency: false,
+      terminalBackground: 'solid',
       terminalOpacity: 100
     })
     expect(view).toHaveProperty('platform', process.platform)
-    expect(view).toHaveProperty('terminalTransparencyActive', false)
+    expect(view).toHaveProperty('terminalBackgroundActive', 'solid')
   })
 
   it('registers the Windows login item with the hidden flag', async () => {
@@ -332,7 +332,8 @@ describe('controle remoto', () => {
       'terminal:resize',
       'terminal:reconnect',
       'terminal:close',
-      'ai:code-agent:context'
+      'ai:code-agent:context',
+      'desktop:relaunch'
     ]
     const foreign = { sender: { getURL: () => 'https://evil.example/' } }
     for (const ch of channels) {

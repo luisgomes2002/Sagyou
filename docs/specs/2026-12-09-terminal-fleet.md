@@ -35,6 +35,7 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - O terminal vazio roda comandos de verdade e é um terminal normal do PC, não necessariamente
   dentro de um projeto.
 - A transparência vai na mesma entrega que o resto.
+- O usuário escolhe o fundo do terminal: sólido, transparente ou fosco.
 - A transparência vale também no Linux, testada em Docker e, se não bastar, no GitHub.
 - Cada barra se fecha por um botão nela mesma; a barra do app não se fecha pelas abas do terminal.
 - Visual "Arch customizado", com mais de um terminal na mesma tela como no Pop!_OS.
@@ -121,19 +122,20 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - **Copiar** continua disponível por botão; `Ctrl+Shift+C` copia a seleção. `Ctrl+C` continua
   interrompendo o programa.
 
-### Fundo transparente
+### Fundo do terminal
 
-- Em Configurações → Aparência: chave **Fundo transparente no terminal** (desligada por padrão) e o
-  controle **Opacidade do fundo** (50% a 100%), que muda na hora quando a chave está em uso.
-- Ligar ou desligar a chave exige reiniciar: "Reinicie o Sagyou para aplicar." com **Reiniciar
-  agora** e **Depois**. Havendo sessões, terminais ou servidores rodando, o aviso diz quantos
-  serão encerrados e pede confirmação. Nada é reiniciado sozinho.
-- Só o fundo da área do terminal fica transparente. O texto e todo o resto do Sagyou continuam
-  opacos, inclusive a tela de bloqueio.
-- Com a chave desligada, a janela é criada exatamente como hoje.
-- Antes de construir, um protótipo no Windows e outro no Linux conferem: redimensionar pelas
-  bordas, maximizar/restaurar, encaixar nas laterais e minimizar. A opção só entra na plataforma em
-  que tudo isso continuar funcionando. A documentação do Electron diz que janelas transparentes não são redimensionáveis.
+- Em Configurações → Aparência: **Fundo do terminal** (Sólido, o padrão; Transparente; Fosco) e
+  **Opacidade do fundo** (50% a 100%), que muda na hora quando o fundo já está em uso.
+- Transparente existe no Windows e no Linux; Fosco (acrílico) só no Windows 11 22H2 ou mais novo,
+  com o que está atrás desfocado. No macOS a opção não aparece.
+- Cada escolha diz o que esperar. No Windows, o Transparente avisa que a janela pode não
+  redimensionar pela borda nem encaixar nas laterais; no Linux, que depende do ambiente gráfico.
+- Trocar o fundo exige reiniciar: "Reinicie o Sagyou para aplicar.", com **Reiniciar agora** e
+  **Depois**. Havendo sessões, terminais ou servidores rodando, a confirmação diz quantos serão
+  encerrados. Nada é reiniciado sozinho; se não der para salvar, não reinicia.
+- Só o fundo atrás dos terminais deixa ver através, com uma sessão na tela. O texto, as barras, as
+  outras telas e a tela de bloqueio continuam opacos.
+- Com **Sólido**, a janela é criada como sempre foi.
 
 ### Lado a lado
 

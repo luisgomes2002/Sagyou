@@ -336,10 +336,13 @@ export const api = {
       closeToTray?: boolean
       idleLockMinutes?: 0 | 5 | 15 | 30 | 60
       fleetHidden?: { sidebar: boolean; tabs: boolean; details: boolean }
-      terminalTransparency?: boolean
+      terminalBackground?: 'solid' | 'transparent' | 'acrylic'
       terminalOpacity?: number
       lockOnSystemLock?: boolean
     }): Promise<DesktopPrefsView> => ipcRenderer.invoke('desktop:prefs:set', patch),
+    /** Saves and restarts, for what only applies to a new window. */
+    relaunch: (): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke('desktop:relaunch'),
     setOpenAtLogin: (on: boolean): Promise<DesktopPrefsView> =>
       ipcRenderer.invoke('desktop:open-at-login:set', on)
   },

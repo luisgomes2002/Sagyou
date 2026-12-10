@@ -17,8 +17,8 @@ export interface DesktopPrefs {
   trayNoticeShown: boolean
   /** What the Sessões de código screen hides, to give the terminal room. */
   fleetHidden: FleetHidden
-  /** See-through terminal background; the window is only created so on the next launch. */
-  terminalTransparency: boolean
+  /** What is behind the terminal text; the window is only created so on the next launch. */
+  terminalBackground: TerminalBackground
   /** Percentage of the terminal background that is painted, 50–100. */
   terminalOpacity: number
 }
@@ -29,11 +29,30 @@ export interface FleetHidden {
   details: boolean
 }
 
-/** Where a see-through window was verified (apps/desktop/scripts/transparency-check). */
-const TRANSPARENCY_PLATFORMS: NodeJS.Platform[] = ['win32', 'linux']
+export const TERMINAL_BACKGROUNDS = ['solid', 'transparent', 'acrylic'] as const
+export type TerminalBackground = (typeof TERMINAL_BACKGROUNDS)[number]
 
-export function transparencySupported(platform: NodeJS.Platform): boolean {
-  return TRANSPARENCY_PLATFORMS.includes(platform)
+/**
+ * What this system can draw (verified in apps/desktop/scripts/transparency-check).
+ * Acrylic is Windows 11 22H2 and later; macOS could not be tested.
+ */
+export function terminalBackgrounds(
+  platform: NodeJS.Platform,
+  release: string
+): TerminalBackground[] {
+  if (platform === 'linux') return ['solid', 'transparent']
+  if (platform !== 'win32') return ['solid']
+  return Number(release.split('.')[2]) >= 22621
+    ? ['solid', 'transparent', 'acrylic']
+    : ['solid', 'transparent']
+}
+
+export function usableBackground(
+  choice: TerminalBackground,
+  platform: NodeJS.Platform,
+  release: string
+): TerminalBackground {
+  return terminalBackgrounds(platform, release).includes(choice) ? choice : 'solid'
 }
 
 /** What `desktop:prefs:get` answers: the prefs plus what the OS knows. */
@@ -41,9 +60,9 @@ export type DesktopPrefsView = DesktopPrefs & {
   platform: NodeJS.Platform
   /** The Windows login item ("Iniciar com o Windows"); always false elsewhere. */
   openAtLogin: boolean
-  terminalTransparencySupported: boolean
-  /** Whether the window on screen was created see-through (fixed until restart). */
-  terminalTransparencyActive: boolean
+  terminalBackgrounds: TerminalBackground[]
+  /** What the window on screen was created with (fixed until restart). */
+  terminalBackgroundActive: TerminalBackground
 }
 
 export function desktopPrefsFileName(isDev: boolean): string {
@@ -58,7 +77,7 @@ export function defaultDesktopPrefs(platform: NodeJS.Platform): DesktopPrefs {
     lockOnSystemLock: true,
     trayNoticeShown: false,
     fleetHidden: { sidebar: false, tabs: false, details: false },
-    terminalTransparency: false,
+    terminalBackground: 'solid',
     terminalOpacity: 100
   }
 }
@@ -89,7 +108,11 @@ export function normalizeDesktopPrefs(raw: unknown, platform: NodeJS.Platform): 
     lockOnSystemLock: bool('lockOnSystemLock'),
     trayNoticeShown: bool('trayNoticeShown'),
     fleetHidden: normalizeFleetHidden(value.fleetHidden),
-    terminalTransparency: bool('terminalTransparency'),
+    terminalBackground: TERMINAL_BACKGROUNDS.includes(
+      value.terminalBackground as TerminalBackground
+    )
+      ? (value.terminalBackground as TerminalBackground)
+      : defaults.terminalBackground,
     terminalOpacity: validOpacity(value.terminalOpacity)
       ? (value.terminalOpacity as number)
       : defaults.terminalOpacity

@@ -12,10 +12,10 @@ const base: View = {
   platform: 'win32',
   openAtLogin: false,
   fleetHidden: { sidebar: false, tabs: false, details: false },
-  terminalTransparency: false,
+  terminalBackground: 'solid',
   terminalOpacity: 100,
-  terminalTransparencySupported: true,
-  terminalTransparencyActive: false
+  terminalBackgrounds: ['solid', 'transparent', 'acrylic'],
+  terminalBackgroundActive: 'solid'
 }
 
 const api = {

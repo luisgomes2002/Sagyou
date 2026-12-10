@@ -39,7 +39,7 @@ export function ServerTerminal({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {!headerHidden && (
-        <header className="flex min-w-0 shrink-0 items-center gap-3 border-b border-[#2b2b31] px-4 py-1.5">
+        <header className="flex min-w-0 shrink-0 items-center gap-3 border-b border-[#2b2b31] bg-[#0f0f13] px-4 py-1.5">
           <h2 className="min-w-0 truncate text-sm font-semibold text-[#d4d4d4]">
             Servidor: {server.name}
           </h2>
@@ -57,10 +57,10 @@ export function ServerTerminal({
         </header>
       )}
       {server.state === 'needs-confirm' && (
-        <p className="px-6 pb-2 text-xs text-[#d9a640]">{SERVER_FIRST_RUN_HINT}</p>
+        <p className="bg-[#0f0f13] px-6 pb-2 text-xs text-[#d9a640]">{SERVER_FIRST_RUN_HINT}</p>
       )}
       {error && (
-        <p role="alert" className="px-6 pb-2 text-xs text-[#ec6a6a]">
+        <p role="alert" className="bg-[#0f0f13] px-6 pb-2 text-xs text-[#ec6a6a]">
           {error}
         </p>
       )}
