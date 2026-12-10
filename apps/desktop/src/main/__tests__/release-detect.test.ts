@@ -54,7 +54,13 @@ describe('o que lançar quando a versão chega na main', () => {
 
   it('lança a primeira versão de um app sem nada publicado', () => {
     expect(
-      decideRelease({ app: 'desktop', version: '1.19.0', file: DESKTOP, tags: [], releasedTags: [] })
+      decideRelease({
+        app: 'desktop',
+        version: '1.19.0',
+        file: DESKTOP,
+        tags: [],
+        releasedTags: []
+      })
     ).toMatchObject({ action: 'release', tag: 'v1.19.0' })
   })
 

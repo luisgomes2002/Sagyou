@@ -109,7 +109,7 @@ describe('configuração de release do atualizador', () => {
   it('fixa toda action por SHA', () => {
     for (const file of ['release.yml', 'mobile-apk.yml', 'auto-release.yml', 'quality.yml']) {
       // A local reusable workflow (uses: ./…) has no SHA: it is this commit.
-      const uses = (readRepo(`.github/workflows/${file}`).match(/uses: [^.\s]\S*/g) ?? [])
+      const uses = readRepo(`.github/workflows/${file}`).match(/uses: [^.\s]\S*/g) ?? []
       expect(uses.length).toBeGreaterThan(0)
       for (const use of uses) expect(use).toMatch(/@[0-9a-f]{40}$/)
     }
@@ -230,7 +230,9 @@ describe('configuração de release do atualizador', () => {
       workflow.indexOf('\n  notes:'),
       workflow.indexOf('\n  release:')
     )
-    expect(desktopNotes).toContain('node apps/desktop/scripts/release-notes.mjs "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_SHA"')
+    expect(desktopNotes).toContain(
+      'node apps/desktop/scripts/release-notes.mjs "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_SHA"'
+    )
     expect(desktopNotes).toContain('fetch-depth: 0')
     expect(desktopNotes).not.toContain('contents: write')
     const desktopRelease = workflow.slice(workflow.indexOf('\n  release:'))
@@ -242,7 +244,9 @@ describe('configuração de release do atualizador', () => {
 
     const apk = readRepo('.github/workflows/mobile-apk.yml')
     const apkNotes = apk.slice(apk.indexOf('\n  notes:'), apk.indexOf('\n  release:'))
-    expect(apkNotes).toContain('node apps/desktop/scripts/release-notes.mjs "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_SHA"')
+    expect(apkNotes).toContain(
+      'node apps/desktop/scripts/release-notes.mjs "$TAG" "$GITHUB_REPOSITORY" "$GITHUB_SHA"'
+    )
     expect(apkNotes).toContain('fetch-depth: 0')
     expect(apkNotes).not.toContain('secrets.')
     expect(apkNotes).not.toContain('environment:')

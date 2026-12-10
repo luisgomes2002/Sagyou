@@ -56,10 +56,16 @@ describe('notas de release por app', () => {
 
   it('ignora o PR de release (develop → main) e o merge de volta (main → develop)', () => {
     expect(
-      pullRequestOf('Merge pull request #90 from luisgomes2002/develop', 'release: desktop 1.19.0\n')
+      pullRequestOf(
+        'Merge pull request #90 from luisgomes2002/develop',
+        'release: desktop 1.19.0\n'
+      )
     ).toBeNull()
     expect(
-      pullRequestOf('Merge pull request #91 from luisgomes2002/main', 'chore: main de volta na develop\n')
+      pullRequestOf(
+        'Merge pull request #91 from luisgomes2002/main',
+        'chore: main de volta na develop\n'
+      )
     ).toBeNull()
     expect(
       pullRequestOf('Merge pull request #92 from luisgomes2002/feature/develop-tools', 'feat: x\n')
@@ -123,7 +129,16 @@ describe('notas de release com a branch develop', () => {
     git('add', '.')
     git('commit', '-q', '-m', title)
     git('switch', '-q', 'develop')
-    git('merge', '-q', '--no-ff', branch, '-m', `Merge pull request #${number} from o/${branch}`, '-m', title)
+    git(
+      'merge',
+      '-q',
+      '--no-ff',
+      branch,
+      '-m',
+      `Merge pull request #${number} from o/${branch}`,
+      '-m',
+      title
+    )
   }
 
   const build = (): string => {
@@ -137,7 +152,16 @@ describe('notas de release com a branch develop', () => {
     mergePr(10, 'feature/a', 'apps/desktop/a.ts', 'feat a')
     mergePr(11, 'feature/b', 'apps/mobile/b.ts', 'feat b')
     git('switch', '-q', 'main')
-    git('merge', '-q', '--no-ff', 'develop', '-m', 'Merge pull request #12 from o/develop', '-m', 'release')
+    git(
+      'merge',
+      '-q',
+      '--no-ff',
+      'develop',
+      '-m',
+      'Merge pull request #12 from o/develop',
+      '-m',
+      'release'
+    )
     return git('rev-parse', 'HEAD')
   }
 

@@ -56,7 +56,10 @@ export function decideRelease({ app, version, file, tags, releasedTags }) {
   }
   const tag = `${PREFIX[app]}${version}`
   if (tags.includes(tag)) {
-    return { action: 'none', message: `${LABEL[app]} ${version} já tem a tag ${tag}: nada a lançar.` }
+    return {
+      action: 'none',
+      message: `${LABEL[app]} ${version} já tem a tag ${tag}: nada a lançar.`
+    }
   }
   return { action: 'release', tag, message: `${LABEL[app]} ${version}: lançando ${tag}.` }
 }
