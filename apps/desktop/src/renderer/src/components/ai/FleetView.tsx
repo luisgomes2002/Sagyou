@@ -409,6 +409,7 @@ export function FleetView({
       {!tabsHidden && (
         <SessionTabs
           items={items}
+          splits={splits}
           selectedKey={effective === NEW ? null : effective}
           onSelect={setSelected}
           onNew={() => {
