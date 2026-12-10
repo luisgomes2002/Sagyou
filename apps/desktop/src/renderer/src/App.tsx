@@ -272,7 +272,7 @@ export default function App() {
   const sidebar = useFleetLayout((state) => sidebarMode(state, activeView))
 
   const enabledFeatures = featurePreferences ?? ALL_FEATURE_IDS
-  const saveFeaturePreferences = (features: FeatureId[]) => {
+  const saveFeaturePreferences = (features: FeatureId[]): void => {
     setFeaturePreferences(features)
   }
 

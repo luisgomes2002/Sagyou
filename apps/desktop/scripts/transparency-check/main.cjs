@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- plain CommonJS run by electron directly */
 // Prototype of the see-through window (spec docs/specs/2026-12-09-terminal-fleet.md).
 // Same window options as src/main/handlers/window.ts plus `transparent`, with a
 // pure red window behind it so one screen pixel says whether it is see-through.
@@ -46,8 +47,16 @@ async function probeWindows(window) {
   // answers while this process keeps pumping them.
   const out = await promisify(execFile)(
     'powershell.exe',
-    ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File',
-      join(__dirname, 'probe.ps1'), hwnd, ...args],
+    [
+      '-NoProfile',
+      '-NonInteractive',
+      '-ExecutionPolicy',
+      'Bypass',
+      '-File',
+      join(__dirname, 'probe.ps1'),
+      hwnd,
+      ...args
+    ],
     { encoding: 'utf-8', timeout: 30000 }
   )
   return JSON.parse(out.stdout.trim())
@@ -75,8 +84,12 @@ async function probeLinux(window) {
   await sleep(800)
   const dragged = window.getBounds()
   const area = screen.getPrimaryDisplay().workArea
-  execFileSync('wmctrl', ['-r', 'Sagyou transparency check', '-e',
-    `0,0,0,${Math.floor(area.width / 2)},${area.height}`])
+  execFileSync('wmctrl', [
+    '-r',
+    'Sagyou transparency check',
+    '-e',
+    `0,0,0,${Math.floor(area.width / 2)},${area.height}`
+  ])
   await sleep(800)
   return {
     pixel: seen,
@@ -89,8 +102,14 @@ async function probeLinux(window) {
 
 async function check() {
   const backdrop = new BrowserWindow({
-    x: 0, y: 0, width: 1600, height: 1000, frame: false, show: false,
-    backgroundColor: '#ff0000', title: 'backdrop'
+    x: 0,
+    y: 0,
+    width: 1600,
+    height: 1000,
+    frame: false,
+    show: false,
+    backgroundColor: '#ff0000',
+    title: 'backdrop'
   })
   await backdrop.loadURL('data:text/html,<body style="background:%23ff0000">')
   backdrop.show()
@@ -105,7 +124,12 @@ async function check() {
   window.focus()
   await sleep(1500)
 
-  const result = { platform: process.platform, transparent, acrylic, electron: process.versions.electron }
+  const result = {
+    platform: process.platform,
+    transparent,
+    acrylic,
+    electron: process.versions.electron
+  }
   try {
     if (process.platform === 'win32') result.native = await probeWindows(window)
     if (process.platform === 'linux') result.native = await probeLinux(window)

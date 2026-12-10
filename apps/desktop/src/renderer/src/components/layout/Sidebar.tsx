@@ -37,6 +37,44 @@ interface NavItem {
   accent?: 'purple' | 'green'
 }
 
+/** A collapsible section title of the wide sidebar. */
+function SectionHeader({
+  label,
+  badge,
+  collapsed,
+  onToggle
+}: {
+  label: string
+  badge?: string
+  collapsed: boolean
+  onToggle: () => void
+}): React.JSX.Element {
+  return (
+    <button
+      onClick={onToggle}
+      className="flex items-center gap-1 w-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#666666] hover:text-[#999999] transition-colors text-left"
+    >
+      <svg
+        width="8"
+        height="8"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        className={`transition-transform shrink-0 ${collapsed ? '' : 'rotate-90'}`}
+      >
+        <polyline points="9 18 15 12 9 6" />
+      </svg>
+      {label}
+      {badge && (
+        <span className="ml-1 rounded border border-[#34343a] px-1 py-px text-[9px] font-medium normal-case tracking-normal text-[#999999]">
+          {badge}
+        </span>
+      )}
+    </button>
+  )
+}
+
 export function Sidebar({
   projects,
   activeProjectId,
@@ -144,42 +182,6 @@ export function Sidebar({
 
   const isActive = (view: ActiveView) => activeView === view
   const hasFeature = (feature: FeatureId) => enabledFeatures.includes(feature)
-
-  const SectionHeader = ({
-    label,
-    sectionKey,
-    badge
-  }: {
-    label: string
-    sectionKey: string
-    badge?: string
-  }) => {
-    const collapsed = isCollapsed(sectionKey)
-    return (
-      <button
-        onClick={() => toggleSection(sectionKey)}
-        className="flex items-center gap-1 w-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#666666] hover:text-[#999999] transition-colors text-left"
-      >
-        <svg
-          width="8"
-          height="8"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          className={`transition-transform shrink-0 ${collapsed ? '' : 'rotate-90'}`}
-        >
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-        {label}
-        {badge && (
-          <span className="ml-1 rounded border border-[#34343a] px-1 py-px text-[9px] font-medium normal-case tracking-normal text-[#999999]">
-            {badge}
-          </span>
-        )}
-      </button>
-    )
-  }
 
   const navigationItems: NavItem[] = [
     {
@@ -815,19 +817,34 @@ export function Sidebar({
       {/* Navigation sections */}
       <div className="flex-1 overflow-y-auto py-1">
         {/* Navegação */}
-        <SectionHeader label="Navegação" sectionKey="nav" />
+        <SectionHeader
+          label="Navegação"
+          collapsed={isCollapsed('nav')}
+          onToggle={() => toggleSection('nav')}
+        />
         {!isCollapsed('nav') && (
           <div className="px-2 pb-1 space-y-0.5">{shownNavigation.map(renderNavItem)}</div>
         )}
 
         {/* Ferramentas */}
-        <SectionHeader label="Ferramentas" sectionKey="tools" />
+        <SectionHeader
+          label="Ferramentas"
+          collapsed={isCollapsed('tools')}
+          onToggle={() => toggleSection('tools')}
+        />
         {!isCollapsed('tools') && (
           <div className="px-2 pb-1 space-y-0.5">{shownTools.map(renderNavItem)}</div>
         )}
 
         {/* IA */}
-        {hasFeature('ai') && <SectionHeader label="IA" sectionKey="ai" badge="Em teste" />}
+        {hasFeature('ai') && (
+          <SectionHeader
+            label="IA"
+            badge="Em teste"
+            collapsed={isCollapsed('ai')}
+            onToggle={() => toggleSection('ai')}
+          />
+        )}
         {hasFeature('ai') && !isCollapsed('ai') && (
           <div className="px-2 pb-1 space-y-0.5">{aiItems.map(renderNavItem)}</div>
         )}
@@ -835,7 +852,11 @@ export function Sidebar({
         {/* project list */}
         {hasFeature('kanban') && (
           <div className="mt-1">
-            <SectionHeader label="Projetos" sectionKey="projects" />
+            <SectionHeader
+              label="Projetos"
+              collapsed={isCollapsed('projects')}
+              onToggle={() => toggleSection('projects')}
+            />
             {!isCollapsed('projects') && (
               <div className="px-2 pb-1">
                 {activeProjects.length === 0 && archivedProjects.length === 0 && (
