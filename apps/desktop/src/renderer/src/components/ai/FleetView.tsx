@@ -9,7 +9,8 @@ import { ServerTerminal } from './fleet/ServerTerminal'
 import { ShellTerminal } from './fleet/ShellTerminal'
 import { useShellTerminals } from './fleet/useShellTerminals'
 import { allHidden, useFleetLayout } from './fleet/fleetLayout'
-import { HideTabsButton, ShowBarsButton } from './fleet/LayoutControls'
+import { HideTabsButton, ShowBarsButton, TileButton } from './fleet/LayoutControls'
+import { TiledWorkspace } from './fleet/TiledWorkspace'
 import { retainFleetSelection, retainedFleetSelection } from './fleet/fleetSelection'
 import { useRcServers } from '../../hooks/useRcServers'
 import {
@@ -134,6 +135,11 @@ export function FleetView({
   const waiting = items.filter((item) => item.status === 'attention').length
   const tabsHidden = useFleetLayout((state) => showingSession && state.hidden.tabs)
   const everythingHidden = useFleetLayout(allHidden)
+  const tiled = useFleetLayout((state) => state.tiled)
+  // Servers stay alone on screen; the grid is for sessions the user types in.
+  const tileable = items.filter((item) => item.kind !== 'server')
+  const canTile = tileable.length >= 2
+  const tiling = tiled && canTile && tileable.some((item) => item.key === effective)
 
   useEffect(() => useFleetLayout.getState().load(), [])
 
@@ -141,8 +147,12 @@ export function FleetView({
     useFleetLayout.setState({ showingSession, waiting })
   }, [showingSession, waiting])
 
+  useEffect(() => {
+    useFleetLayout.setState({ tiling })
+  }, [tiling])
+
   // Leaving the screen gives the app its sidebar back.
-  useEffect(() => () => useFleetLayout.setState({ showingSession: false }), [])
+  useEffect(() => () => useFleetLayout.setState({ showingSession: false, tiling: false }), [])
 
   useEffect(() => {
     // Never Escape: the program in the terminal uses it.
@@ -296,12 +306,38 @@ export function FleetView({
             setSelected(NEW)
           }}
           starting={starting}
-          controls={<HideTabsButton />}
+          controls={
+            <>
+              {canTile && <TileButton />}
+              <HideTabsButton />
+            </>
+          }
         />
       )}
       {/* Without a header to hold it, the button floats, clear of "Copiar". */}
-      {everythingHidden && <ShowBarsButton className="absolute right-24 top-1 z-20" />}
-      <main className="min-h-0 min-w-0 flex-1 bg-[#0f0f13]">{renderMain()}</main>
+      {(everythingHidden || (tiling && tabsHidden)) && (
+        <ShowBarsButton className="absolute right-24 top-1 z-20" />
+      )}
+      <main className="min-h-0 min-w-0 flex-1 bg-[#0f0f13]">
+        {tiling ? (
+          <TiledWorkspace
+            sessions={tileable}
+            activeKey={effective}
+            onActivate={setSelected}
+            runs={codeRuns}
+            terminals={terminals}
+            harnesses={harnesses}
+            projectNameOf={(run) => projectNameOf(run.dir, run.projectId)}
+            onApprove={approveAgent}
+            onTerminalInput={terminalInput}
+            onTerminalResize={terminalResize}
+            onNewTerminal={() => void openTerminal({ projectId: null, rootPath: '' })}
+            error={startError}
+          />
+        ) : (
+          renderMain()
+        )}
+      </main>
     </div>
   )
 }

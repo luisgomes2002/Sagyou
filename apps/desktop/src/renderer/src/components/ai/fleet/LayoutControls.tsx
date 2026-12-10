@@ -5,6 +5,22 @@ import { allHidden, isSidebarHidden, useFleetLayout } from './fleetLayout'
 const button =
   'shrink-0 rounded-md border border-[#2b2b31] bg-[#2a2a30] px-2 py-1 text-[11px] text-[#d4d4d4] hover:bg-[#303036] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]'
 
+export function TileButton(): React.JSX.Element {
+  const tiled = useFleetLayout((state) => state.tiled)
+  const toggle = useFleetLayout((state) => state.toggleTiled)
+  return (
+    <button
+      type="button"
+      aria-pressed={tiled}
+      onClick={toggle}
+      title="Alt+setas muda o painel · Ctrl+Shift+Enter abre um terminal · Ctrl+Shift+M amplia"
+      className={`${button} ${tiled ? 'ring-1 ring-[#a080f0]' : ''}`}
+    >
+      Lado a lado
+    </button>
+  )
+}
+
 export function HideTabsButton(): React.JSX.Element {
   const toggle = useFleetLayout((state) => state.toggle)
   return (

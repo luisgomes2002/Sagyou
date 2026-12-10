@@ -140,6 +140,8 @@ interface InteractiveTerminalProps {
   initialRows?: number
   /** Accessible name of the terminal area. */
   ariaLabel?: string
+  /** The active pane of the grid: it takes the keyboard. */
+  focused?: boolean
 }
 
 /** A real terminal emulator attached to the harness' existing PTY. The xterm
@@ -152,7 +154,8 @@ export function InteractiveTerminal({
   onResize,
   initialCols,
   initialRows,
-  ariaLabel = 'Terminal interativo do agente'
+  ariaLabel = 'Terminal interativo do agente',
+  focused = false
 }: InteractiveTerminalProps): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
@@ -212,6 +215,11 @@ export function InteractiveTerminal({
     // initialCols/initialRows only seed a terminal created for this run.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId])
+
+  // After the effect above, so a terminal that has just been attached can take it.
+  useEffect(() => {
+    if (focused) terminalRef.current?.focus()
+  }, [focused, runId])
 
   const copy = (): void => {
     const terminal = terminalRef.current

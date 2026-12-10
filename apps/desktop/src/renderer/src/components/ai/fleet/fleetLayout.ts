@@ -14,6 +14,8 @@ interface FleetLayoutState {
   /** Several terminals on screen at once ("Lado a lado"). */
   tiled: boolean
   toggleTiled: () => void
+  /** The grid is on screen now, so the pane shortcuts are the screen's, not the program's. */
+  tiling: boolean
   /** A session is on screen. Without one there is no terminal to give room to. */
   showingSession: boolean
   /** Sessions waiting for an answer, told on the button that brings the bars back. */
@@ -33,6 +35,7 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
   return {
     hidden: NOTHING,
     tiled: false,
+    tiling: false,
     toggleTiled: () => {
       const tiled = !get().tiled
       set({ tiled })

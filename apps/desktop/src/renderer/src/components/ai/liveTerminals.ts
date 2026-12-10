@@ -8,6 +8,7 @@
 import { FitAddon } from '@xterm/addon-fit'
 import { Terminal } from '@xterm/xterm'
 import { isServerTerminalId } from '../../utils/rcServers'
+import { useFleetLayout } from './fleet/fleetLayout'
 
 export interface LiveTerminal {
   terminal: Terminal
@@ -117,15 +118,28 @@ export function copyTerminal(terminal: Terminal): void {
   if (text) void navigator.clipboard.writeText(text)
 }
 
-/** Ctrl+Shift+C copies; Ctrl+Shift+F belongs to the screen. Everything else is the program's. */
+/**
+ * Ctrl+Shift+C copies; Ctrl+Shift+F belongs to the screen, and so do the pane
+ * shortcuts while the grid is up. Everything else is the program's.
+ */
 function handleKeys(terminal: Terminal): void {
   terminal.attachCustomKeyEventHandler((event) => {
+    const tiling = useFleetLayout.getState().tiling
+    if (
+      tiling &&
+      event.altKey &&
+      !event.ctrlKey &&
+      !event.shiftKey &&
+      event.key?.startsWith('Arrow')
+    )
+      return false
     if (!event.ctrlKey || !event.shiftKey) return true
     if (event.code === 'KeyC') {
       event.preventDefault()
       if (event.type === 'keydown') copyTerminal(terminal)
       return false
     }
+    if (tiling && (event.code === 'Enter' || event.code === 'KeyM')) return false
     return event.code !== 'KeyF'
   })
 }

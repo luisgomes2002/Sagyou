@@ -15,6 +15,7 @@ const xterm = vi.hoisted(() => {
     onData: ReturnType<typeof vi.fn>
     getSelection: ReturnType<typeof vi.fn>
     scrollToLine: ReturnType<typeof vi.fn>
+    focus: ReturnType<typeof vi.fn>
     selectAll: ReturnType<typeof vi.fn>
     clearSelection: ReturnType<typeof vi.fn>
     attachCustomKeyEventHandler: ReturnType<typeof vi.fn>
@@ -27,6 +28,7 @@ const xterm = vi.hoisted(() => {
     let keys: ((event: KeyboardEvent) => boolean) | undefined
     const instance = {
       options: options as Record<string, unknown>,
+      focus: vi.fn(),
       selectAll: vi.fn(),
       clearSelection: vi.fn(),
       attachCustomKeyEventHandler: vi.fn((handler: (event: KeyboardEvent) => boolean) => {
@@ -69,6 +71,7 @@ vi.mock('@xterm/xterm/css/xterm.css', () => ({}))
 
 import { AgentTerminal } from '../../components/ai/AgentTerminal'
 import { disposeAllLiveTerminals } from '../../components/ai/liveTerminals'
+import { useFleetLayout } from '../../components/ai/fleet/fleetLayout'
 
 class ResizeObserverMock {
   observe = vi.fn()
@@ -273,5 +276,24 @@ describe('AgentTerminal', () => {
     render(<AgentTerminal {...props('run-owned')} />)
     expect(xterm.instances[0].options).not.toHaveProperty('cols')
     expect(xterm.instances[0].options).not.toHaveProperty('rows')
+  })
+
+  it('gives the pane shortcuts to the screen only while the grid is up', () => {
+    render(<AgentTerminal {...props('run-owned')} />)
+    const terminal = xterm.instances[0]
+    const keys = [
+      { altKey: true, key: 'ArrowLeft', code: 'ArrowLeft' },
+      { ctrlKey: true, shiftKey: true, code: 'Enter' },
+      { ctrlKey: true, shiftKey: true, code: 'KeyM' }
+    ]
+    expect(keys.map((key) => terminal.key(key))).toEqual([true, true, true])
+    useFleetLayout.setState({ tiling: true })
+    expect(keys.map((key) => terminal.key(key))).toEqual([false, false, false])
+    useFleetLayout.setState({ tiling: false })
+  })
+
+  it('takes the keyboard when its pane is the active one', () => {
+    render(<AgentTerminal {...props('run-owned')} focused />)
+    expect(xterm.instances[0].focus).toHaveBeenCalled()
   })
 })
