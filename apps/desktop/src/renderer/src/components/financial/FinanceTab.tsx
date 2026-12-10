@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useState } from 'react'
 import Decimal from 'decimal.js'
 import type { FinancialTable, FinancialTransaction, FinancialGoal } from '@sagyou/core/types'
 import { ConfirmDialog } from '../ConfirmDialog'
@@ -463,16 +464,18 @@ export function FinanceTab({
                 Etiquetas de {profile?.name ?? 'este perfil'}
               </p>
               <div className="flex gap-2">
-                <input
-                  aria-label="Nova etiqueta financeira"
-                  value={newCategory}
-                  onChange={(event) => setNewCategory(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') saveCategory()
-                  }}
-                  placeholder="Ex.: Murasaki Japão"
-                  className="min-w-0 flex-1 rounded border border-[#2b2b31] bg-[#101014] px-2 py-1.5 text-xs text-[#d4d4d4] focus:outline-none focus:border-[#7c3aed]"
-                />
+                <FieldHint text="Enter adiciona" className="min-w-0 flex-1">
+                  <input
+                    aria-label="Nova etiqueta financeira"
+                    value={newCategory}
+                    onChange={(event) => setNewCategory(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter') saveCategory()
+                    }}
+                    placeholder="Ex.: Murasaki Japão"
+                    className="min-w-0 flex-1 rounded border border-[#2b2b31] bg-[#101014] px-2 py-1.5 text-xs text-[#d4d4d4] focus:outline-none focus:border-[#7c3aed]"
+                  />
+                </FieldHint>
                 <button
                   type="button"
                   onClick={saveCategory}

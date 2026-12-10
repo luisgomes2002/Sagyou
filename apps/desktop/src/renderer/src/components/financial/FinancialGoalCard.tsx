@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useEffect, useState } from 'react'
 import Decimal from 'decimal.js'
 import type { FinancialGoal, FinancialTransaction, Currency } from '@sagyou/core/types'
 import {
@@ -71,28 +72,32 @@ export function GoalModal({ open, currency, goal, onSave, onClose }: GoalModalPr
             <label className="text-[10px] font-semibold uppercase tracking-wider text-[#999999] block mb-1">
               Nome
             </label>
-            <input
-              autoFocus
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-              placeholder="ex: Aluguel agosto"
-              className="w-full px-3 py-2 rounded-lg bg-[#101014] border border-[#2b2b31] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
-            />
+            <FieldHint text="Enter salva">
+              <input
+                autoFocus
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                placeholder="ex: Aluguel agosto"
+                className="w-full px-3 py-2 rounded-lg bg-[#101014] border border-[#2b2b31] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
+              />
+            </FieldHint>
           </div>
           <div>
             <label className="text-[10px] font-semibold uppercase tracking-wider text-[#999999] block mb-1">
               Valor necessário
             </label>
-            <input
-              type="text"
-              inputMode="decimal"
-              value={targetAmount}
-              onChange={(e) => setTargetAmount(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
-              placeholder="0"
-              className="w-full px-3 py-2 rounded-lg bg-[#101014] border border-[#2b2b31] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
-            />
+            <FieldHint text="Enter salva">
+              <input
+                type="text"
+                inputMode="decimal"
+                value={targetAmount}
+                onChange={(e) => setTargetAmount(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleSubmit()}
+                placeholder="0"
+                className="w-full px-3 py-2 rounded-lg bg-[#101014] border border-[#2b2b31] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
+              />
+            </FieldHint>
           </div>
           <div>
             <label className="text-[10px] font-semibold uppercase tracking-wider text-[#999999] block mb-1">
@@ -180,17 +185,19 @@ export function CompleteGoalModal({ open, goalName, onConfirm, onClose }: Comple
               Data de conclusão
             </label>
             {dateEditing ? (
-              <input
-                autoFocus
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-                onBlur={() => setDateEditing(false)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === 'Escape') setDateEditing(false)
-                }}
-                className="w-full px-3 py-2 rounded-lg bg-[#101014] border border-[#7c3aed] text-sm text-[#d4d4d4] focus:outline-none"
-              />
+              <FieldHint text="Enter fecha">
+                <input
+                  autoFocus
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  onBlur={() => setDateEditing(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === 'Escape') setDateEditing(false)
+                  }}
+                  className="w-full px-3 py-2 rounded-lg bg-[#101014] border border-[#7c3aed] text-sm text-[#d4d4d4] focus:outline-none"
+                />
+              </FieldHint>
             ) : (
               <button
                 onClick={() => setDateEditing(true)}
@@ -204,16 +211,18 @@ export function CompleteGoalModal({ open, goalName, onConfirm, onClose }: Comple
             <label className="text-[10px] font-semibold uppercase tracking-wider text-[#999999] block mb-1">
               Descrição (opcional)
             </label>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && e.ctrlKey) handleSubmit()
-              }}
-              placeholder="Ex: meta atingida antes do prazo"
-              rows={3}
-              className="w-full px-3 py-2 rounded-lg bg-[#101014] border border-[#2b2b31] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors resize-none"
-            />
+            <FieldHint text="Ctrl+Enter salva">
+              <textarea
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && e.ctrlKey) handleSubmit()
+                }}
+                placeholder="Ex: meta atingida antes do prazo"
+                rows={3}
+                className="w-full px-3 py-2 rounded-lg bg-[#101014] border border-[#2b2b31] text-sm text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors resize-none"
+              />
+            </FieldHint>
           </div>
         </div>
         <div className="flex gap-2 mt-5">

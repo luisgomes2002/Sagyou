@@ -68,6 +68,7 @@ export function NotePanelDivider({
     <div
       role="separator"
       aria-orientation="vertical"
+      title="← → muda a largura"
       aria-label="Redimensionar o painel da nota"
       aria-valuenow={Math.round(fraction * 100)}
       aria-valuetext={`Painel com ${Math.round(fraction * 100)}% da largura`}

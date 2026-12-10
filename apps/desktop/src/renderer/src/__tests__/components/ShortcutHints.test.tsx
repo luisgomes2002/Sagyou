@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { FieldHint } from '../../components/ShortcutHint'
+import { SessionTabs, type SessionItem } from '../../components/ai/fleet/SessionTabs'
+import { ModalBase } from '../../components/ModalBase'
 import { ShortcutBar } from '../../components/ai/fleet/ShortcutBar'
 import { SHORTCUTS } from '../../utils/shortcuts'
 import { GUIDE_CHAPTERS, articleText } from '../../guide/content'
@@ -82,5 +85,62 @@ describe('versão do app', () => {
     expect(screen.getByText('v0.0.0-test').parentElement!.className).toContain('items-baseline')
     // Looking for an update is in Configurações → Sistema, not up here.
     expect(screen.queryByRole('button', { name: 'Procurar atualização' })).toBeNull()
+  })
+})
+
+describe('dicas', () => {
+  it('a do campo aparece só com o cursor nele e o descreve', () => {
+    render(
+      <FieldHint text="Enter salva · Esc cancela">
+        <input aria-label="Nome da sprint" />
+      </FieldHint>
+    )
+    const field = screen.getByLabelText('Nome da sprint')
+    expect(screen.queryByText('Enter salva · Esc cancela')).toBeNull()
+    fireEvent.focus(field)
+    const hint = screen.getByText('Enter salva · Esc cancela')
+    expect(field).toHaveAttribute('aria-describedby', hint.id)
+    fireEvent.blur(field)
+    expect(screen.queryByText('Enter salva · Esc cancela')).toBeNull()
+  })
+
+  it('as nove primeiras abas mostram Alt+número; a décima não', () => {
+    const items: SessionItem[] = Array.from({ length: 10 }, (_, i) => ({
+      key: `run:${i}`,
+      kind: 'run',
+      title: `Sessão ${i}`,
+      subtitle: 'Projeto',
+      status: 'running'
+    }))
+    render(
+      <SessionTabs
+        items={items}
+        selectedKey={null}
+        onSelect={vi.fn()}
+        onNew={vi.fn()}
+        starting={false}
+      />
+    )
+    expect(screen.getByText('Alt+9')).toBeInTheDocument()
+    expect(screen.queryByText('Alt+10')).toBeNull()
+    expect(screen.getByRole('button', { name: /^Sessão 0 / })).toHaveAttribute(
+      'aria-keyshortcuts',
+      'Alt+1'
+    )
+  })
+
+  it('o diálogo diz o que Esc faz', () => {
+    const { rerender } = render(
+      <ModalBase open onClose={vi.fn()}>
+        <p>conteúdo</p>
+      </ModalBase>
+    )
+    expect(screen.getByText('Esc fecha')).toBeInTheDocument()
+    rerender(
+      <ModalBase open onClose={vi.fn()} escHint="Esc recusa">
+        <p>conteúdo</p>
+      </ModalBase>
+    )
+    expect(screen.getByText('Esc recusa')).toBeInTheDocument()
   })
 })

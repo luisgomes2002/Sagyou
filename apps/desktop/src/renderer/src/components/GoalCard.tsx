@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { FieldHint } from './ShortcutHint'
+import { useState } from 'react'
 import type { Goal, GoalEntry } from '@sagyou/core/types'
 import { todayLocalISO as todayISO } from '@sagyou/core/dates'
 import { goalCurrent, goalKind, goalProgressPercent, isGoalComplete } from '../utils/goals'
@@ -281,19 +282,21 @@ export function GoalCard({
                     <label htmlFor={valueInputId} className="block text-[10px] text-[#999999] mb-1">
                       {unitLabel}
                     </label>
-                    <input
-                      id={valueInputId}
-                      type="number"
-                      value={entryValue}
-                      onChange={(e) => setEntryValue(e.target.value)}
-                      min="0.01"
-                      step="any"
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleAddEntry()
-                      }}
-                      autoFocus
-                      className="w-full px-2 py-1 rounded border border-[#2b2b31] bg-[#16161a] text-xs text-[#d4d4d4] focus:outline-none focus:border-[#7c3aed] transition-colors tabular-nums"
-                    />
+                    <FieldHint text="Enter adiciona">
+                      <input
+                        id={valueInputId}
+                        type="number"
+                        value={entryValue}
+                        onChange={(e) => setEntryValue(e.target.value)}
+                        min="0.01"
+                        step="any"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') handleAddEntry()
+                        }}
+                        autoFocus
+                        className="w-full px-2 py-1 rounded border border-[#2b2b31] bg-[#16161a] text-xs text-[#d4d4d4] focus:outline-none focus:border-[#7c3aed] transition-colors tabular-nums"
+                      />
+                    </FieldHint>
                   </div>
                 )}
               </div>
@@ -302,25 +305,27 @@ export function GoalCard({
                   {isCompletion ? 'Observação (opcional)' : 'Descrição (opcional)'}
                 </label>
                 <div className="flex gap-2">
-                  <input
-                    id={labelInputId}
-                    type="text"
-                    value={entryLabel}
-                    onChange={(e) => setEntryLabel(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleAddEntry()
-                    }}
-                    placeholder={
-                      isCompletion
-                        ? 'Como foi concluir esta meta?'
-                        : goal.unit === 'livros' || goal.unit === 'livro'
-                          ? 'Nome do livro...'
-                          : goal.unit === 'km'
-                            ? 'Ex: Parque Ibirapuera...'
-                            : 'Observação...'
-                    }
-                    className="flex-1 px-2 py-1 rounded border border-[#2b2b31] bg-[#16161a] text-xs text-[#d4d4d4] placeholder-[#555555] focus:outline-none focus:border-[#7c3aed] transition-colors"
-                  />
+                  <FieldHint text="Enter adiciona" className="min-w-0 flex-1">
+                    <input
+                      id={labelInputId}
+                      type="text"
+                      value={entryLabel}
+                      onChange={(e) => setEntryLabel(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleAddEntry()
+                      }}
+                      placeholder={
+                        isCompletion
+                          ? 'Como foi concluir esta meta?'
+                          : goal.unit === 'livros' || goal.unit === 'livro'
+                            ? 'Nome do livro...'
+                            : goal.unit === 'km'
+                              ? 'Ex: Parque Ibirapuera...'
+                              : 'Observação...'
+                      }
+                      className="flex-1 px-2 py-1 rounded border border-[#2b2b31] bg-[#16161a] text-xs text-[#d4d4d4] placeholder-[#555555] focus:outline-none focus:border-[#7c3aed] transition-colors"
+                    />
+                  </FieldHint>
                   <button
                     onClick={handleAddEntry}
                     disabled={!isCompletion && (!entryValue || parseFloat(entryValue) <= 0)}

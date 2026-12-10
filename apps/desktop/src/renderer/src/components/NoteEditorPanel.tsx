@@ -1,3 +1,4 @@
+import { Kbd } from './ShortcutHint'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { NOTE_COLORS, type StickyNote } from '@sagyou/core/types'
 import { NoteLinksDrawer } from './NoteLinksDrawer'
@@ -180,6 +181,7 @@ export function NoteEditorPanel({
           >
             Fechar
           </button>
+          <Kbd keys="Esc" />
           <span aria-live="polite" className="text-[10px] text-[#999999]">
             {status === 'saving' ? 'Salvando…' : status === 'saved' ? 'Salvo' : ''}
           </span>

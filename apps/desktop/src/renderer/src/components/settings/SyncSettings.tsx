@@ -1,3 +1,4 @@
+import { FieldHint } from '../ShortcutHint'
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode } from 'react'
 import QRCode from 'qrcode'
 import type {
@@ -700,15 +701,17 @@ export function SyncSettings({ onToast, onOneTimeSecretChange }: Props): JSX.Ele
                 <div className={panelClass}>
                   <label className="block text-sm text-[#d4d4d4]">
                     Senha do app
-                    <input
-                      type="password"
-                      value={password}
-                      onChange={(event) => setPassword(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' && password) void showRecoveryCode(password)
-                      }}
-                      className={fieldClass}
-                    />
+                    <FieldHint text="Enter mostra o código">
+                      <input
+                        type="password"
+                        value={password}
+                        onChange={(event) => setPassword(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter' && password) void showRecoveryCode(password)
+                        }}
+                        className={fieldClass}
+                      />
+                    </FieldHint>
                   </label>
                   <div className="flex gap-2">
                     <button

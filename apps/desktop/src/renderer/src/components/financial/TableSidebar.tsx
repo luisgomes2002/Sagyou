@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useState } from 'react'
 import type { FinancialTable, FinancialProfile, Currency } from '@sagyou/core/types'
 import { CURRENCY_CONFIG } from '@sagyou/core/types'
 
@@ -93,21 +94,23 @@ export function TableSidebar({
             <label className="sr-only" htmlFor="new-financial-profile">
               Nome do novo perfil
             </label>
-            <input
-              id="new-financial-profile"
-              autoFocus
-              value={newProfileName}
-              onChange={(e) => setNewProfileName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreateProfile()
-                if (e.key === 'Escape') {
-                  setShowNewProfile(false)
-                  setNewProfileName('')
-                }
-              }}
-              placeholder="Ex.: Finanças dos meus pais"
-              className="w-full bg-[#101014] border border-[#2b2b31] rounded px-2 py-1.5 text-xs text-[#d4d4d4] placeholder-[#777] focus:outline-none focus:border-[#7c3aed]"
-            />
+            <FieldHint text="Enter salva · Esc cancela">
+              <input
+                id="new-financial-profile"
+                autoFocus
+                value={newProfileName}
+                onChange={(e) => setNewProfileName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleCreateProfile()
+                  if (e.key === 'Escape') {
+                    setShowNewProfile(false)
+                    setNewProfileName('')
+                  }
+                }}
+                placeholder="Ex.: Finanças dos meus pais"
+                className="w-full bg-[#101014] border border-[#2b2b31] rounded px-2 py-1.5 text-xs text-[#d4d4d4] placeholder-[#777] focus:outline-none focus:border-[#7c3aed]"
+              />
+            </FieldHint>
             <div className="flex gap-1.5">
               <button
                 type="button"
@@ -150,19 +153,21 @@ export function TableSidebar({
               onClick={() => onSelect(list.id)}
             >
               {editingId === list.id ? (
-                <input
-                  autoFocus
-                  value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  onBlur={commitEdit}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') commitEdit()
-                    if (e.key === 'Escape') setEditingId(null)
-                    e.stopPropagation()
-                  }}
-                  onClick={(e) => e.stopPropagation()}
-                  className="flex-1 text-xs bg-[#101014] border border-[#7c3aed] rounded px-1.5 py-0.5 text-[#d4d4d4] focus:outline-none"
-                />
+                <FieldHint text="Enter salva · Esc cancela" className="min-w-0 flex-1">
+                  <input
+                    autoFocus
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    onBlur={commitEdit}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') commitEdit()
+                      if (e.key === 'Escape') setEditingId(null)
+                      e.stopPropagation()
+                    }}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex-1 text-xs bg-[#101014] border border-[#7c3aed] rounded px-1.5 py-0.5 text-[#d4d4d4] focus:outline-none"
+                  />
+                </FieldHint>
               ) : (
                 <>
                   <svg
@@ -232,21 +237,23 @@ export function TableSidebar({
       <div className="p-3 border-t border-[#2b2b31] bg-[#16161a]">
         {showNew ? (
           <div className="flex flex-col gap-2">
-            <input
-              autoFocus
-              value={newName}
-              onChange={(e) => setNewName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleCreate()
-                if (e.key === 'Escape') {
-                  setShowNew(false)
-                  setNewName('')
-                  setNewCurrency('BRL')
-                }
-              }}
-              placeholder="Nome da tabela..."
-              className="w-full text-xs px-2.5 py-2 rounded bg-[#101014] border border-[#2b2b31] text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
-            />
+            <FieldHint text="Enter salva · Esc cancela">
+              <input
+                autoFocus
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleCreate()
+                  if (e.key === 'Escape') {
+                    setShowNew(false)
+                    setNewName('')
+                    setNewCurrency('BRL')
+                  }
+                }}
+                placeholder="Nome da tabela..."
+                className="w-full text-xs px-2.5 py-2 rounded bg-[#101014] border border-[#2b2b31] text-[#d4d4d4] placeholder-[#999999] focus:outline-none focus:border-[#7c3aed] transition-colors"
+              />
+            </FieldHint>
             <div className="flex items-center p-0.5 rounded-lg bg-[#101014] border border-[#2b2b31]">
               {(['BRL', 'USD', 'JPY'] as Currency[]).map((c) => (
                 <button

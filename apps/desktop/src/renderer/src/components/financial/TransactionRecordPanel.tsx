@@ -1,3 +1,4 @@
+import { FieldHint } from '../ShortcutHint'
 import { useState } from 'react'
 import type { Currency, FinancialTable, FinancialTransaction } from '@sagyou/core/types'
 import { useKanbanStore } from '../../store/kanban'
@@ -213,63 +214,69 @@ export function TransactionRecordPanel({
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="space-y-1">
           <span className="text-[#999999]">Banco ou app de origem</span>
-          <input
-            value={source}
-            list="financial-source-suggestions"
-            onChange={(e) => {
-              setSource(e.target.value)
-              setSaveStatus('editing')
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                saveBankDetails()
-              }
-            }}
-            placeholder="Ex.: Wise"
-            className="w-full rounded border border-[#2b2b31] bg-[#101014] px-2 py-1.5 outline-none focus:border-[#7c3aed]"
-          />
+          <FieldHint text="Enter salva">
+            <input
+              value={source}
+              list="financial-source-suggestions"
+              onChange={(e) => {
+                setSource(e.target.value)
+                setSaveStatus('editing')
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  saveBankDetails()
+                }
+              }}
+              placeholder="Ex.: Wise"
+              className="w-full rounded border border-[#2b2b31] bg-[#101014] px-2 py-1.5 outline-none focus:border-[#7c3aed]"
+            />
+          </FieldHint>
         </label>
         <label className="space-y-1">
           <span className="text-[#999999]">
             {transaction.type === 'expense' ? 'Quem recebeu' : 'Quem pagou'}
           </span>
-          <input
-            value={counterparty}
-            list="financial-counterparty-suggestions"
-            onChange={(e) => {
-              setCounterparty(e.target.value)
-              setSaveStatus('editing')
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                saveBankDetails()
+          <FieldHint text="Enter salva">
+            <input
+              value={counterparty}
+              list="financial-counterparty-suggestions"
+              onChange={(e) => {
+                setCounterparty(e.target.value)
+                setSaveStatus('editing')
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  saveBankDetails()
+                }
+              }}
+              placeholder={
+                transaction.type === 'expense' ? 'Nome de quem recebeu' : 'Nome de quem pagou'
               }
-            }}
-            placeholder={
-              transaction.type === 'expense' ? 'Nome de quem recebeu' : 'Nome de quem pagou'
-            }
-            className="w-full rounded border border-[#2b2b31] bg-[#101014] px-2 py-1.5 outline-none focus:border-[#7c3aed]"
-          />
+              className="w-full rounded border border-[#2b2b31] bg-[#101014] px-2 py-1.5 outline-none focus:border-[#7c3aed]"
+            />
+          </FieldHint>
         </label>
         <label className="space-y-1">
           <span className="text-[#999999]">ID bancário/Pix</span>
-          <input
-            value={bankReference}
-            onChange={(e) => {
-              setBankReference(e.target.value)
-              setSaveStatus('editing')
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault()
-                saveBankDetails()
-              }
-            }}
-            placeholder="Referência no extrato"
-            className="w-full rounded border border-[#2b2b31] bg-[#101014] px-2 py-1.5 outline-none focus:border-[#7c3aed]"
-          />
+          <FieldHint text="Enter salva">
+            <input
+              value={bankReference}
+              onChange={(e) => {
+                setBankReference(e.target.value)
+                setSaveStatus('editing')
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault()
+                  saveBankDetails()
+                }
+              }}
+              placeholder="Referência no extrato"
+              className="w-full rounded border border-[#2b2b31] bg-[#101014] px-2 py-1.5 outline-none focus:border-[#7c3aed]"
+            />
+          </FieldHint>
         </label>
       </div>
       <datalist id="financial-source-suggestions">
@@ -449,16 +456,18 @@ export function TransactionRecordPanel({
             )}
             <div className="flex items-center gap-2">
               <label className="text-[#999999]">Tarifa informativa</label>
-              <input
-                value={feeDraft}
-                onChange={(e) => setFeeDraft(e.target.value)}
-                onBlur={saveFee}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.currentTarget.blur()
-                }}
-                placeholder="0"
-                className="w-24 rounded border border-[#2b2b31] bg-[#101014] px-2 py-1 outline-none focus:border-[#7c3aed]"
-              />
+              <FieldHint text="Enter salva">
+                <input
+                  value={feeDraft}
+                  onChange={(e) => setFeeDraft(e.target.value)}
+                  onBlur={saveFee}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur()
+                  }}
+                  placeholder="0"
+                  className="w-24 rounded border border-[#2b2b31] bg-[#101014] px-2 py-1 outline-none focus:border-[#7c3aed]"
+                />
+              </FieldHint>
               <select
                 aria-label="Moeda da tarifa"
                 value={feeCurrencyDraft}

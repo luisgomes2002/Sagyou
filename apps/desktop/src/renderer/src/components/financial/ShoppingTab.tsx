@@ -1,4 +1,5 @@
-﻿import { useEffect, useRef, useState } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useEffect, useRef, useState } from 'react'
 import Decimal from 'decimal.js'
 import type { ShoppingItem, FinancialTable, Currency } from '@sagyou/core/types'
 import { CURRENCY_CONFIG } from '@sagyou/core/types'
@@ -109,60 +110,68 @@ function ItemRow({ item, highlighted, currency, onUpdate, onDelete, onToggle }: 
       </td>
       <td className="py-1.5 pr-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={commitName}
-            onKeyDown={blur}
-            className={`flex-1 bg-transparent text-sm focus:outline-none focus:bg-[#101014] focus:px-1.5 rounded transition-all ${
-              item.done ? 'text-[#999999] line-through' : 'text-[#d4d4d4]'
-            }`}
-          />
+          <FieldHint text="Enter salva" className="min-w-0 flex-1">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={commitName}
+              onKeyDown={blur}
+              className={`flex-1 bg-transparent text-sm focus:outline-none focus:bg-[#101014] focus:px-1.5 rounded transition-all ${
+                item.done ? 'text-[#999999] line-through' : 'text-[#d4d4d4]'
+              }`}
+            />
+          </FieldHint>
           {item.done && item.linkedTransactionId && (
             <span className="text-[9px] text-[#7c3aed] shrink-0">→ Finanças</span>
           )}
         </div>
       </td>
       <td className="py-1.5 pr-2 w-16">
-        <input
-          type="number"
-          value={qty}
-          min="0"
-          step="any"
-          onChange={(e) => setQty(e.target.value)}
-          onBlur={commitQty}
-          onKeyDown={blur}
-          className="w-full bg-transparent text-sm text-center text-[#d4d4d4] focus:outline-none focus:bg-[#101014] rounded transition-all"
-        />
+        <FieldHint text="Enter salva" className="min-w-0 flex-1">
+          <input
+            type="number"
+            value={qty}
+            min="0"
+            step="any"
+            onChange={(e) => setQty(e.target.value)}
+            onBlur={commitQty}
+            onKeyDown={blur}
+            className="w-full bg-transparent text-sm text-center text-[#d4d4d4] focus:outline-none focus:bg-[#101014] rounded transition-all"
+          />
+        </FieldHint>
       </td>
       <td className="py-1.5 pr-2 w-28">
         <div className="flex items-center gap-1">
           <span className="text-[10px] text-[#555555] select-none">
             {CURRENCY_CONFIG[currency].symbol}
           </span>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={price}
-            placeholder="-"
-            onChange={(e) => setPrice(e.target.value)}
-            onBlur={commitPrice}
-            onKeyDown={blur}
-            className="w-full bg-transparent text-sm text-[#d4d4d4] placeholder-[#555555] focus:outline-none focus:bg-[#101014] rounded transition-all"
-          />
+          <FieldHint text="Enter salva" className="min-w-0 flex-1">
+            <input
+              type="text"
+              inputMode="decimal"
+              value={price}
+              placeholder="-"
+              onChange={(e) => setPrice(e.target.value)}
+              onBlur={commitPrice}
+              onKeyDown={blur}
+              className="w-full bg-transparent text-sm text-[#d4d4d4] placeholder-[#555555] focus:outline-none focus:bg-[#101014] rounded transition-all"
+            />
+          </FieldHint>
         </div>
       </td>
       <td className="py-1.5 pr-2 w-28">
         <div className="flex items-center gap-1 min-w-0">
-          <input
-            type="text"
-            value={link}
-            placeholder="URL"
-            onChange={(e) => setLink(e.target.value)}
-            onBlur={commitLink}
-            onKeyDown={blur}
-            className="min-w-0 flex-1 bg-transparent text-xs text-[#7c3aed] placeholder-[#555555] focus:outline-none focus:bg-[#101014] rounded truncate transition-all"
-          />
+          <FieldHint text="Enter salva" className="min-w-0 flex-1">
+            <input
+              type="text"
+              value={link}
+              placeholder="URL"
+              onChange={(e) => setLink(e.target.value)}
+              onBlur={commitLink}
+              onKeyDown={blur}
+              className="min-w-0 flex-1 bg-transparent text-xs text-[#7c3aed] placeholder-[#555555] focus:outline-none focus:bg-[#101014] rounded truncate transition-all"
+            />
+          </FieldHint>
           {item.link && (
             <button
               onClick={() => window.open(item.link, '_blank')}
@@ -270,51 +279,59 @@ function AddItemRow({ currency, onAdd }: AddItemRowProps) {
         </div>
       </td>
       <td className="py-1.5 pr-2">
-        <input
-          ref={nameRef}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          onKeyDown={onKey}
-          placeholder="Adicionar item..."
-          className="w-full bg-transparent text-sm text-[#d4d4d4] placeholder-[#555555] focus:outline-none"
-        />
+        <FieldHint text="Enter adiciona" className="min-w-0 flex-1">
+          <input
+            ref={nameRef}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            onKeyDown={onKey}
+            placeholder="Adicionar item..."
+            className="w-full bg-transparent text-sm text-[#d4d4d4] placeholder-[#555555] focus:outline-none"
+          />
+        </FieldHint>
       </td>
       <td className="py-1.5 pr-2 w-16">
-        <input
-          type="number"
-          value={qty}
-          min="0.01"
-          step="any"
-          onChange={(e) => setQty(e.target.value)}
-          onKeyDown={onKey}
-          className="w-full bg-transparent text-sm text-center text-[#999999] focus:outline-none"
-        />
+        <FieldHint text="Enter adiciona" className="min-w-0 flex-1">
+          <input
+            type="number"
+            value={qty}
+            min="0.01"
+            step="any"
+            onChange={(e) => setQty(e.target.value)}
+            onKeyDown={onKey}
+            className="w-full bg-transparent text-sm text-center text-[#999999] focus:outline-none"
+          />
+        </FieldHint>
       </td>
       <td className="py-1.5 pr-2 w-28">
         <div className="flex items-center gap-1">
           <span className="text-[10px] text-[#555555] select-none">
             {CURRENCY_CONFIG[currency].symbol}
           </span>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={price}
-            placeholder="-"
-            onChange={(e) => setPrice(e.target.value)}
-            onKeyDown={onKey}
-            className="w-full bg-transparent text-sm text-[#999999] placeholder-[#555555] focus:outline-none"
-          />
+          <FieldHint text="Enter adiciona" className="min-w-0 flex-1">
+            <input
+              type="text"
+              inputMode="decimal"
+              value={price}
+              placeholder="-"
+              onChange={(e) => setPrice(e.target.value)}
+              onKeyDown={onKey}
+              className="w-full bg-transparent text-sm text-[#999999] placeholder-[#555555] focus:outline-none"
+            />
+          </FieldHint>
         </div>
       </td>
       <td className="py-1.5 pr-2 w-28">
-        <input
-          type="text"
-          value={link}
-          placeholder="URL"
-          onChange={(e) => setLink(e.target.value)}
-          onKeyDown={onKey}
-          className="w-full bg-transparent text-xs text-[#999999] placeholder-[#555555] focus:outline-none truncate"
-        />
+        <FieldHint text="Enter adiciona" className="min-w-0 flex-1">
+          <input
+            type="text"
+            value={link}
+            placeholder="URL"
+            onChange={(e) => setLink(e.target.value)}
+            onKeyDown={onKey}
+            className="w-full bg-transparent text-xs text-[#999999] placeholder-[#555555] focus:outline-none truncate"
+          />
+        </FieldHint>
       </td>
       <td className="py-1.5 pr-2 w-24" />
       <td className="py-1.5 pr-3 w-9 text-center">

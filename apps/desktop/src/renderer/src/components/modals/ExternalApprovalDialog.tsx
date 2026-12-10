@@ -67,7 +67,7 @@ export function ExternalApprovalDialog(): JSX.Element | null {
   if (!current) return null
 
   return (
-    <ModalBase open onClose={refuse}>
+    <ModalBase escHint="Esc recusa" open onClose={refuse}>
       <div className="relative z-10 mx-4 w-full max-w-md rounded-xl border border-[#2b2b31] bg-[#16161a] p-6 shadow-2xl">
         <h3 className="mb-2 text-base font-semibold text-[#d4d4d4]">{EXTERNAL_APPROVAL_TITLE}</h3>
         <p className="mb-2 whitespace-pre-line text-sm leading-relaxed text-[#d4d4d4]">

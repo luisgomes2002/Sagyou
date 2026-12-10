@@ -1,4 +1,6 @@
-﻿import { useState, useRef } from 'react'
+﻿import { VIEW_SHORTCUTS, ariaShortcut, shortcutLabel } from '../../utils/shortcuts'
+import { Kbd } from '../ShortcutHint'
+import { useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import type { FeatureId, Project } from '@sagyou/core/types'
 import type { AppView } from '../../navigation'
@@ -465,13 +467,21 @@ export function Sidebar({
     }
   ]
 
+  /** The keys of a screen, as shown and as `aria-keyshortcuts` wants them. */
+  const shortcutOf = (view: ActiveView): { label?: string; aria?: string } => {
+    const keys = VIEW_SHORTCUTS.find((item) => item.view === view)?.keys
+    return keys ? { label: shortcutLabel(keys), aria: ariaShortcut(keys) } : {}
+  }
+
   const renderNavItem = (item: NavItem) => {
     const active = isActive(item.view)
+    const shortcut = shortcutOf(item.view)
     return (
       <button
         key={item.view}
         onClick={() => onChangeView(item.view)}
-        className={`flex items-center gap-2.5 w-full px-3 py-[5px] rounded text-[13px] font-normal transition-colors text-left ${
+        aria-keyshortcuts={shortcut.aria}
+        className={`group flex items-center gap-2.5 w-full px-3 py-[5px] rounded text-[13px] font-normal transition-colors text-left ${
           active
             ? 'bg-[#2a2a30] text-[#d4d4d4]'
             : 'text-[#999999] hover:text-[#d4d4d4] hover:bg-[#222227]'
@@ -479,6 +489,12 @@ export function Sidebar({
       >
         {item.icon}
         <span className="flex-1 truncate">{item.label}</span>
+        {shortcut.label && (
+          <Kbd
+            keys={shortcut.label}
+            className="hidden group-hover:inline group-focus-visible:inline"
+          />
+        )}
         {item.view === 'ai' && codeAgentRunCount > 0 && (
           <span className="min-w-[18px] h-[18px] px-1.5 inline-flex items-center justify-center rounded-full bg-[#7c3aed] text-[10px] font-semibold text-white tabular-nums">
             {codeAgentRunCount}
@@ -508,7 +524,8 @@ export function Sidebar({
     label: string,
     active: boolean,
     onClick: () => void,
-    icon: React.ReactNode
+    icon: React.ReactNode,
+    shortcut: { label?: string; aria?: string } = {}
   ): React.JSX.Element => (
     <button
       key={label}
@@ -516,7 +533,8 @@ export function Sidebar({
       onClick={onClick}
       aria-label={label}
       aria-current={active ? 'true' : undefined}
-      title={label}
+      title={shortcut.label ? `${label} (${shortcut.label})` : label}
+      aria-keyshortcuts={shortcut.aria}
       className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded transition-colors ${
         active
           ? 'bg-[#2a2a30] text-[#d4d4d4]'
@@ -539,7 +557,8 @@ export function Sidebar({
             className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#7c3aed]"
           />
         )}
-      </>
+      </>,
+      shortcutOf(item.view)
     )
   const stroke = {
     width: 16,
@@ -609,7 +628,8 @@ export function Sidebar({
             'Configurações',
             isActive('settings'),
             () => onChangeView('settings'),
-            settingsIcon
+            settingsIcon,
+            shortcutOf('settings')
           )}
           {hasFeature('kanban') &&
             iconButton(
@@ -1190,7 +1210,8 @@ export function Sidebar({
         <div className="mb-2">{renderNavItem(guideItem)}</div>
         <button
           onClick={() => onChangeView('settings')}
-          className={`mb-2 flex items-center gap-2.5 w-full px-3 py-[6px] rounded text-[13px] transition-colors text-left ${
+          aria-keyshortcuts={shortcutOf('settings').aria}
+          className={`group mb-2 flex items-center gap-2.5 w-full px-3 py-[6px] rounded text-[13px] transition-colors text-left ${
             isActive('settings')
               ? 'bg-[#2a2a30] text-[#d4d4d4]'
               : 'text-[#999999] hover:text-[#d4d4d4] hover:bg-[#222227]'
@@ -1207,7 +1228,11 @@ export function Sidebar({
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.12 2.12-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.04 1.56V20.3h-3v-.08a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 0 0 7 15a1.7 1.7 0 0 0-1.56-1.04H5.3v-3h.14A1.7 1.7 0 0 0 7 9.92a1.7 1.7 0 0 0-.34-1.88L6.6 8 8.72 5.88l.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.04-1.56V4.64h3v.08a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06L19.8 8l-.06.04a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.04h.14v3h-.14A1.7 1.7 0 0 0 19.4 15Z" />
           </svg>
-          Configurações
+          <span className="flex-1">Configurações</span>
+          <Kbd
+            keys={shortcutOf('settings').label!}
+            className="hidden group-hover:inline group-focus-visible:inline"
+          />
         </button>
         {hasFeature('kanban') && (
           <button
