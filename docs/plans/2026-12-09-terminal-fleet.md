@@ -1,6 +1,6 @@
 # Plano de implementação: terminal com mais espaço, terminal comum e fundo transparente
 
-Status: approved by Luis on 2026-12-09
+Status: draft (Tasks 11 a 14 aguardam aprovação; 1 a 10 aprovadas por Luis on 2026-12-09)
 Spec: docs/specs/2026-12-09-terminal-fleet.md
 Branch: feature/terminal-fleet
 
@@ -271,3 +271,113 @@ botões nas abas saiu. Teste em `SidebarHide.test.tsx` e `FleetLayout.test.tsx`.
   bloqueio. Repetir o essencial no Linux em Docker.
 - [ ] Passo 4: commit `docs(terminal-fleet): guia e README`; seguir para `sagyou-review` e
   `sagyou-pr`.
+
+---
+
+## Tasks acrescentadas (lado a lado e contexto ao vivo)
+
+Ordem de execução: 11, 12, 13, 14; depois 8 e 9 (esperam o teste de transparência) e por último 10.
+
+Foco de Review destas tasks:
+
+6. Barras escondidas ou lado a lado com uma aprovação pendente num painel que não é o ativo: o
+   cartão continua visível no painel dele. Testado na Task 12.
+7. Atalhos de painel com o lado a lado **desligado**: `Alt`+setas e `Ctrl+Shift+Enter` vão para o
+   programa do terminal. Testado na Task 12.
+8. Registro do CLI ausente, truncado no meio de uma linha ou de formato desconhecido: "não
+   informado", sem erro e sem conteúdo vazando. Testado na Task 14.
+
+### Task 11: regras da grade e a preferência
+
+**Arquivos:** Criar `src/renderer/src/components/ai/fleet/tiling.ts` / Modificar
+`src/main/modules/desktop/desktop-prefs.ts`, `src/main/index.ts` (`desktop:prefs:set`),
+`src/preload/index.ts`, `fleet/fleetLayout.ts` / Teste `__tests__/utils/tiling.test.ts`,
+`src/main/__tests__/desktop-prefs.test.ts`
+**Produz:**
+```ts
+export const MAX_PANES = 6
+export interface Tile { column: number; row: number; rowSpan: 1 | 2 }
+export function tileLayout(count: number): { columns: number; rows: number; tiles: Tile[] }
+export function visiblePanes(keys: string[], active: string, previous: string[]): string[]
+export type Direction = 'left' | 'right' | 'up' | 'down'
+export function neighbor(tiles: Tile[], from: number, direction: Direction): number
+```
+`DesktopPrefs.fleetTiled: boolean` (padrão `false`); `useFleetLayout` ganha `tiled`, `toggleTiled()`.
+
+- [ ] Passo 1: testes que falham: 1 → 1×1; 2 → 2×1; 3 → primeiro com `rowSpan` 2 à esquerda; 4 →
+  2×2; 5 → 3×2 com o primeiro em 2 linhas; 6 → 3×2. `visiblePanes` mostra todos até 6; com 7, o
+  ativo entra no lugar do ativo anterior e a ordem dos outros não muda. `neighbor` fica parado na
+  borda. `fleetTiled` ausente ou não booleano → `false`.
+- [ ] Passo 2: `npm test -w sagyou -- tiling desktop-prefs`. Esperado: FALHA
+- [ ] Passo 3: implementar.
+- [ ] Passo 4: mesmo comando. Esperado: PASSA
+- [ ] Passo 5: commit `feat(terminal-fleet): regras da grade de terminais`
+
+### Task 12: lado a lado na tela
+
+**Arquivos:** Criar `fleet/TiledWorkspace.tsx` / Modificar `FleetView.tsx`, `fleet/Workspaces.tsx`,
+`fleet/LayoutControls.tsx` (botão "Lado a lado"), `AgentTerminal.tsx` (prop `focused`),
+`liveTerminals.ts` (atalhos) / Teste `__tests__/components/FleetTiled.test.tsx`,
+`AgentTerminal.test.tsx`
+**Consome:** Task 11; `AttentionPanel`, `Inspector`, `InteractiveTerminal`, `useShellTerminals`.
+
+- [ ] Passo 1: testes que falham: botão "Lado a lado" com `aria-pressed`, só com 2 ou mais sessões
+  de agente/terminal; ligado, um painel por sessão com nome e × só nos terminais comuns (mesma
+  confirmação); clicar ou focar um painel o torna ativo e o inspetor segue a sessão de agente ativa;
+  `Alt`+setas muda o ativo; `Ctrl+Shift+Enter` chama `terminals.open({projectId: null, rootPath:
+  ''})`; `Ctrl+Shift+M` amplia e volta; aprovação aparece dentro do painel dela; com tudo escondido
+  as linhas dos painéis somem; aba de servidor aparece sozinha; desligado, os atalhos vão para o PTY.
+- [ ] Passo 2: `npm test -w sagyou -- FleetTiled AgentTerminal`. Esperado: FALHA
+- [ ] Passo 3: implementar com CSS grid, `gap` de 8 px, borda `#a080f0` (2 px) no ativo e `#2b2b31`
+  nos outros. Cada painel é montado com `key` da sessão, então mudar a grade não recria o xterm.
+- [ ] Passo 4: mesmo comando. Esperado: PASSA
+- [ ] Passo 5: commit `feat(terminal-fleet): terminais lado a lado`
+
+### Task 13: prompt colorido no Windows
+
+**Arquivos:** Modificar `src/main/modules/terminal/shell-terminals.ts` / Teste
+`src/main/__tests__/shell-terminals.test.ts`
+
+- [ ] Passo 1: testes que falham: no Windows os argumentos são `-NoLogo -NoExit -Command <script>`;
+  o script só define `prompt` quando o atual é o padrão do PowerShell (contém a linha padrão
+  `"PS $($executionContext...`); não usa aspas duplas fora dessa comparação; no Linux, `[]`.
+- [ ] Passo 2: `npm test -w sagyou -- shell-terminals`. Esperado: FALHA
+- [ ] Passo 3: implementar `PROMPT_SCRIPT`: `[usuario@pc pasta]$ ` (usuário e pc em verde, pasta em
+  azul, `~` na pasta do usuário), por sequências ANSI.
+- [ ] Passo 4: mesmo comando; e no app real, conferir o prompt e que um `prompt` próprio é mantido.
+- [ ] Passo 5: commit `feat(terminal-fleet): prompt colorido no terminal comum`
+
+### Task 14: contexto ao vivo
+
+**Arquivos:** Criar `src/main/modules/agent/harness-context.ts` / Modificar
+`modules/agent/harness-model.ts` (exportar a busca do registro), `src/main/index.ts`,
+`src/preload/index.ts`, `fleet/Inspector.tsx` / Teste `src/main/__tests__/harness-context.test.ts`,
+`__tests__/components/Inspector.test.tsx`
+**Produz:** canal `ai:code-agent:context` (atrás do desbloqueio) →
+```ts
+export interface HarnessContext {
+  instructions: string[]          // caminhos de `instructions.files[].path`
+  mdRead: string[]                // `Read.file_path` terminado em .md, sem repetir
+  skillsAvailable: number | null  // `skill_listing.skillCount`
+  skillsUsed: string[]            // `Skill.skill`
+  mcpServers: { name: string; calls: number }[]  // de `mcp__<servidor>__<tool>`
+}
+export type HarnessContextResult =
+  | { support: 'full'; context: HarnessContext | null }
+  | { support: 'model-only' }     // Codex
+  | { support: 'none' }
+```
+
+- [ ] Passo 1: testes que falham, com um registro inventado no formato conferido em 2026-12-09:
+  cada campo é extraído; linha partida no fim é lida na próxima passada (leitura por posição, sem
+  reler o arquivo todo); JSON inválido é pulado; o resultado não contém `content`, texto de mensagem
+  nem argumentos; caminhos dentro do worktree saem relativos e na pasta do usuário com `~`; Codex →
+  `model-only`; OpenCode → `none`; sem arquivo → `context: null`. Tela: linhas "Instruções
+  carregadas", "Markdown lidos", "Skills", "MCP" e os textos "aguardando a primeira resposta",
+  "O Codex não registra isso de forma legível.", "não informado pelo harness"; consulta a cada 3 s
+  só com o painel montado.
+- [ ] Passo 2: `npm test -w sagyou -- harness-context Inspector`. Esperado: FALHA
+- [ ] Passo 3: implementar. Nada é gravado nem registrado em log.
+- [ ] Passo 4: mesmo comando e `npm run typecheck`. Esperado: PASSA
+- [ ] Passo 5: commit `feat(terminal-fleet): contexto ao vivo da sessão de agente`
+
