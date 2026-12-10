@@ -82,7 +82,7 @@ Em **Sessões de código** (seção IA da barra lateral) você abre um terminal 
 
 As sessões abertas aparecem em abas acima do terminal; o **+** abre outra: um **Agente** ou um **Terminal** comum do PC (PowerShell ou o seu shell), sem agente, MCP nem worktree, que começa na sua pasta de usuário ou na de um projeto. O que você roda nele vale direto nos seus arquivos.
 
-- **Lado a lado:** arraste uma aba para um dos lados do terminal na tela e ela divide ali; solte o título do painel nas abas para desfazer.
+- **Lado a lado:** arraste uma aba para um dos lados do terminal na tela e ela divide ali; solte o título do painel nas abas para tirá-lo. Dá para ter várias divisões (até 6 painéis cada), com as abas de cada uma juntas, até fechar o Sagyou.
 - **Mais espaço:** `Ctrl+Shift+F` esconde tudo e volta. A barra lateral se recolhe para uma coluna de ícones com as cores dos projetos.
 - **Fundo do terminal:** em Configurações → Aparência, sólido, transparente ou fosco (Windows 11), com a opacidade de 50% a 100%. Trocar o tipo reinicia o app.
 - **Contexto ao vivo:** com o Claude Code, o painel de detalhes mostra os `.md` carregados e lidos, as skills e as chamadas de MCP, lidos do registro do próprio CLI (só nomes e caminhos).
