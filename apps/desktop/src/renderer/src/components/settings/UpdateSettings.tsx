@@ -15,6 +15,16 @@ export function UpdateSettings(): JSX.Element {
       <div role="status" aria-live="polite">
         {status && <UpdateActions status={status} />}
       </div>
+      {/* Not while one is on its way; after a failure "Tentar novamente" does this. */}
+      {(status?.state === 'none' || status?.state === 'manual') && (
+        <button
+          type="button"
+          onClick={() => void window.electronAPI.update.check()}
+          className="rounded-lg bg-[#2a2a30] px-3 py-1.5 text-sm text-[#d4d4d4] hover:bg-[#303036]"
+        >
+          Procurar atualização
+        </button>
+      )}
     </section>
   )
 }

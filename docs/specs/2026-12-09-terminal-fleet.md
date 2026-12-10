@@ -184,6 +184,15 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - "Como funciona" → Sessões de código → **Atalhos de teclado** lista todos, da mesma fonte.
 - A barra de título mostra a versão ao lado do nome (`Sagyou v1.17.0`), em todas as telas.
 
+### Procurar atualização
+
+- Ao lado da versão, na barra de título, um ícone **Procurar atualização**; a resposta aparece ao
+  lado: "Procurando…", "Você já está na versão mais recente", "Há uma versão nova" (o aviso de
+  atualização de sempre aparece), "Não foi possível verificar" ou, fora do app instalado, "Só no app
+  instalado".
+- Configurações → Sistema → Atualizações tem o mesmo, como botão, no app instalado.
+- A verificação automática ao abrir continua igual.
+
 ## Dados
 
 Sem mudança no banco, no backup nem no sync. Novas chaves opcionais em `desktop-prefs.json` (só
