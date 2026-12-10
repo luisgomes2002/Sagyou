@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
   MAX_PANES,
+  detach,
+  dropInto,
   edgeAt,
+  groupTabs,
   leaves,
   neighbor,
   paneRects,
   prune,
+  pruneAll,
   removePane,
+  splitOf,
   splitPane,
   type SplitNode
 } from '../../components/ai/fleet/tiling'
@@ -83,5 +88,61 @@ describe('edgeAt', () => {
     expect(edgeAt(box, 290, 150)).toBe('right')
     expect(edgeAt(box, 200, 105)).toBe('top')
     expect(edgeAt(box, 200, 195)).toBe('bottom')
+  })
+})
+
+describe('várias divisões', () => {
+  const pair = (a: string, b: string): SplitNode => splitPane(alone(a), a, b, 'right')!
+  const full = (): SplitNode => {
+    let node = alone('f0')
+    for (let i = 1; i < MAX_PANES; i++) node = splitPane(node, 'f0', `f${i}`, 'right')!
+    return node
+  }
+
+  it('cria uma divisão nova sem mexer nas outras', () => {
+    const a = pair('a', 'b')
+    const { splits, full: isFull } = dropInto([a], 'c', 'd', 'right')
+    expect(isFull).toBe(false)
+    expect(splits[0]).toBe(a)
+    expect(leaves(splits[1])).toEqual(['c', 'd'])
+    expect(splitOf(splits, 'd')).toBe(splits[1])
+    expect(splitOf(splits, 'x')).toBeNull()
+  })
+
+  it('move um painel de uma divisão para outra; a que fica com um some', () => {
+    const { splits } = dropInto([pair('a', 'b'), pair('c', 'd')], 'd', 'b', 'right')
+    expect(splits).toHaveLength(1)
+    expect(leaves(splits[0])).toEqual(['c', 'd', 'b'])
+    expect(detach(splits, 'c').map(leaves)).toEqual([['d', 'b']])
+    expect(detach(detach(splits, 'c'), 'd')).toEqual([])
+  })
+
+  it('recusa o sétimo painel sem tirar nada da divisão de origem', () => {
+    const splits = [pair('a', 'b'), full()]
+    const result = dropInto(splits, 'f0', 'a', 'right')
+    expect(result).toEqual({ splits, full: true })
+    expect(result.splits).toBe(splits)
+  })
+
+  it('ignora soltar em si mesmo e reordena dentro de uma divisão cheia', () => {
+    const splits = [full()]
+    expect(dropInto(splits, 'f0', 'f0', 'left').splits).toBe(splits)
+    const moved = dropInto(splits, 'f0', 'f5', 'bottom')
+    expect(moved.full).toBe(false)
+    expect(leaves(moved.splits[0])).toHaveLength(MAX_PANES)
+  })
+
+  it('tira as sessões mortas e as divisões com menos de dois', () => {
+    const a = pair('a', 'b')
+    const result = pruneAll([a, pair('c', 'd')], ['a', 'b', 'c'])
+    expect(result).toHaveLength(1)
+    expect(result[0]).toBe(a)
+  })
+
+  it('agrupa as abas na posição da primeira de cada divisão', () => {
+    const items = ['a', 'b', 'c', 'd'].map((key) => ({ key }))
+    expect(
+      groupTabs(items, [pair('d', 'b')]).map((group) => group.map((item) => item.key))
+    ).toEqual([['a'], ['b', 'd'], ['c']])
   })
 })

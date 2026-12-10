@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { STATUS_STYLE, type SessionStatus } from './format'
+import { groupTabs, type SplitNode } from './tiling'
 
 export interface SessionItem {
   /** Stable selection key: `run:<id>`, `shell:<id>` or `server:<projectId>`. */
@@ -91,6 +92,7 @@ function SessionTab({
 /** The session list scrolls independently so terminal width and the "+" stay available. */
 export function SessionTabs({
   items,
+  splits = [],
   selectedKey,
   onSelect,
   onNew,
@@ -101,6 +103,8 @@ export function SessionTabs({
   onDropBack
 }: TabEvents & {
   items: SessionItem[]
+  /** The tabs of each split stay together. */
+  splits?: SplitNode[]
   selectedKey: string | null
   onNew: () => void
   starting: boolean
@@ -114,6 +118,19 @@ export function SessionTabs({
     if (selectedExists)
       selectedRef.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
   }, [selectedKey, selectedExists])
+
+  const tab = (item: SessionItem): React.JSX.Element => (
+    <SessionTab
+      key={item.key}
+      item={item}
+      selected={item.key === selectedKey}
+      selectedRef={selectedRef}
+      onSelect={onSelect}
+      onClose={onClose}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+    />
+  )
 
   return (
     <nav
@@ -137,18 +154,20 @@ export function SessionTabs({
         {items.length === 0 ? (
           <p className="shrink-0 py-1 text-xs text-[#8a8a92]">Nenhuma sessão em andamento.</p>
         ) : (
-          items.map((item) => (
-            <SessionTab
-              key={item.key}
-              item={item}
-              selected={item.key === selectedKey}
-              selectedRef={selectedRef}
-              onSelect={onSelect}
-              onClose={onClose}
-              onDragStart={onDragStart}
-              onDragEnd={onDragEnd}
-            />
-          ))
+          groupTabs(items, splits).map((group) =>
+            group.length === 1 ? (
+              tab(group[0])
+            ) : (
+              <div
+                key={`split:${group[0].key}`}
+                role="group"
+                aria-label={`Divisão: ${group.map((item) => item.title).join(', ')}`}
+                className="flex shrink-0 gap-1 rounded-lg border border-[#55555f] p-px"
+              >
+                {group.map(tab)}
+              </div>
+            )
+          )
         )}
       </div>
       <button

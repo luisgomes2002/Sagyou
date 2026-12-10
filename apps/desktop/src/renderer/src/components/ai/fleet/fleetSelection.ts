@@ -15,13 +15,13 @@ export function retainFleetSelection(key: string | null): void {
   retained = key
 }
 
-// The split the user arranged is remembered the same way.
-let retainedLayout: SplitNode | null = null
+// The splits the user arranged are remembered the same way.
+let retainedLayouts: SplitNode[] = []
 
-export function retainedSplit(): SplitNode | null {
-  return retainedLayout
+export function retainedSplits(): SplitNode[] {
+  return retainedLayouts
 }
 
-export function retainSplit(split: SplitNode | null): void {
-  retainedLayout = split
+export function retainSplits(splits: SplitNode[]): void {
+  retainedLayouts = splits
 }

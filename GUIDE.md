@@ -589,7 +589,9 @@ Não "simplifique" nenhuma destas sem ler o comentário que as acompanha:
   celular mostra o mesmo texto; os exemplos de chave são falsos e nunca copiáveis.
 - **As sessões do Fleet ficam em abas no topo** (só as abas e um `+`). Há três tipos:
   agente, terminal comum (`shell:<uuid>`) e servidor Remote Control. O xterm vivo
-  continua com `liveTerminals.ts` quando a aba muda ou a tela é dividida.
+  continua com `liveTerminals.ts` quando a aba muda ou a tela é dividida. Há várias
+  divisões (`SplitNode[]`, regras puras em `fleet/tiling.ts`), só em memória; cada
+  sessão está em no máximo uma.
 - **O terminal comum não é um agente** (`main/modules/terminal/`, canais `terminal:*`):
   sem MCP, worktree, handoff ou arquivo. ⚠️ A tela nunca escolhe o programa nem uma
   pasta livre, e nada do que passa nele vai para log, memória, backup ou sync.

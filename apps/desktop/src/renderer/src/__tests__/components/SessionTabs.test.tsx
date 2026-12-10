@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { SessionTabs, type SessionItem } from '../../components/ai/fleet/SessionTabs'
@@ -80,5 +80,30 @@ describe('SessionTabs', () => {
     expect(tab.className).toContain('py-0.5')
     expect(tab.parentElement!.className).toContain('w-44')
     expect(screen.getByRole('navigation', { name: 'Sessões' }).className).toContain('py-1 ')
+  })
+
+  it('junta as abas de uma divisão num grupo, mantendo o status de cada uma', () => {
+    const waiting: SessionItem = {
+      key: 'run:wait',
+      kind: 'run',
+      title: 'Espera',
+      subtitle: 'Projeto · Codex',
+      status: 'attention'
+    }
+    render(
+      <SessionTabs
+        items={[...items, waiting]}
+        splits={[{ direction: 'row', children: [{ key: 'run:wait' }, { key: 'run:first' }] }]}
+        selectedKey="run:last"
+        onSelect={vi.fn()}
+        onNew={vi.fn()}
+        starting={false}
+      />
+    )
+    const group = screen.getByRole('group', { name: 'Divisão: Primeira, Espera' })
+    expect(within(group).getByRole('button', { name: /^Espera — Precisa de você/ })).toBeInTheDocument()
+    expect(within(group).queryByRole('button', { name: /^Última/ })).toBeNull()
+    expect(screen.getAllByRole('group', { name: /^Divisão:/ })).toHaveLength(1)
+    expect(screen.getByText('Ativas · 3')).toBeInTheDocument()
   })
 })

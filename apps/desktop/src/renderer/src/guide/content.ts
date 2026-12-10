@@ -440,7 +440,7 @@ const sessoesCodigo: GuideArticle[] = [
       {
         type: 'callout',
         tone: 'tip',
-        text: 'Para ver dois terminais juntos, arraste uma aba para um dos lados do que está na tela. Arraste o título do painel de volta às abas para tirá-lo dali.'
+        text: 'Para ver dois terminais juntos, arraste uma aba para um dos lados do que está na tela. Arraste o título do painel de volta às abas para tirá-lo dali. Você pode ter várias divisões: cada aba mostra a sua, as abas de uma divisão ficam juntas e elas valem até fechar o Sagyou.'
       }
     ],
     target: { view: 'ai' }

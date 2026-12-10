@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import type { Project } from '@sagyou/core/types'
 import { FleetView } from '../../components/ai/FleetView'
 import { useFleetLayout } from '../../components/ai/fleet/fleetLayout'
-import { retainFleetSelection } from '../../components/ai/fleet/fleetSelection'
+import { retainFleetSelection, retainSplits } from '../../components/ai/fleet/fleetSelection'
 
 vi.mock('../../components/ai/AgentTerminal', () => ({
   AgentTerminal: ({ runId }: { runId?: string }) => (
@@ -38,6 +38,7 @@ const shell = (n: number): { id: string; number: number; folder: string; started
 
 let open: ReturnType<typeof vi.fn>
 let close: ReturnType<typeof vi.fn>
+let emitShells: (list: ReturnType<typeof shell>[]) => void
 
 function setup({ runs = [run], shells = [shell(1)] } = {}): void {
   const off = (): ReturnType<typeof vi.fn> => vi.fn(() => vi.fn())
@@ -53,7 +54,10 @@ function setup({ runs = [run], shells = [shell(1)] } = {}): void {
     list: vi.fn().mockResolvedValue(shells),
     open,
     close,
-    onChanged: off()
+    onChanged: vi.fn((listener) => {
+      emitShells = listener
+      return vi.fn()
+    })
   } as never
   window.electronAPI.ai ??= {} as never
   window.electronAPI.ai.harnesses = { status: vi.fn().mockResolvedValue([]) } as never
@@ -114,6 +118,7 @@ async function sideBySide(): Promise<void> {
 
 beforeEach(() => {
   retainFleetSelection(null)
+  retainSplits([])
   useFleetLayout.setState({ hidden: NONE, tiling: false, showingSession: false, waiting: 0 })
   setup()
 })
@@ -272,5 +277,129 @@ describe('lado a lado arrastando', () => {
     expect(screen.getByText('Fechar este terminal?')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Fechar' }))
     expect(close).toHaveBeenCalledWith('shell:1')
+  })
+})
+
+describe('várias divisões ao mesmo tempo', () => {
+  const user = (): ReturnType<typeof userEvent.setup> => userEvent.setup()
+  const names = (): (string | null)[] =>
+    screen.queryAllByRole('group', { name: /^Painel / }).map((el) => el.getAttribute('aria-label'))
+  const end = (...left: number[]): void => act(() => emitShells(left.map(shell)))
+
+  /** A: the run with Terminal 1. B: Terminal 2 with Terminal 3, on screen. */
+  async function twoSplits(retain = false): Promise<ReturnType<typeof render>> {
+    setup({ shells: [shell(1), shell(2), shell(3)] })
+    const view = render(<FleetView projects={projects} retainThread={retain} />)
+    await screen.findByRole('textbox', { name: 'run-1' })
+    await screen.findByRole('button', { name: /^Terminal 3 / })
+    drag(tab('Terminal 1'), 990, 400)
+    await user().click(tab('Terminal 2'))
+    drag(tab('Terminal 3'), 990, 400)
+    return view
+  }
+
+  const A = ['Painel Corrigir bug', 'Painel Terminal 1']
+  const B = ['Painel Terminal 2', 'Painel Terminal 3']
+
+  it('dividir outra sessão não desfaz a primeira', async () => {
+    await twoSplits()
+    expect(names()).toEqual(B)
+    await user().click(tab('Corrigir bug'))
+    expect(names()).toEqual(A)
+  })
+
+  it('encerrar um painel de B deixa a tela no que sobrou, sem mexer em A', async () => {
+    await twoSplits()
+    end(1, 2)
+    expect(panes()).toBe(0)
+    expect(screen.getByRole('textbox', { name: 'shell:2' })).toBeInTheDocument()
+    await user().click(tab('Corrigir bug'))
+    expect(names()).toEqual(A)
+  })
+
+  it('soltar um painel nas abas o tira só da divisão dele', async () => {
+    await twoSplits()
+    const title = within(pane('Terminal 3')).getByText('Terminal 3')
+    fireEvent.dragStart(title.parentElement!, { dataTransfer: data })
+    await screen.findByTestId('drop-area')
+    fireEvent.drop(screen.getByRole('navigation', { name: 'Sessões' }), { dataTransfer: data })
+    expect(panes()).toBe(0)
+    expect(tab('Terminal 2')).toHaveAttribute('aria-current', 'true')
+    await user().click(tab('Corrigir bug'))
+    expect(names()).toEqual(A)
+  })
+
+  it('soltar nas abas uma aba de outra divisão não muda nada', async () => {
+    await twoSplits()
+    fireEvent.dragStart(tab('Terminal 1'), { dataTransfer: data })
+    fireEvent.drop(screen.getByRole('navigation', { name: 'Sessões' }), { dataTransfer: data })
+    expect(names()).toEqual(B)
+    await user().click(tab('Corrigir bug'))
+    expect(names()).toEqual(A)
+  })
+
+  it('sair da tela e voltar mantém as duas, sem podar antes de o main responder', async () => {
+    const view = await twoSplits(true)
+    view.unmount()
+    render(<FleetView projects={projects} retainThread />)
+    await screen.findByRole('textbox', { name: 'shell:3' })
+    expect(names()).toEqual(B)
+    await user().click(tab('Corrigir bug'))
+    expect(names()).toEqual(A)
+  })
+
+  it('abrir um terminal antes de o main listar os agentes não desfaz divisão', async () => {
+    const view = await twoSplits(true)
+    view.unmount()
+    let answer!: (value: unknown) => void
+    window.electronAPI.ai.codeAgent.status = vi.fn(
+      () => new Promise((done) => (answer = done))
+    ) as never
+    render(<FleetView projects={projects} retainThread />)
+    await screen.findByRole('textbox', { name: 'shell:3' })
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Enter', code: 'Enter', ctrlKey: true, shiftKey: true })
+    })
+    await act(async () => answer({ running: true, runs: [run], log: '', hint: null }))
+    await screen.findByRole('button', { name: /^Corrigir bug / })
+    await user().click(tab('Corrigir bug'))
+    expect(names()).toEqual(A)
+  })
+
+  it('o aviso de uma divisão não aparece na outra', async () => {
+    await twoSplits()
+    open.mockResolvedValue({ success: false, error: 'Falhou ao abrir' })
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Enter', code: 'Enter', ctrlKey: true, shiftKey: true })
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('Falhou ao abrir')
+    await user().click(tab('Corrigir bug'))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('o terminal pedido em A entra em A mesmo se a tela já está em B', async () => {
+    await twoSplits()
+    await user().click(tab('Corrigir bug'))
+    let resolve!: (value: unknown) => void
+    open.mockReturnValue(new Promise((done) => (resolve = done)))
+    press({ key: 'Enter', code: 'Enter', ctrlKey: true, shiftKey: true })
+    await user().click(tab('Terminal 2'))
+    await act(async () => resolve({ success: true, terminal: shell(9) }))
+    expect(names()).toHaveLength(3)
+    expect(names()).toContain('Painel Terminal 9')
+    expect(names()).toContain('Painel Corrigir bug')
+    await user().click(tab('Terminal 2'))
+    expect(names()).toEqual(B)
+  })
+
+  it('trocar de divisão desfaz a ampliação', async () => {
+    await twoSplits()
+    await user().click(tab('Corrigir bug'))
+    press({ code: 'KeyM', ctrlKey: true, shiftKey: true })
+    expect(panes()).toBe(1)
+    await user().click(tab('Terminal 2'))
+    expect(panes()).toBe(2)
+    await user().click(tab('Corrigir bug'))
+    expect(panes()).toBe(2)
   })
 })
