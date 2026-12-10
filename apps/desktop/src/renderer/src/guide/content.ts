@@ -26,7 +26,7 @@ const primeirosPassos: GuideArticle[] = [
     blocks: [
       {
         type: 'p',
-        text: 'A barra lateral leva a cada área e lista os projetos. Áreas que você não usa podem ser ocultadas; ocultar uma área não apaga os dados dela.'
+        text: 'A barra lateral leva a cada área e lista os projetos. Recolher barra, no rodapé, a deixa só com os ícones das telas e a cor de cada projeto. Áreas que você não usa podem ser ocultadas; ocultar uma área não apaga os dados dela.'
       },
       {
         type: 'steps',
@@ -397,12 +397,29 @@ const sessoesCodigo: GuideArticle[] = [
         items: [
           'Abra Sessões de código na barra lateral.',
           'Escolha o escopo: um projeto com pasta de código autorizada, ou uma sessão geral.',
+          'Clique no + e deixe Agente marcado. Para um terminal comum do PC, sem agente, escolha Terminal.',
           'Escolha o agente. A sessão abre direto na tela do próprio agente.',
           'Escreva o pedido no terminal, como faria fora do Sagyou.'
         ]
       }
     ],
     target: { view: 'ai' }
+  },
+  {
+    id: 'sessoes-fundo',
+    title: 'Fundo do terminal',
+    blocks: [
+      {
+        type: 'p',
+        text: 'Em Configurações, Aparência, o fundo do terminal pode ser sólido, transparente ou fosco, com a opacidade de 50% a 100%. O texto e o resto do Sagyou continuam opacos.'
+      },
+      {
+        type: 'callout',
+        tone: 'tip',
+        text: 'Trocar o tipo de fundo reinicia o Sagyou, que antes avisa o que está rodando. Mudar só a opacidade vale na hora.'
+      }
+    ],
+    target: { view: 'settings', section: 'aparencia' }
   },
   {
     id: 'sessoes-atalhos',

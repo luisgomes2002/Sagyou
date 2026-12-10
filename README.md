@@ -80,7 +80,13 @@ Não é preciso instalar Python, Node nem nada além do app. Para usar as sessõ
 
 Em **Sessões de código** (seção IA da barra lateral) você abre um terminal com **Codex**, **Claude Code** ou **OpenCode**, exatamente como rodaria `codex` ou `claude` à mão. Cada CLI usa a própria conta e guarda o próprio histórico. O Sagyou não chama modelo por API, não guarda chaves e não mede gasto de tokens.
 
-As sessões abertas aparecem em abas acima do terminal. Se houver muitas, role a faixa de abas; **Nova sessão** continua disponível ao lado dela.
+As sessões abertas aparecem em abas acima do terminal; o **+** abre outra: um **Agente** ou um **Terminal** comum do PC (PowerShell ou o seu shell), sem agente, MCP nem worktree, que começa na sua pasta de usuário ou na de um projeto. O que você roda nele vale direto nos seus arquivos.
+
+- **Lado a lado:** arraste uma aba para um dos lados do terminal na tela e ela divide ali; solte o título do painel nas abas para desfazer.
+- **Mais espaço:** `Ctrl+Shift+F` esconde tudo e volta. A barra lateral se recolhe para uma coluna de ícones com as cores dos projetos.
+- **Fundo do terminal:** em Configurações → Aparência, sólido, transparente ou fosco (Windows 11), com a opacidade de 50% a 100%. Trocar o tipo reinicia o app.
+- **Contexto ao vivo:** com o Claude Code, o painel de detalhes mostra os `.md` carregados e lidos, as skills e as chamadas de MCP, lidos do registro do próprio CLI (só nomes e caminhos).
+- Os atalhos aparecem numa linha embaixo dos terminais e em **Como funciona → Atalhos de teclado**.
 
 **Isolamento.** Cada sessão roda em uma worktree Git separada, então vários agentes podem trabalhar no mesmo repositório ao mesmo tempo sem tocar nos seus arquivos. Funciona até em uma pasta sem Git ou só com `git init`, sem criar commits na sua branch. Ao sair do CLI, o Sagyou valida todos os caminhos alterados (inclusive renames e symlinks) e arquiva o diff para revisão. Nada é aplicado ao projeto original automaticamente.
 
@@ -120,7 +126,7 @@ Tudo fica no diretório de dados do app (`userData`):
 | `agent-runs/`            | log e diff congelados de cada sessão de código (expiram em 24 horas)      |
 | `ai-config.json`         | preferências dos agentes; sem chaves, fora dos backups                    |
 | `password-security.json` | derivação da senha opcional (não a senha em si); fora dos backups         |
-| `desktop-prefs.json`     | bandeja e bloqueio automático deste computador; fora dos backups e do sync |
+| `desktop-prefs.json`     | bandeja, bloqueio automático, o que fica recolhido nas sessões e o fundo do terminal deste computador; fora dos backups e do sync |
 | `remote-control.json`    | controle remoto deste PC (celulares autorizados, chaves cifradas); fora dos backups e do sync |
 | `sync-config.json`       | chave e token da sincronização, cifrados pelo sistema; fora dos backups |
 | `mcp-external.json`      | hash do token MCP externo (nunca o token); fora dos backups e do sync |
