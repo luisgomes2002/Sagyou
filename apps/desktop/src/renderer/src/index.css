@@ -176,7 +176,31 @@ body {
   overflow: hidden;
 }
 
+/* Where the keyboard is, shown quietly: a thin neutral line, over the purple rings and
+   borders the components ask for. "Alto contraste" keeps the strong one. */
+:root {
+  --focus-quiet: #6b6b76;
+}
+html[data-theme='light'] {
+  --focus-quiet: #8a8580;
+}
 :focus-visible {
+  outline: 1px solid var(--focus-quiet);
+  outline-offset: 1px;
+}
+html:not([data-high-contrast='true'])
+  :is([class*='focus:border-['], [class*='focus-visible:border-[']):focus,
+html:not([data-high-contrast='true']) [class*='focus-within:border-[']:focus-within {
+  border-color: var(--focus-quiet) !important;
+}
+html:not([data-high-contrast='true']) [class*='focus-visible:ring-']:focus-visible,
+html:not([data-high-contrast='true']) [class*='focus:ring-']:focus {
+  box-shadow: 0 0 0 1px var(--focus-quiet) !important;
+}
+html:not([data-high-contrast='true']) [class*='focus-visible:outline-[']:focus-visible {
+  outline: 1px solid var(--focus-quiet) !important;
+}
+html[data-high-contrast='true'] :focus-visible {
   outline: 3px solid #8b5cf6;
   outline-offset: 2px;
 }
@@ -333,6 +357,10 @@ body {
    it has its own classes, which the light-theme overrides above do not catch. */
 .terminal-surface {
   background-color: rgb(16 16 20 / var(--terminal-alpha, 1));
+}
+/* The cursor already says where the keyboard is. */
+.terminal-surface textarea:focus-visible {
+  outline: none;
 }
 .terminal-copy {
   background-color: #222227;

@@ -65,7 +65,7 @@ export function DropArea({
       {hint && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute border-2 border-[#a080f0] bg-[#30264a]"
+          className="pointer-events-none absolute border border-[#6b6b76] bg-[#2a2a30]"
           style={{
             left: `${hint.box.x}%`,
             top: `${hint.box.y}%`,

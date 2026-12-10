@@ -40,6 +40,7 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - Visual "Arch customizado", com mais de um terminal na mesma tela como no Pop!_OS.
 - Poucos botões: na barra das abas só um + para abrir outra.
 - Lado a lado só arrastando; nada se divide sozinho.
+- O destaque de foco do app inteiro fica discreto, e os terminais não usam a borda roxa.
 - O painel de contexto ao vivo é só das sessões abertas por "Agente".
 
 ## Decisões do construtor (o agente decidiu; o humano pode mudar)
@@ -133,7 +134,7 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - Arrastar a aba de uma sessão de agente ou de um terminal para a esquerda, a direita, o topo ou a
   base do que está na tela divide aquele painel ali. Uma marca mostra o lugar antes de soltar.
 - Nada se divide sozinho: abrir uma sessão nova mostra só ela.
-- No máximo 6 painéis. Há um espaço de 8 px entre eles; o ativo tem borda roxa. Com a transparência
+- No máximo 6 painéis. Há um espaço de 8 px entre eles; o ativo tem uma borda cinza um pouco mais clara. Com a transparência
   ligada, o espaço também deixa ver o que está atrás.
 - Cada painel tem uma linha com o nome. Arrastá-la muda o painel de lugar; soltá-la nas abas o tira
   da divisão, sem encerrar a sessão. Com tudo escondido, a linha some.
@@ -160,6 +161,12 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
   formato ou não puder ser lido, a linha diz "não informado", sem erro.
 - A fonte é o registro que o próprio CLI grava. O Sagyou tira dele só nomes e caminhos, nunca o
   conteúdo, e não guarda, não sincroniza e não escreve isso em log.
+
+### Destaque de foco
+
+- Em todo o app, o foco do teclado é uma linha neutra de 1 px (antes, 3 px roxos).
+- Com **Alto contraste** ligado, o destaque forte continua.
+- Na área dos terminais não há contorno: o cursor já mostra onde se digita.
 
 ## Dados
 

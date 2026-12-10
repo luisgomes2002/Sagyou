@@ -142,8 +142,8 @@ export function TiledWorkspace({
                 className="absolute flex p-1"
               >
                 <div
-                  className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-2 ${
-                    active ? 'border-[#a080f0]' : 'border-[#2b2b31]'
+                  className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border ${
+                    active ? 'border-[#55555f]' : 'border-[#222227]'
                   }`}
                 >
                   {!headersHidden && (
@@ -151,13 +151,20 @@ export function TiledWorkspace({
                       draggable
                       onDragStart={(event) => {
                         event.dataTransfer.setData('application/x-sagyou-session', rect.key)
-                        onDragStart(rect.key)
+                        // Later: the drop area lands on top of this title, and Chrome
+                        // cancels a drag whose source is covered while it starts.
+                        const key = rect.key
+                        setTimeout(() => onDragStart(key), 0)
                       }}
                       onDragEnd={onDragEnd}
                       title="Arraste para mover, ou de volta às abas para tirar daqui"
                       className="flex shrink-0 cursor-grab items-center gap-2 bg-[#121216] px-2 py-0.5"
                     >
-                      <span className="shrink-0 truncate text-[11px] font-medium text-[#d4d4d4]">
+                      <span
+                        className={`shrink-0 truncate text-[11px] font-medium ${
+                          active ? 'text-[#d4d4d4]' : 'text-[#8a8a92]'
+                        }`}
+                      >
                         {session.title}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[10px] text-[#8a8a92]">

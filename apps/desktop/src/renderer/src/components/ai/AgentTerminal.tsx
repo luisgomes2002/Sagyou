@@ -243,7 +243,7 @@ export function InteractiveTerminal({
       </button>
       <div
         ref={hostRef}
-        className="min-h-0 flex-1 overflow-hidden px-2 py-1 focus-within:ring-1 focus-within:ring-inset focus-within:ring-[#7c3aed]"
+        className="min-h-0 flex-1 overflow-hidden px-2 py-1"
         aria-label={ariaLabel}
       />
     </div>

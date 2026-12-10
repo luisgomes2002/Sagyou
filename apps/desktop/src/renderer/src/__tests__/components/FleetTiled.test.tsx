@@ -180,6 +180,9 @@ describe('lado a lado arrastando', () => {
     await sideBySide()
     const title = within(pane('Terminal 1')).getByText('Terminal 1')
     fireEvent.dragStart(title.parentElement!, { dataTransfer: data })
+    // Not at once: covering the title while its drag starts would cancel it.
+    expect(screen.queryByTestId('drop-area')).toBeNull()
+    expect(await screen.findByTestId('drop-area')).toBeInTheDocument()
     fireEvent.drop(screen.getByRole('navigation', { name: 'Sessões' }), { dataTransfer: data })
     expect(panes()).toBe(0)
     expect(close).not.toHaveBeenCalled()
@@ -208,6 +211,11 @@ describe('lado a lado arrastando', () => {
     })
     expect(open).toHaveBeenCalledWith({ projectId: null, rootPath: '' })
     expect(panes()).toBe(3)
+  })
+
+  it('marca o painel ativo sem roxo', async () => {
+    await sideBySide()
+    expect(pane('Terminal 1').innerHTML).not.toMatch(/a080f0|7c3aed/)
   })
 
   it('com tudo escondido os títulos somem', async () => {
