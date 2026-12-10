@@ -97,7 +97,7 @@ export function Sidebar({
   codeAgentRunCount = 0,
   collapsed = false,
   onToggleCollapse
-}: Props) {
+}: Props): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false)
   const [projectMenuId, setProjectMenuId] = useState<string | null>(null)
   const [projectMenuPos, setProjectMenuPos] = useState<{
@@ -180,8 +180,8 @@ export function Sidebar({
     setProjectMenuId(projectId)
   }
 
-  const isActive = (view: ActiveView) => activeView === view
-  const hasFeature = (feature: FeatureId) => enabledFeatures.includes(feature)
+  const isActive = (view: ActiveView): boolean => activeView === view
+  const hasFeature = (feature: FeatureId): boolean => enabledFeatures.includes(feature)
 
   const navigationItems: NavItem[] = [
     {
