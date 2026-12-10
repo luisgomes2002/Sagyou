@@ -5,8 +5,8 @@ export const IDLE_LOCK_OPTIONS = [0, 5, 15, 30, 60] as const
 export type IdleLockMinutes = (typeof IDLE_LOCK_OPTIONS)[number]
 
 /**
- * Preferences of this machine only: the tray, the automatic lock and the
- * one-time tray notice. Outside SQLite (persistAll empties `settings` on a
+ * Preferences of this machine only: the tray, the automatic lock, the one-time
+ * tray notice and how the Sessões de código screen looks. Outside SQLite (persistAll empties `settings` on a
  * session's first save) and outside every backup and sync.
  */
 export interface DesktopPrefs {
@@ -15,6 +15,25 @@ export interface DesktopPrefs {
   idleLockMinutes: IdleLockMinutes
   lockOnSystemLock: boolean
   trayNoticeShown: boolean
+  /** What the Sessões de código screen hides, to give the terminal room. */
+  fleetHidden: FleetHidden
+  /** See-through terminal background; the window is only created so on the next launch. */
+  terminalTransparency: boolean
+  /** Percentage of the terminal background that is painted, 50–100. */
+  terminalOpacity: number
+}
+
+export interface FleetHidden {
+  sidebar: boolean
+  tabs: boolean
+  details: boolean
+}
+
+/** Where a see-through window was verified (apps/desktop/scripts/transparency-check). */
+const TRANSPARENCY_PLATFORMS: NodeJS.Platform[] = ['win32', 'linux']
+
+export function transparencySupported(platform: NodeJS.Platform): boolean {
+  return TRANSPARENCY_PLATFORMS.includes(platform)
 }
 
 /** What `desktop:prefs:get` answers: the prefs plus what the OS knows. */
@@ -22,6 +41,9 @@ export type DesktopPrefsView = DesktopPrefs & {
   platform: NodeJS.Platform
   /** The Windows login item ("Iniciar com o Windows"); always false elsewhere. */
   openAtLogin: boolean
+  terminalTransparencySupported: boolean
+  /** Whether the window on screen was created see-through (fixed until restart). */
+  terminalTransparencyActive: boolean
 }
 
 export function desktopPrefsFileName(isDev: boolean): string {
@@ -34,9 +56,24 @@ export function defaultDesktopPrefs(platform: NodeJS.Platform): DesktopPrefs {
     closeToTray: platform === 'win32',
     idleLockMinutes: 15,
     lockOnSystemLock: true,
-    trayNoticeShown: false
+    trayNoticeShown: false,
+    fleetHidden: { sidebar: false, tabs: false, details: false },
+    terminalTransparency: false,
+    terminalOpacity: 100
   }
 }
+
+function normalizeFleetHidden(raw: unknown): FleetHidden {
+  const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    sidebar: value.sidebar === true,
+    tabs: value.tabs === true,
+    details: value.details === true
+  }
+}
+
+const validOpacity = (value: unknown): boolean =>
+  Number.isInteger(value) && (value as number) >= 50 && (value as number) <= 100
 
 export function normalizeDesktopPrefs(raw: unknown, platform: NodeJS.Platform): DesktopPrefs {
   const defaults = defaultDesktopPrefs(platform)
@@ -50,7 +87,12 @@ export function normalizeDesktopPrefs(raw: unknown, platform: NodeJS.Platform): 
       ? (value.idleLockMinutes as IdleLockMinutes)
       : defaults.idleLockMinutes,
     lockOnSystemLock: bool('lockOnSystemLock'),
-    trayNoticeShown: bool('trayNoticeShown')
+    trayNoticeShown: bool('trayNoticeShown'),
+    fleetHidden: normalizeFleetHidden(value.fleetHidden),
+    terminalTransparency: bool('terminalTransparency'),
+    terminalOpacity: validOpacity(value.terminalOpacity)
+      ? (value.terminalOpacity as number)
+      : defaults.terminalOpacity
   }
 }
 

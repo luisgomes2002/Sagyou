@@ -334,6 +334,9 @@ export const api = {
     setPrefs: (patch: {
       closeToTray?: boolean
       idleLockMinutes?: 0 | 5 | 15 | 30 | 60
+      fleetHidden?: { sidebar: boolean; tabs: boolean; details: boolean }
+      terminalTransparency?: boolean
+      terminalOpacity?: number
       lockOnSystemLock?: boolean
     }): Promise<DesktopPrefsView> => ipcRenderer.invoke('desktop:prefs:set', patch),
     setOpenAtLogin: (on: boolean): Promise<DesktopPrefsView> =>

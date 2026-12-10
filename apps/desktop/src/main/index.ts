@@ -166,6 +166,7 @@ import { autoUpdater } from 'electron-updater'
 import {
   loadDesktopPrefs,
   saveDesktopPrefs,
+  transparencySupported,
   type DesktopPrefs,
   type DesktopPrefsView
 } from './modules/desktop/desktop-prefs'
@@ -1428,13 +1429,22 @@ let isQuitting = false
 const LOGIN_ITEM_ARG = '--hidden'
 
 /** What Configurações shows: this machine's prefs plus what the OS knows. */
+// Set when the window is created: `transparent` cannot change on a live window.
+let windowTransparent = false
+
 function desktopPrefsView(): DesktopPrefsView {
   const prefs = desktopPrefs ?? loadDesktopPrefs(app.getPath('userData'), is.dev, process.platform)
   const openAtLogin =
     process.platform === 'win32'
       ? app.getLoginItemSettings({ args: [LOGIN_ITEM_ARG] }).openAtLogin
       : false
-  return { ...prefs, platform: process.platform, openAtLogin }
+  return {
+    ...prefs,
+    platform: process.platform,
+    openAtLogin,
+    terminalTransparencySupported: transparencySupported(process.platform),
+    terminalTransparencyActive: windowTransparent
+  }
 }
 
 function updateDesktopPrefs(patch: Partial<DesktopPrefs>): DesktopPrefs {
@@ -1814,6 +1824,12 @@ app.whenReady().then(() => {
     if ('idleLockMinutes' in input)
       allowed.idleLockMinutes = input.idleLockMinutes as DesktopPrefs['idleLockMinutes']
     if ('lockOnSystemLock' in input) allowed.lockOnSystemLock = input.lockOnSystemLock as boolean
+    // Anything off shape or range is normalized back to the default on save.
+    if ('fleetHidden' in input)
+      allowed.fleetHidden = input.fleetHidden as DesktopPrefs['fleetHidden']
+    if ('terminalTransparency' in input)
+      allowed.terminalTransparency = input.terminalTransparency as boolean
+    if ('terminalOpacity' in input) allowed.terminalOpacity = input.terminalOpacity as number
     updateDesktopPrefs(allowed)
     return desktopPrefsView()
   })

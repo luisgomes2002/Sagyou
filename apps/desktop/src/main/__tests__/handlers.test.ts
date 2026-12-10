@@ -212,9 +212,13 @@ describe('motor na bandeja', () => {
       closeToTray: process.platform === 'win32',
       idleLockMinutes: 30,
       lockOnSystemLock: true,
-      trayNoticeShown: false
+      trayNoticeShown: false,
+      fleetHidden: { sidebar: false, tabs: false, details: false },
+      terminalTransparency: false,
+      terminalOpacity: 100
     })
     expect(view).toHaveProperty('platform', process.platform)
+    expect(view).toHaveProperty('terminalTransparencyActive', false)
   })
 
   it('registers the Windows login item with the hidden flag', async () => {

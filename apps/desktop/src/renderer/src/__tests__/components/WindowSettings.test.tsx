@@ -10,7 +10,12 @@ const base: View = {
   lockOnSystemLock: true,
   trayNoticeShown: false,
   platform: 'win32',
-  openAtLogin: false
+  openAtLogin: false,
+  fleetHidden: { sidebar: false, tabs: false, details: false },
+  terminalTransparency: false,
+  terminalOpacity: 100,
+  terminalTransparencySupported: true,
+  terminalTransparencyActive: false
 }
 
 const api = {
