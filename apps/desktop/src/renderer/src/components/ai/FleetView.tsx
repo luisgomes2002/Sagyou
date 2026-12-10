@@ -6,6 +6,8 @@ import { NewSessionPanel, type Harness, type SessionRequest } from './fleet/NewS
 import { LiveRunWorkspace } from './fleet/Workspaces'
 import { useCodeAgentRuns } from './fleet/useCodeAgentRuns'
 import { ServerTerminal } from './fleet/ServerTerminal'
+import { ShellTerminal } from './fleet/ShellTerminal'
+import { useShellTerminals } from './fleet/useShellTerminals'
 import { retainFleetSelection, retainedFleetSelection } from './fleet/fleetSelection'
 import { useRcServers } from '../../hooks/useRcServers'
 import {
@@ -43,6 +45,7 @@ export function FleetView({
     null
   )
   const { servers, loaded: serversLoaded, reload: reloadServers } = useRcServers()
+  const { terminals, loaded: terminalsLoaded, open: openShell } = useShellTerminals()
 
   const {
     runs: codeRuns,
@@ -94,9 +97,16 @@ export function FleetView({
         subtitle: SERVER_STATE_TEXT[server.state],
         status: server.state === 'needs-confirm' ? 'attention' : 'running'
       }))
-    return [...live, ...serverTabs]
+    const shellTabs: SessionItem[] = terminals.map((terminal) => ({
+      key: terminal.id,
+      kind: 'shell',
+      title: `Terminal ${terminal.number}`,
+      subtitle: terminal.folder,
+      status: 'running'
+    }))
+    return [...live, ...shellTabs, ...serverTabs]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [codeRuns, projects, harnesses, servers])
+  }, [codeRuns, projects, harnesses, servers, terminals])
 
   // Resolve what is on screen. A selection whose session ended falls back to
   // the first available one, but only once main has answered: an empty first
@@ -106,15 +116,16 @@ export function FleetView({
     if (selected && items.some((item) => item.key === selected)) return selected
     if (selected?.startsWith('run:') && !hydrated) return selected
     if (selected?.startsWith('server:') && !serversLoaded) return selected
-    // Only a code session is a fallback: a server tab opens by a click or by
-    // the selection Configurações leaves, never on its own.
-    return items.find((item) => item.kind === 'run')?.key ?? NEW
-  }, [selected, items, hydrated, serversLoaded])
+    if (selected?.startsWith('shell:') && !terminalsLoaded) return selected
+    // Only a code session or a terminal is a fallback: a server tab opens by a
+    // click or by the selection Configurações leaves, never on its own.
+    return items.find((item) => item.kind !== 'server')?.key ?? NEW
+  }, [selected, items, hydrated, serversLoaded, terminalsLoaded])
 
   useEffect(() => {
-    if (retainThread && hydrated && serversLoaded)
+    if (retainThread && hydrated && serversLoaded && terminalsLoaded)
       retainFleetSelection(effective === NEW ? null : effective)
-  }, [effective, hydrated, serversLoaded, retainThread])
+  }, [effective, hydrated, serversLoaded, terminalsLoaded, retainThread])
 
   const stopServer = async (projectId: string): Promise<void> => {
     if (stoppingServer) return
@@ -168,6 +179,24 @@ export function FleetView({
     }
   }
 
+  const openTerminal = async (request: {
+    projectId: string | null
+    rootPath: string
+  }): Promise<void> => {
+    if (starting) return
+    setStartError('')
+    setStarting(true)
+    try {
+      const result = await openShell(request)
+      if (result.success) setSelected(result.terminal.id)
+      else setStartError(result.error)
+    } catch {
+      setStartError('Não foi possível abrir o terminal.')
+    } finally {
+      setStarting(false)
+    }
+  }
+
   // ── Render ─────────────────────────────────────────────────────────────────
   const renderMain = (): React.JSX.Element => {
     if (effective === NEW) {
@@ -182,6 +211,7 @@ export function FleetView({
             starting={starting}
             error={startError}
             onStart={(request) => void startSession(request)}
+            onOpenTerminal={(request) => void openTerminal(request)}
             onCancel={items.length ? () => setSelected(items[0].key) : undefined}
           />
         </div>
@@ -189,6 +219,11 @@ export function FleetView({
     }
     const [kind, ...rest] = effective.split(':')
     const id = rest.join(':')
+    if (kind === 'shell') {
+      const terminal = terminals.find((item) => item.id === effective)
+      if (!terminal) return <p className="p-6 text-sm text-[#8a8a92]">Conectando ao terminal…</p>
+      return <ShellTerminal key={terminal.id} terminal={terminal} />
+    }
     if (kind === 'run') {
       const run = codeRuns.find((item) => item.id === id)
       if (!run) return <p className="p-6 text-sm text-[#8a8a92]">Conectando à sessão…</p>

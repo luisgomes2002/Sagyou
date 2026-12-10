@@ -38,6 +38,7 @@ describe('NewSessionPanel', () => {
         starting={false}
         error=""
         onStart={onStart}
+        onOpenTerminal={vi.fn()}
       />
     )
 
@@ -66,6 +67,7 @@ describe('NewSessionPanel', () => {
         starting={false}
         error=""
         onStart={onStart}
+        onOpenTerminal={vi.fn()}
       />
     )
 
@@ -78,5 +80,60 @@ describe('NewSessionPanel', () => {
       rootPath: '',
       harnessId: ''
     })
+  })
+
+  it('offers a plain terminal that starts at home or in an active code folder', async () => {
+    const onStart = vi.fn()
+    const onOpenTerminal = vi.fn()
+    const user = userEvent.setup()
+    const withArchived = [
+      ...projects,
+      {
+        id: 'old',
+        name: 'Arquivado',
+        archivedAt: '2026-01-01',
+        codePaths: [{ id: 'o', path: '/code/old' }],
+        activeCodePathIds: ['o']
+      },
+      {
+        id: 'off',
+        name: 'Desmarcado',
+        codePaths: [{ id: 'x', path: '/code/off' }],
+        activeCodePathIds: []
+      }
+    ] as Project[]
+    render(
+      <NewSessionPanel
+        projects={withArchived}
+        harnesses={harnesses}
+        starting={false}
+        error=""
+        onStart={onStart}
+        onOpenTerminal={onOpenTerminal}
+      />
+    )
+    expect(screen.getByRole('button', { name: 'Agente' })).toHaveAttribute('aria-pressed', 'true')
+    await user.click(screen.getByRole('button', { name: 'Terminal' }))
+
+    expect(
+      screen.getByText('Um terminal comum deste PC. O que você rodar vale direto nos seus arquivos.')
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Executor' })).toBeNull()
+    expect(screen.queryByText(/worktree isolado/)).toBeNull()
+    const start = screen.getByRole('combobox', { name: 'Começar em' })
+    expect([...start.querySelectorAll('option')].map((option) => option.textContent)).toEqual([
+      'Minha pasta de usuário',
+      'Com código — Código'
+    ])
+
+    await user.click(screen.getByRole('button', { name: 'Abrir terminal' }))
+    expect(onOpenTerminal).toHaveBeenLastCalledWith({ projectId: null, rootPath: '' })
+    await user.selectOptions(start, 'Com código — Código')
+    await user.click(screen.getByRole('button', { name: 'Abrir terminal' }))
+    expect(onOpenTerminal).toHaveBeenLastCalledWith({
+      projectId: 'rooted',
+      rootPath: '/code/project'
+    })
+    expect(onStart).not.toHaveBeenCalled()
   })
 })

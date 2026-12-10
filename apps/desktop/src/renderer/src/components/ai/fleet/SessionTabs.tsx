@@ -2,12 +2,12 @@ import { useEffect, useRef } from 'react'
 import { STATUS_STYLE, type SessionStatus } from './format'
 
 export interface SessionItem {
-  /** Stable selection key: `run:<id>` or `server:<projectId>`. */
+  /** Stable selection key: `run:<id>`, `shell:<id>` or `server:<projectId>`. */
   key: string
-  /** A code-agent session, or a Remote Control server the Sagyou runs. */
-  kind: 'run' | 'server'
+  /** A code-agent session, a plain terminal, or a Remote Control server the Sagyou runs. */
+  kind: 'run' | 'shell' | 'server'
   title: string
-  /** Project · harness for a run; the state text for a server. */
+  /** Project · harness for a run; the start folder for a terminal; the state of a server. */
   subtitle: string
   status: SessionStatus
   meta?: string
