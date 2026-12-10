@@ -78,6 +78,8 @@ describe('versão do app', () => {
     const { TitleBar } = await import('../../components/layout/TitleBar')
     render(<TitleBar />)
     expect(screen.getByText('v0.0.0-test')).toBeInTheDocument()
+    // Different sizes: aligned by the text's baseline, not by the middle of each box.
+    expect(screen.getByText('v0.0.0-test').parentElement!.className).toContain('items-baseline')
     // Looking for an update is in Configurações → Sistema, not up here.
     expect(screen.queryByRole('button', { name: 'Procurar atualização' })).toBeNull()
   })
