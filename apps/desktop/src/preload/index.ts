@@ -15,6 +15,7 @@ import type { McpExternalIssued } from '../main/handlers/mcp-external'
 import type { DesktopPrefsView } from '../main/modules/desktop/desktop-prefs'
 import type { ShellOpenResult, ShellTerminalView } from '../main/modules/terminal/shell-terminals'
 import type { ShellTerminalResult } from '../main/handlers/shell-terminals'
+import type { HarnessContextResult } from '../main/modules/agent/harness-context'
 import type {
   GlobalSearchHit,
   GlobalSearchLookup,
@@ -629,6 +630,9 @@ export const api = {
         /** All live runs, for multi-agent support. `runs.length > 0` replaces `running`. */
         runs: CodeRunSummary[]
       }> => ipcRenderer.invoke('ai:code-agent:status'),
+      /** What a running session has loaded and used (names and paths only). */
+      context: (runId: string): Promise<HarnessContextResult> =>
+        ipcRenderer.invoke('ai:code-agent:context', runId),
       // What a run changed. Accepts optional runId to target a specific run;
       // without it uses the first active run's base.
       diff: (

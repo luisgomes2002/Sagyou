@@ -68,6 +68,10 @@ import {
 } from './modules/agent/harness-adapter'
 import { detectHarnessModel } from './modules/agent/harness-model'
 import {
+  createHarnessContextReader,
+  type HarnessContextResult
+} from './modules/agent/harness-context'
+import {
   collectAgentPatch,
   agentPatchPreview,
   validatePatchScope
@@ -2672,6 +2676,21 @@ app.whenReady().then(() => {
       return resizeTerminal(codeRuns, runId, cols, rows)
     }
   )
+
+  // What a running session has loaded and used, for the inspector: names and paths
+  // from the CLI's own transcript, read a bit more on each call.
+  const harnessContext = createHarnessContextReader()
+  ipcMain.handle('ai:code-agent:context', (_, runId: unknown): HarnessContextResult => {
+    const run = typeof runId === 'string' ? codeRuns.get(runId) : undefined
+    harnessContext.keep([...codeRuns.keys()])
+    if (!run) return { support: 'none' }
+    return harnessContext.read({
+      id: run.id,
+      harness: run.harness,
+      cwd: run.worktreeDir ?? run.dir,
+      startedAt: run.startedAt
+    })
+  })
 
   // Read-only reconnect: return the bounded buffer of an existing PTY without
   // creating a process or exposing an executable selection to the renderer.

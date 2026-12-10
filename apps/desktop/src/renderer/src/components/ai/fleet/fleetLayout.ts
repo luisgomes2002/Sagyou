@@ -30,7 +30,7 @@ interface FleetLayoutState {
 export const useFleetLayout = create<FleetLayoutState>((set, get) => {
   const save = (hidden: FleetHidden): void => {
     set({ hidden })
-    void window.electronAPI.desktop?.setPrefs({ fleetHidden: hidden })
+    void window.electronAPI?.desktop?.setPrefs({ fleetHidden: hidden })
   }
   return {
     hidden: NOTHING,
@@ -39,7 +39,7 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
     toggleTiled: () => {
       const tiled = !get().tiled
       set({ tiled })
-      void window.electronAPI.desktop?.setPrefs({ fleetTiled: tiled })
+      void window.electronAPI?.desktop?.setPrefs({ fleetTiled: tiled })
     },
     showingSession: false,
     waiting: 0,

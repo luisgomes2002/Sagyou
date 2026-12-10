@@ -332,7 +332,8 @@ describe('controle remoto', () => {
       'terminal:input',
       'terminal:resize',
       'terminal:reconnect',
-      'terminal:close'
+      'terminal:close',
+      'ai:code-agent:context'
     ]
     const foreign = { sender: { getURL: () => 'https://evil.example/' } }
     for (const ch of channels) {
