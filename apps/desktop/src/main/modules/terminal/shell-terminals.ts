@@ -69,6 +69,22 @@ export interface ShellTerminals {
   closeAll(): void
 }
 
+/**
+ * `[usuario@pc pasta]$ ` in colour, on Windows. Runs after the user's profile and
+ * only replaces PowerShell's own default prompt, never one the profile defined.
+ * Single quotes everywhere else: the script travels on the command line.
+ */
+export const PROMPT_SCRIPT = [
+  `if ($function:prompt.ToString().Contains('"PS $($executionContext.SessionState.Path.CurrentLocation)$(''>'' * ($nestedPromptLevel + 1)) "')) {`,
+  'function global:prompt {',
+  '$e = [char]27;',
+  '$here = $executionContext.SessionState.Path.CurrentLocation.ProviderPath;',
+  "$leaf = if ($here -eq $HOME) { '~' } else { Split-Path -Leaf $here };",
+  "$e + '[1;32m[' + $env:USERNAME + '@' + $env:COMPUTERNAME.ToLower() + $e + '[0m ' + $e + '[1;34m' + $leaf + $e + '[1;32m]' + $e + '[0m$ '",
+  '}',
+  '}'
+].join(' ')
+
 /** The program a "Terminal" runs, by full path so a planted file in the start folder never wins. */
 export function resolveShellCommand(
   platform: NodeJS.Platform,
@@ -94,7 +110,10 @@ export function resolveShellCommand(
     'v1.0',
     'powershell.exe'
   )
-  return { command: pwsh ?? windowsPowerShell, args: ['-NoLogo'] }
+  return {
+    command: pwsh ?? windowsPowerShell,
+    args: ['-NoLogo', '-NoExit', '-Command', PROMPT_SCRIPT]
+  }
 }
 
 /** The user's environment, without what Sagyou and Electron added for themselves. */

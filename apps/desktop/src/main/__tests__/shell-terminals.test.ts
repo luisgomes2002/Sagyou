@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import {
   MAX_SHELL_TERMINALS,
+  PROMPT_SCRIPT,
   SHELL_TERMINAL_TEXT,
   createShellTerminals,
   resolveShellCommand,
@@ -90,13 +91,16 @@ describe('resolveShellCommand', () => {
         { Path: 'C:\\Windows;C:\\Program Files\\PowerShell\\7' },
         (path) => path === 'C:\\Program Files\\PowerShell\\7\\pwsh.exe'
       )
-    ).toEqual({ command: 'C:\\Program Files\\PowerShell\\7\\pwsh.exe', args: ['-NoLogo'] })
+    ).toEqual({
+      command: 'C:\\Program Files\\PowerShell\\7\\pwsh.exe',
+      args: ['-NoLogo', '-NoExit', '-Command', PROMPT_SCRIPT]
+    })
   })
 
   it('sem ele, o Windows PowerShell pelo caminho do sistema', () => {
     expect(resolveShellCommand('win32', { SystemRoot: 'C:\\Windows' }, () => false)).toEqual({
       command: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
-      args: ['-NoLogo']
+      args: ['-NoLogo', '-NoExit', '-Command', PROMPT_SCRIPT]
     })
   })
 
@@ -116,6 +120,24 @@ describe('resolveShellCommand', () => {
     })
     expect(resolveShellCommand('linux', {}, () => true).command).toBe('/bin/bash')
     expect(resolveShellCommand('darwin', { SHELL: '/gone' }, () => false).command).toBe('/bin/bash')
+  })
+})
+
+describe('PROMPT_SCRIPT', () => {
+  it('só troca o prompt padrão do PowerShell, nunca um que o perfil definiu', () => {
+    expect(PROMPT_SCRIPT).toContain('if ($function:prompt.ToString().Contains(')
+    expect(PROMPT_SCRIPT).toContain(
+      `'"PS $($executionContext.SessionState.Path.CurrentLocation)$(''>'' * ($nestedPromptLevel + 1)) "'`
+    )
+  })
+
+  it('mostra [usuario@pc pasta]$ com cores', () => {
+    for (const part of ['$env:USERNAME', '$env:COMPUTERNAME', '[1;32m', '[1;34m', "'~'"])
+      expect(PROMPT_SCRIPT).toContain(part)
+  })
+
+  it('não usa aspas duplas fora do texto que compara (a linha de comando as quebraria)', () => {
+    expect(PROMPT_SCRIPT.split('"')).toHaveLength(3)
   })
 })
 
@@ -141,7 +163,7 @@ describe('createShellTerminals', () => {
       terminal: { id: 'shell:id1', number: 1, folder: 'ana', startedAt: 1000 }
     })
     expect(ptys[0].options.cwd).toBe('C:\\Users\\ana')
-    expect(ptys[0].args).toEqual(['-NoLogo'])
+    expect(ptys[0].args).toEqual(['-NoLogo', '-NoExit', '-Command', PROMPT_SCRIPT])
     expect(deps.onChanged).toHaveBeenCalled()
   })
 
