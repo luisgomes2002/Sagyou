@@ -116,7 +116,9 @@ describe('NewSessionPanel', () => {
     await user.click(screen.getByRole('button', { name: 'Terminal' }))
 
     expect(
-      screen.getByText('Um terminal comum deste PC. O que você rodar vale direto nos seus arquivos.')
+      screen.getByText(
+        'Um terminal comum deste PC. O que você rodar vale direto nos seus arquivos.'
+      )
     ).toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Executor' })).toBeNull()
     expect(screen.queryByText(/worktree isolado/)).toBeNull()

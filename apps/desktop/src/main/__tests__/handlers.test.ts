@@ -525,7 +525,9 @@ describe('encerrar o app', () => {
     const { app } = await import('electron')
     const quit = vi
       .mocked(app.on)
-      .mock.calls.find(([event]) => (event as string) === 'before-quit')?.[1] as (e: unknown) => void
+      .mock.calls.find(([event]) => (event as string) === 'before-quit')?.[1] as (
+      e: unknown
+    ) => void
     quit({ preventDefault: vi.fn() })
     expect(shell.closeAll).toBe(1)
   })

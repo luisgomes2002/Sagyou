@@ -1,12 +1,14 @@
 // @vitest-environment node
 import { describe, it, expect, vi } from 'vitest'
 import { registerShellTerminalHandlers } from '../handlers/shell-terminals'
+import type { ShellTerminals } from '../modules/terminal/shell-terminals'
 
 vi.mock('node-pty', () => ({ spawn: vi.fn() }))
 
-function setup() {
-  const handlers = new Map<string, (event: unknown, ...args: unknown[]) => unknown>()
-  const manager = {
+type Handler = (event: unknown, ...args: unknown[]) => unknown
+
+function fakeManager(): ShellTerminals {
+  return {
     list: vi.fn(() => []),
     open: vi.fn(() => ({ success: false as const, error: 'x' })),
     input: vi.fn(() => true),
@@ -15,11 +17,21 @@ function setup() {
     close: vi.fn(() => true),
     closeAll: vi.fn()
   }
+}
+
+function setup(): {
+  manager: ShellTerminals
+  handlers: Map<string, Handler>
+  invoke: (channel: string, ...args: unknown[]) => unknown
+} {
+  const handlers = new Map<string, Handler>()
+  const manager = fakeManager()
   registerShellTerminalHandlers(
     { handle: (channel: string, fn: never) => handlers.set(channel, fn) } as never,
     manager
   )
-  const invoke = (channel: string, ...args: unknown[]) => handlers.get(channel)!({}, ...args)
+  const invoke = (channel: string, ...args: unknown[]): unknown =>
+    handlers.get(channel)!({}, ...args)
   return { manager, handlers, invoke }
 }
 
@@ -37,7 +49,12 @@ describe('terminal:* handlers', () => {
 
   it.each(['run1', 'server:p1', 'shell:', 7, undefined])('recusa o id %s', (id) => {
     const { manager, invoke } = setup()
-    for (const channel of ['terminal:input', 'terminal:resize', 'terminal:reconnect', 'terminal:close'])
+    for (const channel of [
+      'terminal:input',
+      'terminal:resize',
+      'terminal:reconnect',
+      'terminal:close'
+    ])
       expect(invoke(channel, id, 'x', 20)).toMatchObject({ success: false })
     expect(manager.input).not.toHaveBeenCalled()
     expect(manager.close).not.toHaveBeenCalled()

@@ -20,10 +20,7 @@ const validId = (value: unknown): value is string =>
 export function registerShellTerminalHandlers(ipcMain: IpcMain, manager: ShellTerminals): void {
   ipcMain.handle('terminal:list', () => manager.list())
 
-  ipcMain.handle(
-    'terminal:open',
-    (_, request: unknown): ShellOpenResult => manager.open(request)
-  )
+  ipcMain.handle('terminal:open', (_, request: unknown): ShellOpenResult => manager.open(request))
 
   ipcMain.handle('terminal:input', (_, id: unknown, data: unknown): ShellTerminalResult => {
     if (!validId(id)) return INVALID.terminal

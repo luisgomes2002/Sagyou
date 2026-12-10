@@ -30,7 +30,12 @@ const PROJECT = {
   activeCodePathIds: ['a']
 }
 
-function harness(over: Partial<ShellTerminalsDeps> = {}) {
+function harness(over: Partial<ShellTerminalsDeps> = {}): {
+  manager: ReturnType<typeof createShellTerminals>
+  deps: ShellTerminalsDeps
+  ptys: FakePty[]
+  spawner: NonNullable<ShellTerminalsDeps['spawner']>
+} {
   const ptys: FakePty[] = []
   const spawner = vi.fn((command: string, args: string[], options: FakePty['options']) => {
     let data: (chunk: string) => void = () => {}
@@ -89,9 +94,7 @@ describe('resolveShellCommand', () => {
   })
 
   it('sem ele, o Windows PowerShell pelo caminho do sistema', () => {
-    expect(
-      resolveShellCommand('win32', { SystemRoot: 'C:\\Windows' }, () => false)
-    ).toEqual({
+    expect(resolveShellCommand('win32', { SystemRoot: 'C:\\Windows' }, () => false)).toEqual({
       command: 'C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe',
       args: ['-NoLogo']
     })

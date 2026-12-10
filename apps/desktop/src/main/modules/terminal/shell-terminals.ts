@@ -161,8 +161,7 @@ export function createShellTerminals(deps: ShellTerminalsDeps): ShellTerminals {
   }
 
   return {
-    list: () =>
-      [...live.values()].map((entry) => entry.view).sort((a, b) => a.number - b.number),
+    list: () => [...live.values()].map((entry) => entry.view).sort((a, b) => a.number - b.number),
 
     open(request) {
       const cwd = startFolder(request)

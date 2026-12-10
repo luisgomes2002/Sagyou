@@ -1430,7 +1430,7 @@ const LOGIN_ITEM_ARG = '--hidden'
 
 /** What Configurações shows: this machine's prefs plus what the OS knows. */
 // Set when the window is created: `transparent` cannot change on a live window.
-let windowTransparent = false
+const windowTransparent = false
 
 function desktopPrefsView(): DesktopPrefsView {
   const prefs = desktopPrefs ?? loadDesktopPrefs(app.getPath('userData'), is.dev, process.platform)
