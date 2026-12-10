@@ -64,7 +64,7 @@ export function TerminalAppearance(): React.JSX.Element | null {
   }
 
   return (
-    <section className="mt-6 space-y-3">
+    <section className="mt-4 space-y-3 rounded-xl border border-[#2b2b31] bg-[#16161a] p-5">
       <fieldset>
         <legend className="text-sm font-medium text-[#d4d4d4]">Fundo do terminal</legend>
         <div className="mt-2 flex gap-4">
