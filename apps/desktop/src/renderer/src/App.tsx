@@ -57,8 +57,7 @@ import { useLoadOnFirstUnlock } from './hooks/useLoadOnFirstUnlock'
 import { isDataLocked, setDataLocked } from './services/lockState'
 import type { GlobalSearchHit } from '../../main/modules/search/global-search-query'
 import { retainFleetSelection } from './components/ai/fleet/fleetSelection'
-import { isSidebarHidden, useFleetLayout } from './components/ai/fleet/fleetLayout'
-import { SidebarRail } from './components/ai/fleet/LayoutControls'
+import { sidebarMode, useFleetLayout } from './components/ai/fleet/fleetLayout'
 import { serverSessionKey } from './utils/rcServers'
 
 interface TaskModalState {
@@ -269,8 +268,7 @@ export default function App() {
   const [restoreSyncOpen, setRestoreSyncOpen] = useState(false)
   // Count of live code-agent runs (supports N concurrent agents in different dirs).
   const [codeAgentRunCount, setCodeAgentRunCount] = useState(0)
-  const sidebarHidden = useFleetLayout((state) => isSidebarHidden(state, activeView))
-  const sidebarClosable = useFleetLayout((state) => activeView === 'ai' && state.showingSession)
+  const sidebar = useFleetLayout((state) => sidebarMode(state, activeView))
 
   const enabledFeatures = featurePreferences ?? ALL_FEATURE_IDS
   const saveFeaturePreferences = (features: FeatureId[]) => {
@@ -331,6 +329,11 @@ export default function App() {
   useAppLock(() => setSecurityState('locked'), finishUnlock)
 
   useLoadOnFirstUnlock(securityState === 'unlocked', loadData)
+
+  // The collapsed sidebar is remembered on this PC and holds on every screen.
+  useEffect(() => {
+    if (securityState === 'unlocked') useFleetLayout.getState().load()
+  }, [securityState])
 
   useEffect(() => {
     if (!isLoaded || securityState !== 'unlocked') return
@@ -698,10 +701,10 @@ export default function App() {
       <TitleBar />
 
       <div className="flex flex-1 overflow-hidden">
-        <SidebarRail view={activeView} />
-        {!sidebarHidden && (
+        {sidebar !== 'none' && (
           <Sidebar
-            onHide={sidebarClosable ? () => useFleetLayout.getState().toggle('sidebar') : undefined}
+            collapsed={sidebar === 'icons'}
+            onToggleCollapse={() => useFleetLayout.getState().toggle('sidebar')}
             projects={projects}
             activeProjectId={activeProjectId}
             activeView={activeView}

@@ -25,8 +25,9 @@ interface Props {
   onExportExcel: () => void
   enabledFeatures: FeatureId[]
   codeAgentRunCount?: number
-  /** Set while the sidebar may be closed (a code session on screen). */
-  onHide?: () => void
+  /** Narrow: only the icons of the screens and the colours of the projects. */
+  collapsed?: boolean
+  onToggleCollapse?: () => void
 }
 
 interface NavItem {
@@ -56,7 +57,8 @@ export function Sidebar({
   onExportExcel,
   enabledFeatures,
   codeAgentRunCount = 0,
-  onHide
+  collapsed = false,
+  onToggleCollapse
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [projectMenuId, setProjectMenuId] = useState<string | null>(null)
@@ -484,6 +486,150 @@ export function Sidebar({
     )
   }
 
+  const featureByView: Partial<Record<ActiveView, FeatureId>> = {
+    goals: 'goals',
+    habits: 'habits',
+    financial: 'financial',
+    planejamento: 'planning',
+    reports: 'reports',
+    canvas: 'canvas',
+    files: 'files',
+    graph: 'graph'
+  }
+  const shownNavigation = navigationItems.filter(
+    (item) => item.view === 'home' || hasFeature('kanban')
+  )
+  const shownTools = toolItems.filter((item) => hasFeature(featureByView[item.view]!))
+  const shownAi = hasFeature('ai') ? aiItems : []
+
+  const iconButton = (
+    label: string,
+    active: boolean,
+    onClick: () => void,
+    icon: React.ReactNode
+  ) => (
+    <button
+      key={label}
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      aria-current={active ? 'true' : undefined}
+      title={label}
+      className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded transition-colors ${
+        active
+          ? 'bg-[#2a2a30] text-[#d4d4d4]'
+          : 'text-[#999999] hover:text-[#d4d4d4] hover:bg-[#222227]'
+      }`}
+    >
+      {icon}
+    </button>
+  )
+  const navIcon = (item: NavItem) =>
+    iconButton(
+      item.label,
+      isActive(item.view),
+      () => onChangeView(item.view),
+      <>
+        {item.icon}
+        {item.view === 'ai' && codeAgentRunCount > 0 && (
+          <span
+            aria-hidden="true"
+            className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[#7c3aed]"
+          />
+        )}
+      </>
+    )
+  const stroke = {
+    width: 16,
+    height: 16,
+    viewBox: '0 0 24 24',
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 1.8
+  }
+  const settingsIcon = (
+    <svg {...stroke}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.12 2.12-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.04 1.56V20.3h-3v-.08a1.7 1.7 0 0 0-1.04-1.56 1.7 1.7 0 0 0-1.88.34l-.06.06-2.12-2.12.06-.06A1.7 1.7 0 0 0 7 15a1.7 1.7 0 0 0-1.56-1.04H5.3v-3h.14A1.7 1.7 0 0 0 7 9.92a1.7 1.7 0 0 0-.34-1.88L6.6 8 8.72 5.88l.06.06a1.7 1.7 0 0 0 1.88.34 1.7 1.7 0 0 0 1.04-1.56V4.64h3v.08a1.7 1.7 0 0 0 1.04 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06L19.8 8l-.06.04a1.7 1.7 0 0 0-.34 1.88 1.7 1.7 0 0 0 1.56 1.04h.14v3h-.14A1.7 1.7 0 0 0 19.4 15Z" />
+    </svg>
+  )
+
+  if (collapsed) {
+    return (
+      <aside
+        aria-label="Barra lateral recolhida"
+        className="flex h-full w-12 shrink-0 flex-col items-center border-r border-[#2b2b31] bg-[#121216] py-2"
+      >
+        {iconButton(
+          'Buscar',
+          false,
+          onOpenSearch,
+          <svg {...stroke}>
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        )}
+        <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden py-1">
+          {[shownNavigation, shownTools, shownAi].map(
+            (group, index) =>
+              group.length > 0 && (
+                <div
+                  key={index}
+                  className="flex flex-col items-center gap-0.5 border-t border-[#2b2b31] pt-1"
+                >
+                  {group.map(navIcon)}
+                </div>
+              )
+          )}
+          {hasFeature('kanban') && activeProjects.length > 0 && (
+            <div
+              role="group"
+              aria-label="Projetos"
+              className="flex flex-col items-center gap-0.5 border-t border-[#2b2b31] pt-1"
+            >
+              {activeProjects.map((project) =>
+                iconButton(
+                  project.name,
+                  activeProjectId === project.id,
+                  () => onSelectProject(project.id),
+                  <span
+                    className="h-3 w-3 rounded-full"
+                    style={{ backgroundColor: project.color }}
+                  />
+                )
+              )}
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col items-center gap-0.5 border-t border-[#2b2b31] pt-1">
+          {navIcon(guideItem)}
+          {iconButton(
+            'Configurações',
+            isActive('settings'),
+            () => onChangeView('settings'),
+            settingsIcon
+          )}
+          {hasFeature('kanban') &&
+            iconButton(
+              'Novo projeto',
+              false,
+              onNewProject,
+              <svg {...stroke}>
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5" y1="12" x2="19" y2="12" />
+              </svg>
+            )}
+          {iconButton(
+            'Expandir barra lateral',
+            false,
+            () => onToggleCollapse?.(),
+            <span aria-hidden="true">»</span>
+          )}
+        </div>
+      </aside>
+    )
+  }
+
   return (
     <aside className="flex flex-col w-56 shrink-0 h-full bg-[#121216] border-r border-[#2b2b31]">
       {/* título */}
@@ -491,18 +637,6 @@ export function Sidebar({
         <div className="flex items-center">
           <span className="text-sm font-semibold text-[#d4d4d4]">Sagyou</span>
         </div>
-
-        {onHide && (
-          <button
-            type="button"
-            onClick={onHide}
-            aria-label="Esconder barra lateral"
-            title="Esconder barra lateral"
-            className="ml-auto mr-1 rounded px-1.5 text-sm text-[#999999] hover:text-[#d4d4d4] hover:bg-[#222227] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0] transition-colors"
-          >
-            «
-          </button>
-        )}
 
         {/* import/export menu */}
         <div className="relative">
@@ -683,33 +817,13 @@ export function Sidebar({
         {/* Navegação */}
         <SectionHeader label="Navegação" sectionKey="nav" />
         {!isCollapsed('nav') && (
-          <div className="px-2 pb-1 space-y-0.5">
-            {navigationItems
-              .filter((item) => item.view === 'home' || hasFeature('kanban'))
-              .map(renderNavItem)}
-          </div>
+          <div className="px-2 pb-1 space-y-0.5">{shownNavigation.map(renderNavItem)}</div>
         )}
 
         {/* Ferramentas */}
         <SectionHeader label="Ferramentas" sectionKey="tools" />
         {!isCollapsed('tools') && (
-          <div className="px-2 pb-1 space-y-0.5">
-            {toolItems
-              .filter((item) => {
-                const featureByView: Partial<Record<ActiveView, FeatureId>> = {
-                  goals: 'goals',
-                  habits: 'habits',
-                  financial: 'financial',
-                  planejamento: 'planning',
-                  reports: 'reports',
-                  canvas: 'canvas',
-                  files: 'files',
-                  graph: 'graph'
-                }
-                return hasFeature(featureByView[item.view]!)
-              })
-              .map(renderNavItem)}
-          </div>
+          <div className="px-2 pb-1 space-y-0.5">{shownTools.map(renderNavItem)}</div>
         )}
 
         {/* IA */}
@@ -1091,6 +1205,19 @@ export function Sidebar({
               <line x1="5" y1="12" x2="19" y2="12" />
             </svg>
             Novo projeto
+          </button>
+        )}
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label="Recolher barra lateral"
+            className="mt-2 flex w-full items-center gap-2.5 rounded px-3 py-[5px] text-xs text-[#999999] transition-colors hover:bg-[#222227] hover:text-[#d4d4d4]"
+          >
+            <span aria-hidden="true" className="w-4 text-center text-sm">
+              «
+            </span>
+            Recolher barra
           </button>
         )}
       </div>

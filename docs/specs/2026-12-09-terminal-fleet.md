@@ -41,6 +41,7 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - Poucos botões: na barra das abas só um + para abrir outra.
 - Lado a lado só arrastando; nada se divide sozinho.
 - O destaque de foco do app inteiro fica discreto, e os terminais não usam a borda roxa.
+- A barra lateral recolhida continua mostrando os ícones das telas e as cores dos projetos.
 - O painel de contexto ao vivo é só das sessões abertas por "Agente".
 
 ## Decisões do construtor (o agente decidiu; o humano pode mudar)
@@ -97,13 +98,16 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - O cabeçalho da sessão vira uma linha só (título, estado, executor, projeto, ações).
 - Na barra das abas há só as abas e o **+** (nova sessão). A aba de um terminal comum tem um ×
   para fechá-lo.
-- A barra do app (« no topo dela) e o painel de detalhes (» no cabeçalho dele) se fecham neles
-  mesmos e deixam uma faixa fina para voltar.
-- `Ctrl+Shift+F` esconde tudo (as duas, as abas e o cabeçalho); apertado de novo, mostra tudo.
+- A barra do app se recolhe por **Recolher barra**, no rodapé dela, e vira uma coluna estreita com
+  os ícones das telas ligadas, a busca e uma bolinha com a cor de cada projeto (o nome aparece ao
+  passar o mouse). Vale em todas as telas e é lembrado neste PC.
+- O painel de detalhes (» no cabeçalho dele) se fecha nele mesmo e deixa uma faixa fina para voltar.
+- `Ctrl+Shift+F` esconde tudo, inclusive a coluna de ícones, as abas e o cabeçalho; apertado de
+  novo, volta ao que estava.
 - Com tudo escondido fica um botão pequeno **Mostrar barras** no canto superior direito, que diz
   "· 1 aguardando" quando uma sessão pede resposta.
 - Cartões de aprovação e perguntas do agente **nunca** ficam escondidos.
-- Vale só na tela Sessões de código; nas outras a barra do app aparece normalmente.
+- Esconder tudo vale só na tela Sessões de código.
 - A escolha é lembrada neste PC.
 - Esconder ou mostrar não fecha nem recria o terminal: ele só se ajusta ao novo tamanho.
 

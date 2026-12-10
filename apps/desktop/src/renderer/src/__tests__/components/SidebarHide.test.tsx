@@ -1,19 +1,29 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { Project } from '@sagyou/core/types'
 import { Sidebar } from '../../components/layout/Sidebar'
-import { SidebarRail } from '../../components/ai/fleet/LayoutControls'
-import { useFleetLayout } from '../../components/ai/fleet/fleetLayout'
+import { sidebarMode, useFleetLayout } from '../../components/ai/fleet/fleetLayout'
 
 const noop = vi.fn()
-const sidebar = (onHide?: () => void): React.JSX.Element => (
+const projects = [
+  { id: 'p1', name: 'Sagyou', color: '#ff0000', order: 0 },
+  { id: 'p2', name: 'Murasaki', color: '#00ff00', order: 1 },
+  { id: 'p3', name: 'Velho', color: '#0000ff', order: 2, archivedAt: '2026-01-01' }
+] as unknown as Project[]
+
+const handlers = {
+  onSelectProject: vi.fn(),
+  onChangeView: vi.fn(),
+  onOpenSearch: vi.fn(),
+  onToggleCollapse: vi.fn()
+}
+
+const sidebar = (collapsed: boolean): React.JSX.Element => (
   <Sidebar
-    projects={[]}
-    activeProjectId={null}
-    activeView="ai"
-    onSelectProject={noop}
-    onChangeView={noop}
-    onOpenSearch={noop}
+    projects={projects}
+    activeProjectId="p1"
+    activeView="board"
     onNewProject={noop}
     onEditProject={noop}
     onMoveProject={noop}
@@ -25,42 +35,76 @@ const sidebar = (onHide?: () => void): React.JSX.Element => (
     onOpenBackupFolder={noop}
     onImportAI={noop}
     onExportExcel={noop}
-    enabledFeatures={[]}
-    onHide={onHide}
+    enabledFeatures={['kanban', 'habits', 'ai']}
+    codeAgentRunCount={2}
+    collapsed={collapsed}
+    {...handlers}
   />
 )
 
-beforeEach(() => {
-  useFleetLayout.setState({
-    hidden: { sidebar: true, tabs: false, details: false },
-    showingSession: true
-  })
-})
+beforeEach(() => vi.clearAllMocks())
 
-describe('fechar a barra lateral', () => {
-  it('tem o botão na própria barra, só quando pode ser fechada', async () => {
-    const onHide = vi.fn()
+describe('barra lateral recolhível', () => {
+  it('o botão fica no rodapé e recolhe', async () => {
     const user = userEvent.setup()
-    const { rerender } = render(sidebar(onHide))
-    await user.click(screen.getByRole('button', { name: 'Esconder barra lateral' }))
-    expect(onHide).toHaveBeenCalledOnce()
-    rerender(sidebar())
-    expect(screen.queryByRole('button', { name: 'Esconder barra lateral' })).toBeNull()
+    render(sidebar(false))
+    const buttons = screen.getAllByRole('button')
+    const toggle = screen.getByRole('button', { name: 'Recolher barra lateral' })
+    expect(buttons[buttons.length - 1]).toBe(toggle)
+    await user.click(toggle)
+    expect(handlers.onToggleCollapse).toHaveBeenCalledOnce()
   })
 
-  it('escondida, deixa um botão na borda para voltar', async () => {
+  it('recolhida, mostra os ícones das telas e as cores dos projetos, e navega', async () => {
     const user = userEvent.setup()
-    render(<SidebarRail view="ai" />)
-    await user.click(screen.getByRole('button', { name: 'Mostrar barra lateral' }))
-    expect(useFleetLayout.getState().hidden.sidebar).toBe(false)
-    expect(screen.queryByRole('button', { name: 'Mostrar barra lateral' })).toBeNull()
+    render(sidebar(true))
+    expect(screen.queryByText('Murasaki')).toBeNull()
+    for (const name of ['Início', 'Board', 'Hábitos', 'Sessões de código', 'Configurações'])
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    // Only the features turned on, and no archived project.
+    expect(screen.queryByRole('button', { name: 'Financeiro' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Velho' })).toBeNull()
+
+    const dot = screen.getByRole('button', { name: 'Murasaki' }).firstElementChild as HTMLElement
+    expect(dot.style.backgroundColor).toBe('rgb(0, 255, 0)')
+    expect(screen.getByRole('button', { name: 'Sagyou' })).toHaveAttribute('aria-current', 'true')
+
+    await user.click(screen.getByRole('button', { name: 'Murasaki' }))
+    expect(handlers.onSelectProject).toHaveBeenCalledWith('p2')
+    await user.click(screen.getByRole('button', { name: 'Hábitos' }))
+    expect(handlers.onChangeView).toHaveBeenCalledWith('habits')
+    await user.click(screen.getByRole('button', { name: 'Buscar' }))
+    expect(handlers.onOpenSearch).toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Expandir barra lateral' }))
+    expect(handlers.onToggleCollapse).toHaveBeenCalled()
   })
 
-  it('não há borda em outras telas nem com tudo escondido', () => {
-    const { rerender } = render(<SidebarRail view="board" />)
-    expect(screen.queryByRole('button')).toBeNull()
-    useFleetLayout.setState({ hidden: { sidebar: true, tabs: true, details: true } })
-    rerender(<SidebarRail view="ai" />)
-    expect(screen.queryByRole('button')).toBeNull()
+  it('recolhida vale em todas as telas; só o Ctrl+Shift+F a tira de vez', () => {
+    const icons = { sidebar: true, tabs: false, details: false }
+    const all = { sidebar: true, tabs: true, details: true }
+    expect(sidebarMode({ hidden: icons, showingSession: false }, 'board')).toBe('icons')
+    expect(sidebarMode({ hidden: icons, showingSession: true }, 'ai')).toBe('icons')
+    expect(sidebarMode({ hidden: all, showingSession: true }, 'ai')).toBe('none')
+    expect(sidebarMode({ hidden: all, showingSession: false }, 'board')).toBe('icons')
+    expect(sidebarMode({ hidden: { ...icons, sidebar: false }, showingSession: true }, 'ai')).toBe(
+      'full'
+    )
+  })
+
+  it('voltar do Ctrl+Shift+F devolve o que estava, inclusive a barra recolhida', () => {
+    window.electronAPI ??= {} as never
+    window.electronAPI.desktop = { setPrefs: vi.fn().mockResolvedValue({}) } as never
+    useFleetLayout.setState({
+      hidden: { sidebar: true, tabs: false, details: false },
+      showingSession: true
+    })
+    useFleetLayout.getState().toggleAll()
+    expect(useFleetLayout.getState().hidden).toEqual({ sidebar: true, tabs: true, details: true })
+    useFleetLayout.getState().toggleAll()
+    expect(useFleetLayout.getState().hidden).toEqual({
+      sidebar: true,
+      tabs: false,
+      details: false
+    })
   })
 })

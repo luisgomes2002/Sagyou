@@ -19,7 +19,7 @@ interface FleetLayoutState {
   waiting: number
   load: () => void
   toggle: (part: FleetPart) => void
-  /** All hidden: show all. Otherwise hide all. */
+  /** All hidden: back to how it was. Otherwise hide all. */
   toggleAll: () => void
   showAll: () => void
 }
@@ -28,6 +28,13 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
   const save = (hidden: FleetHidden): void => {
     set({ hidden })
     void window.electronAPI?.desktop?.setPrefs({ fleetHidden: hidden })
+  }
+  // What was hidden before everything went away, so coming back restores it (a
+  // sidebar kept collapsed stays collapsed). Lost on restart: then all is shown.
+  let beforeAll: FleetHidden | null = null
+  const restore = (): void => {
+    save(beforeAll ?? NOTHING)
+    beforeAll = null
   }
   return {
     hidden: NOTHING,
@@ -43,8 +50,12 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
         .catch(() => {})
     },
     toggle: (part) => save({ ...get().hidden, [part]: !get().hidden[part] }),
-    toggleAll: () => save(allHidden(get()) ? NOTHING : EVERYTHING),
-    showAll: () => save(NOTHING)
+    toggleAll: () => {
+      if (allHidden(get())) return restore()
+      beforeAll = get().hidden
+      save(EVERYTHING)
+    },
+    showAll: restore
   }
 })
 
@@ -59,9 +70,11 @@ export function allHidden({
   return showingSession && hidden.sidebar && hidden.tabs && hidden.details
 }
 
-export function isSidebarHidden(
+/** Wide, only icons, or gone (everything hidden, to give a session the whole window). */
+export function sidebarMode(
   state: { hidden: FleetHidden; showingSession: boolean },
   view: string
-): boolean {
-  return view === 'ai' && state.showingSession && state.hidden.sidebar
+): 'full' | 'icons' | 'none' {
+  if (view === 'ai' && allHidden(state)) return 'none'
+  return state.hidden.sidebar ? 'icons' : 'full'
 }

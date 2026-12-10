@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Project } from '@sagyou/core/types'
 import { FleetView } from '../../components/ai/FleetView'
-import { isSidebarHidden, useFleetLayout } from '../../components/ai/fleet/fleetLayout'
+import { useFleetLayout } from '../../components/ai/fleet/fleetLayout'
 import { retainFleetSelection } from '../../components/ai/fleet/fleetSelection'
 
 vi.mock('../../components/ai/AgentTerminal', () => ({
@@ -140,13 +140,5 @@ describe('esconder barras', () => {
     expect(await screen.findByText('Nenhum agente ativo')).toBeInTheDocument()
     expect(parts().tabs).not.toBeNull()
     expect(screen.queryByRole('button', { name: /^Mostrar barras/ })).toBeNull()
-  })
-
-  it('a barra do app só some na tela de sessões, com uma sessão aberta', () => {
-    const state = { hidden: ALL, showingSession: true }
-    expect(isSidebarHidden(state, 'ai')).toBe(true)
-    expect(isSidebarHidden(state, 'board')).toBe(false)
-    expect(isSidebarHidden({ ...state, showingSession: false }, 'ai')).toBe(false)
-    expect(isSidebarHidden({ hidden: NONE, showingSession: true }, 'ai')).toBe(false)
   })
 })
