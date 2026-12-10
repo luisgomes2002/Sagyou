@@ -148,6 +148,9 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
   da divisão, sem encerrar a sessão. Com tudo escondido, a linha some.
 - Escolher uma aba que não está na divisão mostra só ela; escolher uma que está traz a divisão de
   volta. A divisão vale enquanto o Sagyou está aberto.
+- `Ctrl+Shift+W` fecha o terminal comum ativo, com a mesma confirmação do ×. Numa sessão de agente
+  não faz nada (ela termina pelo próprio comando, como `/exit`).
+- As abas são baixas (nome e pasta em duas linhas apertadas), com a largura de antes.
 - Atalhos, com uma divisão na tela: `Alt`+setas muda o painel ativo; `Ctrl+Shift+Enter` abre mais um
   terminal comum à direita; `Ctrl+Shift+M` amplia o painel ativo e volta.
 - Cartões de aprovação e perguntas aparecem dentro do painel da sessão que os pediu. O painel de
@@ -186,11 +189,7 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 
 ### Procurar atualização
 
-- Ao lado da versão, na barra de título, um ícone **Procurar atualização**; a resposta aparece ao
-  lado: "Procurando…", "Você já está na versão mais recente", "Há uma versão nova" (o aviso de
-  atualização de sempre aparece), "Não foi possível verificar" ou, fora do app instalado, "Só no app
-  instalado".
-- Configurações → Sistema → Atualizações tem o mesmo, como botão, no app instalado.
+- Configurações → Sistema → Atualizações tem o botão **Procurar atualização**, no app instalado.
 - A verificação automática ao abrir continua igual.
 
 ## Dados

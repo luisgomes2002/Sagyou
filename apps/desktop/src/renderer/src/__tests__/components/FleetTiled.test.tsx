@@ -260,5 +260,17 @@ describe('lado a lado arrastando', () => {
     expect(panes()).toBe(3)
     expect(within(pane('Outra')).getByText(/Apagar X/)).toBeInTheDocument()
   })
-})
 
+  it('Ctrl+Shift+W pede para fechar o terminal comum ativo, e não uma sessão de agente', async () => {
+    const user = userEvent.setup()
+    await sideBySide()
+    await user.click(screen.getByRole('textbox', { name: 'run-1' }))
+    press({ code: 'KeyW', ctrlKey: true, shiftKey: true })
+    expect(screen.queryByText('Fechar este terminal?')).toBeNull()
+    await user.click(screen.getByRole('textbox', { name: 'shell:1' }))
+    press({ code: 'KeyW', ctrlKey: true, shiftKey: true })
+    expect(screen.getByText('Fechar este terminal?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(close).toHaveBeenCalledWith('shell:1')
+  })
+})

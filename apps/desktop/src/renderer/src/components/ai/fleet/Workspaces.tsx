@@ -37,7 +37,7 @@ function Header({
   actions?: React.ReactNode
 }): React.JSX.Element {
   return (
-    <header className="flex shrink-0 items-center gap-3 border-b border-[#2b2b31] bg-[#0f0f13] px-4 py-1.5">
+    <header className="flex shrink-0 items-center gap-3 border-b border-[#2b2b31] bg-[#0b0b0f] px-4 py-1.5">
       <h2 className="min-w-0 truncate text-sm font-semibold text-[#ededed]" title={title}>
         {title}
       </h2>

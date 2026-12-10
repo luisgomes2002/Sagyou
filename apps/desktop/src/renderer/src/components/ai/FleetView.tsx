@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useMemo } from 'react'
+﻿import { useState, useEffect, useMemo, useRef } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import type { Project } from '@sagyou/core/types'
 import { SessionTabs, type SessionItem } from './fleet/SessionTabs'
@@ -218,10 +218,25 @@ export function FleetView({
   // Leaving the screen gives the app its sidebar back.
   useEffect(() => () => useFleetLayout.setState({ showingSession: false, tiling: false }), [])
 
+  // The session the window listener below acts on, always the one on screen now.
+  const closeTarget = useRef<string | null>(null)
+  useEffect(() => {
+    closeTarget.current = effective
+  })
+
   useEffect(() => {
     // Never Escape: the program in the terminal uses it.
     const onKey = (event: KeyboardEvent): void => {
-      if (!event.ctrlKey || !event.shiftKey || event.code !== 'KeyF') return
+      if (!event.ctrlKey || !event.shiftKey) return
+      if (event.code === 'KeyW') {
+        // Only a plain terminal: an agent session ends by its own command (/exit).
+        const active = closeTarget.current
+        if (!active?.startsWith('shell:')) return
+        event.preventDefault()
+        setClosing(active)
+        return
+      }
+      if (event.code !== 'KeyF') return
       if (!useFleetLayout.getState().showingSession) return
       event.preventDefault()
       useFleetLayout.getState().toggleAll()
@@ -393,7 +408,7 @@ export function FleetView({
       )}
       {/* Without a bar to hold it, the button floats, clear of "Copiar". */}
       {tabsHidden && <ShowBarsButton className="absolute right-24 top-1 z-20" />}
-      <main className="see-through relative min-h-0 min-w-0 flex-1 bg-[#0f0f13]">
+      <main className="see-through relative min-h-0 min-w-0 flex-1 bg-[#0b0b0f]">
         {tiling && split ? (
           <TiledWorkspace
             sessions={splittable}
@@ -418,7 +433,11 @@ export function FleetView({
         {dragging && dropSplit && <DropArea split={dropSplit} onDrop={dropOn} />}
       </main>
       {showingSession && !everythingHidden && (
-        <ShortcutBar split={tiling} canSplit={splittable.length > 1} />
+        <ShortcutBar
+          split={tiling}
+          canSplit={splittable.length > 1}
+          shell={effective.startsWith('shell:')}
+        />
       )}
       <ConfirmDialog
         open={closing !== null}

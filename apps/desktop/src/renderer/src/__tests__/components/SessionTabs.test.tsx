@@ -65,4 +65,20 @@ describe('SessionTabs', () => {
     expect(screen.getByRole('button', { name: /^Primeira — .* — first$/ })).toBeInTheDocument()
     expect(screen.getByText('Ativas · 3')).toBeInTheDocument()
   })
+
+  it('as abas são baixas e mantêm a largura', () => {
+    render(
+      <SessionTabs
+        items={items}
+        selectedKey="run:first"
+        onSelect={vi.fn()}
+        onNew={vi.fn()}
+        starting={false}
+      />
+    )
+    const tab = screen.getByRole('button', { name: /^Primeira/ })
+    expect(tab.className).toContain('py-0.5')
+    expect(tab.parentElement!.className).toContain('w-44')
+    expect(screen.getByRole('navigation', { name: 'Sessões' }).className).toContain('py-1 ')
+  })
 })

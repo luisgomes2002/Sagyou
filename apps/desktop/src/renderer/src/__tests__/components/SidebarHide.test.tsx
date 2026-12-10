@@ -107,4 +107,16 @@ describe('barra lateral recolhível', () => {
       details: false
     })
   })
+
+  it('sair das sessões com tudo escondido devolve a barra como estava fora delas', () => {
+    window.electronAPI.desktop = { setPrefs: vi.fn().mockResolvedValue({}) } as never
+    useFleetLayout.setState({
+      hidden: { sidebar: false, tabs: false, details: false },
+      showingSession: true
+    })
+    useFleetLayout.getState().toggleAll()
+    const away = { ...useFleetLayout.getState(), showingSession: false }
+    expect(sidebarMode(away, 'board')).toBe('full')
+  })
 })
+

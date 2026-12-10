@@ -198,7 +198,7 @@ export function Inspector({
   return (
     <aside
       aria-label="Inspetor"
-      className="flex w-80 shrink-0 flex-col border-l border-[#2b2b31] bg-[#131317]"
+      className="flex w-80 shrink-0 flex-col border-l border-[#2b2b31] bg-[#16161a]"
     >
       <div className="flex shrink-0 items-center justify-between border-b border-[#2b2b31] px-4 py-1.5">
         <h2 className="text-xs font-medium text-[#ededed]">Contexto</h2>

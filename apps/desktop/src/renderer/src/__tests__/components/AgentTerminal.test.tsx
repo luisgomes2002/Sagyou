@@ -241,6 +241,8 @@ describe('AgentTerminal', () => {
     const terminal = xterm.instances[0]
     expect(terminal.key({ ctrlKey: true, shiftKey: true, code: 'KeyC' })).toBe(false)
     expect(terminal.key({ ctrlKey: true, shiftKey: true, code: 'KeyF' })).toBe(false)
+    expect(terminal.key({ ctrlKey: true, shiftKey: true, code: 'KeyW' })).toBe(false)
+    expect(terminal.key({ ctrlKey: true, code: 'KeyW' })).toBe(true)
     expect(terminal.key({ ctrlKey: true, code: 'KeyC' })).toBe(true)
     expect(terminal.key({ code: 'Escape' })).toBe(true)
   })

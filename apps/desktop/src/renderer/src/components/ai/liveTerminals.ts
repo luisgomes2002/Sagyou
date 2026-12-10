@@ -120,7 +120,7 @@ export function copyTerminal(terminal: Terminal): void {
 }
 
 /**
- * Ctrl+Shift+C copies; Ctrl+Shift+F belongs to the screen, and so do the pane
+ * Ctrl+Shift+C copies; Ctrl+Shift+F and Ctrl+Shift+W belong to the screen, and so do the pane
  * shortcuts while the grid is up. Everything else is the program's.
  */
 function handleKeys(terminal: Terminal): void {
@@ -141,7 +141,7 @@ function handleKeys(terminal: Terminal): void {
       return false
     }
     if (tiling && (event.code === 'Enter' || event.code === 'KeyM')) return false
-    return event.code !== 'KeyF'
+    return event.code !== 'KeyF' && event.code !== 'KeyW'
   })
 }
 

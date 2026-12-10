@@ -19,9 +19,23 @@ describe('barrinha de atalhos', () => {
     expect(bar()).not.toContain('Arraste')
   })
 
+  it('num terminal comum mostra como fechá-lo', () => {
+    const { rerender } = render(<ShortcutBar split={false} canSplit={false} shell />)
+    expect(bar()).toContain('Ctrl+Shift+W')
+    rerender(<ShortcutBar split={false} canSplit={false} shell={false} />)
+    expect(bar()).not.toContain('Ctrl+Shift+W')
+  })
+
   it('com outra sessão aberta ensina a dividir', () => {
     render(<ShortcutBar split={false} canSplit />)
     expect(bar()).toContain('Arraste uma aba para dividir a tela')
+  })
+
+  it('quebra a linha em vez de cortar atalhos numa janela estreita', () => {
+    render(<ShortcutBar split canSplit />)
+    const note = screen.getByRole('note', { name: 'Atalhos' })
+    expect(note.className).toContain('flex-wrap')
+    expect(note.className).not.toContain('overflow-hidden')
   })
 
   it('dividida mostra os atalhos de painel', () => {
@@ -46,6 +60,7 @@ describe('atalhos em Como funciona', () => {
       'Ctrl+K',
       'Ctrl+Shift+F',
       'Ctrl+Shift+C',
+      'Ctrl+Shift+W',
       'Alt+setas',
       'Ctrl+Shift+Enter',
       'Ctrl+Shift+M'
@@ -63,5 +78,7 @@ describe('versão do app', () => {
     const { TitleBar } = await import('../../components/layout/TitleBar')
     render(<TitleBar />)
     expect(screen.getByText('v0.0.0-test')).toBeInTheDocument()
+    // Looking for an update is in Configurações → Sistema, not up here.
+    expect(screen.queryByRole('button', { name: 'Procurar atualização' })).toBeNull()
   })
 })

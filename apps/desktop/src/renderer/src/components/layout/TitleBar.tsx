@@ -1,5 +1,4 @@
 ﻿import { useEffect, useState } from 'react'
-import { UpdateCheck } from './UpdateCheck'
 
 const platform = window.electron.process.platform
 
@@ -57,14 +56,6 @@ export function TitleBar() {
       <div className="flex-1 flex items-center justify-center pointer-events-none">
         <span className="text-xs font-medium text-[#999999]">Sagyou</span>
         <span className="ml-1.5 text-[10px] text-[#8a8a92]">v{__APP_VERSION__}</span>
-        {window.electronAPI.update && (
-          <span
-            className="pointer-events-auto flex items-center"
-            style={{ WebkitAppRegion: 'no-drag' } as React.CSSProperties}
-          >
-            <UpdateCheck />
-          </span>
-        )}
       </div>
 
       {/* Windows / Linux: botões à direita */}

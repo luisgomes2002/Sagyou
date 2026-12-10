@@ -15,6 +15,8 @@ interface FleetLayoutState {
   tiling: boolean
   /** A session is on screen. Without one there is no terminal to give room to. */
   showingSession: boolean
+  /** What was hidden before Ctrl+Shift+F hid everything; null when it did not. */
+  beforeAll: FleetHidden | null
   /** Sessions waiting for an answer, told on the button that brings the bars back. */
   waiting: number
   load: () => void
@@ -31,13 +33,13 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
   }
   // What was hidden before everything went away, so coming back restores it (a
   // sidebar kept collapsed stays collapsed). Lost on restart: then all is shown.
-  let beforeAll: FleetHidden | null = null
   const restore = (): void => {
-    save(beforeAll ?? NOTHING)
-    beforeAll = null
+    save(get().beforeAll ?? NOTHING)
+    set({ beforeAll: null })
   }
   return {
     hidden: NOTHING,
+    beforeAll: null,
     tiling: false,
     showingSession: false,
     waiting: 0,
@@ -52,7 +54,7 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
     toggle: (part) => save({ ...get().hidden, [part]: !get().hidden[part] }),
     toggleAll: () => {
       if (allHidden(get())) return restore()
-      beforeAll = get().hidden
+      set({ beforeAll: get().hidden })
       save(EVERYTHING)
     },
     showAll: restore
@@ -72,9 +74,11 @@ export function allHidden({
 
 /** Wide, only icons, or gone (everything hidden, to give a session the whole window). */
 export function sidebarMode(
-  state: { hidden: FleetHidden; showingSession: boolean },
+  state: { hidden: FleetHidden; showingSession: boolean; beforeAll?: FleetHidden | null },
   view: string
 ): 'full' | 'icons' | 'none' {
   if (view === 'ai' && allHidden(state)) return 'none'
-  return state.hidden.sidebar ? 'icons' : 'full'
+  // Hiding everything is for the sessions screen: elsewhere the sidebar is as it was.
+  const sidebar = view !== 'ai' && state.beforeAll ? state.beforeAll.sidebar : state.hidden.sidebar
+  return sidebar ? 'icons' : 'full'
 }
