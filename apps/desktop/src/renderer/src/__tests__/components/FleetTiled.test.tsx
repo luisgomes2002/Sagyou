@@ -312,7 +312,7 @@ describe('várias divisões ao mesmo tempo', () => {
     await twoSplits()
     end(1, 2)
     expect(panes()).toBe(0)
-    expect(focused('shell:2')).not.toBeNull()
+    expect(screen.getByRole('textbox', { name: 'shell:2' })).toBeInTheDocument()
     await user().click(tab('Corrigir bug'))
     expect(names()).toEqual(A)
   })
@@ -346,6 +346,35 @@ describe('várias divisões ao mesmo tempo', () => {
     expect(names()).toEqual(B)
     await user().click(tab('Corrigir bug'))
     expect(names()).toEqual(A)
+  })
+
+  it('abrir um terminal antes de o main listar os agentes não desfaz divisão', async () => {
+    const view = await twoSplits(true)
+    view.unmount()
+    let answer!: (value: unknown) => void
+    window.electronAPI.ai.codeAgent.status = vi.fn(
+      () => new Promise((done) => (answer = done))
+    ) as never
+    render(<FleetView projects={projects} retainThread />)
+    await screen.findByRole('textbox', { name: 'shell:3' })
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Enter', code: 'Enter', ctrlKey: true, shiftKey: true })
+    })
+    await act(async () => answer({ running: true, runs: [run], log: '', hint: null }))
+    await screen.findByRole('button', { name: /^Corrigir bug / })
+    await user().click(tab('Corrigir bug'))
+    expect(names()).toEqual(A)
+  })
+
+  it('o aviso de uma divisão não aparece na outra', async () => {
+    await twoSplits()
+    open.mockResolvedValue({ success: false, error: 'Falhou ao abrir' })
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Enter', code: 'Enter', ctrlKey: true, shiftKey: true })
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent('Falhou ao abrir')
+    await user().click(tab('Corrigir bug'))
+    expect(screen.queryByRole('alert')).toBeNull()
   })
 
   it('o terminal pedido em A entra em A mesmo se a tela já está em B', async () => {

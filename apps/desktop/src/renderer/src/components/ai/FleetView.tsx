@@ -178,9 +178,9 @@ export function FleetView({
   const endDrag = (): void => setDragging(null)
 
   // What is alive now, for a terminal that finishes opening later.
-  const liveRef = useRef(liveKeys)
+  const liveRef = useRef({ keys: liveKeys, listed })
   useEffect(() => {
-    liveRef.current = liveKeys
+    liveRef.current = { keys: liveKeys, listed }
   })
 
   useEffect(() => {
@@ -198,6 +198,7 @@ export function FleetView({
     // A full screen keeps its panes; the dropped session is not shown alone instead.
     if (result.full) return setStartError(FULL_TEXT)
     if (result.splits === splits) return
+    setStartError('')
     setSplits(result.splits)
     setSelected(moved)
   }
@@ -321,8 +322,9 @@ export function FleetView({
     const added = result.terminal.id
     // The screen may have changed while the terminal opened: join the target where it is now.
     setSplits((current) => {
-      const alive = pruneAll(current, [...liveRef.current, added])
-      if (!liveRef.current.includes(target)) return alive
+      const { keys, listed } = liveRef.current
+      const alive = listed ? pruneAll(current, [...keys, added]) : current
+      if (listed && !keys.includes(target)) return alive
       return dropInto(alive, target, added, 'right').splits
     })
     setSelected(added)
@@ -411,7 +413,11 @@ export function FleetView({
           items={items}
           splits={splits}
           selectedKey={effective === NEW ? null : effective}
-          onSelect={setSelected}
+          onSelect={(key) => {
+            // A warning belongs to the screen it happened on.
+            setStartError('')
+            setSelected(key)
+          }}
           onNew={() => {
             setStartError('')
             setSelected(NEW)
