@@ -25,7 +25,7 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - Escolher branch ou criar cópia temporária ao abrir o terminal (dá para fazer isso dentro dele).
 - Escolher o shell, a fonte, o tamanho da letra ou o esquema de cores.
 - Controlar o terminal comum pelo celular ou por MCP.
-- Arrastar painéis para reordenar ou mudar o tamanho deles.
+- Mudar o tamanho dos painéis (cada divisão é metade a metade).
 - Painel de contexto no terminal comum, inclusive rodando `claude` dentro dele.
 - Reabrir terminais depois de fechar o Sagyou.
 - O app de celular.
@@ -38,6 +38,8 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - A transparência vale também no Linux, testada em Docker e, se não bastar, no GitHub.
 - Cada barra se fecha por um botão nela mesma; a barra do app não se fecha pelas abas do terminal.
 - Visual "Arch customizado", com mais de um terminal na mesma tela como no Pop!_OS.
+- Poucos botões: na barra das abas só um + para abrir outra.
+- Lado a lado só arrastando; nada se divide sozinho.
 - O painel de contexto ao vivo é só das sessões abertas por "Agente".
 
 ## Decisões do construtor (o agente decidiu; o humano pode mudar)
@@ -92,12 +94,13 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 - O terminal ocupa a área toda, sem margem, moldura, cantos arredondados nem a barra com três
   bolinhas.
 - O cabeçalho da sessão vira uma linha só (título, estado, executor, projeto, ações).
-- Cada barra tem o próprio botão: a barra do app (« no topo dela), o painel de detalhes (» no
-  cabeçalho dele) e as abas (**Esconder abas**). Fechada, a barra do app deixa uma faixa fina com »;
-  o cabeçalho da sessão ganha **Mostrar detalhes** e **Mostrar abas**.
-- `Ctrl+Shift+F` esconde tudo (as três e o cabeçalho); apertado de novo, mostra tudo.
-- Com tudo escondido fica um botão pequeno **Mostrar barras** no canto superior direito. Com alguma
-  sessão pedindo resposta e as abas escondidas, o botão diz "· 1 aguardando".
+- Na barra das abas há só as abas e o **+** (nova sessão). A aba de um terminal comum tem um ×
+  para fechá-lo.
+- A barra do app (« no topo dela) e o painel de detalhes (» no cabeçalho dele) se fecham neles
+  mesmos e deixam uma faixa fina para voltar.
+- `Ctrl+Shift+F` esconde tudo (as duas, as abas e o cabeçalho); apertado de novo, mostra tudo.
+- Com tudo escondido fica um botão pequeno **Mostrar barras** no canto superior direito, que diz
+  "· 1 aguardando" quando uma sessão pede resposta.
 - Cartões de aprovação e perguntas do agente **nunca** ficam escondidos.
 - Vale só na tela Sessões de código; nas outras a barra do app aparece normalmente.
 - A escolha é lembrada neste PC.
@@ -127,18 +130,17 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 
 ### Lado a lado
 
-- Um botão **Lado a lado** nas abas liga e desliga. Desligado (padrão), é uma sessão por vez, como
-  hoje. A escolha é lembrada neste PC.
-- Ligado, as sessões de agente e os terminais comuns aparecem juntos e dividem o espaço sozinhos: 1
-  ocupa tudo; 2 ficam lado a lado; 3, um grande à esquerda e dois empilhados à direita; 4, em quatro
-  partes; 5 e 6, em três colunas. A partir do sétimo, os outros ficam nas abas e entram no lugar do
-  ativo ao serem clicados.
-- Há um espaço de 8 px entre os painéis. O ativo tem borda roxa; os outros, borda discreta. Com a
-  transparência ligada, o espaço entre eles também deixa ver o que está atrás.
-- Cada painel tem uma linha com o nome e um × para fechar (só nos terminais comuns, com a mesma
-  confirmação). Com tudo escondido, a linha some.
-- Atalhos: `Alt`+setas muda o painel ativo; `Ctrl+Shift+Enter` abre mais um terminal comum na pasta
-  do usuário; `Ctrl+Shift+M` amplia o painel ativo e volta.
+- Arrastar a aba de uma sessão de agente ou de um terminal para a esquerda, a direita, o topo ou a
+  base do que está na tela divide aquele painel ali. Uma marca mostra o lugar antes de soltar.
+- Nada se divide sozinho: abrir uma sessão nova mostra só ela.
+- No máximo 6 painéis. Há um espaço de 8 px entre eles; o ativo tem borda roxa. Com a transparência
+  ligada, o espaço também deixa ver o que está atrás.
+- Cada painel tem uma linha com o nome. Arrastá-la muda o painel de lugar; soltá-la nas abas o tira
+  da divisão, sem encerrar a sessão. Com tudo escondido, a linha some.
+- Escolher uma aba que não está na divisão mostra só ela; escolher uma que está traz a divisão de
+  volta. A divisão vale enquanto o Sagyou está aberto.
+- Atalhos, com uma divisão na tela: `Alt`+setas muda o painel ativo; `Ctrl+Shift+Enter` abre mais um
+  terminal comum à direita; `Ctrl+Shift+M` amplia o painel ativo e volta.
 - Cartões de aprovação e perguntas aparecem dentro do painel da sessão que os pediu. O painel de
   detalhes mostra a sessão de agente ativa.
 - As abas dos servidores Remote Control continuam sozinhas na tela, fora da grade.
@@ -162,7 +164,7 @@ porque ele só abre agentes. E o visual não lembra um terminal de verdade.
 ## Dados
 
 Sem mudança no banco, no backup nem no sync. Novas chaves opcionais em `desktop-prefs.json` (só
-deste PC): o que está escondido na tela de sessões, se o lado a lado está ligado, se o fundo é
+deste PC): o que está escondido na tela de sessões, se o fundo é
 transparente e a opacidade. Arquivo
 sem essas chaves, ou ilegível, usa os padrões (tudo visível, opaco). Terminais comuns não são
 gravados em lugar nenhum.

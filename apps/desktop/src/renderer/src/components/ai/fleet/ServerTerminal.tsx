@@ -7,7 +7,6 @@ import {
   type RcServerView
 } from '../../../utils/rcServers'
 import { allHidden, useFleetLayout } from './fleetLayout'
-import { ShowBarsButton } from './LayoutControls'
 
 /** A Remote Control server's tab in the Fleet: only its terminal and Desligar
  * (no diff, inspector or delivery). Closing the tab never ends the server. */
@@ -55,7 +54,6 @@ export function ServerTerminal({
           >
             Desligar
           </button>
-          <ShowBarsButton />
         </header>
       )}
       {server.state === 'needs-confirm' && (

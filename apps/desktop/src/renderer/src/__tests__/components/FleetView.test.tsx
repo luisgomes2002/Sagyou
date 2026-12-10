@@ -548,7 +548,7 @@ describe('FleetView plain terminals', () => {
     listed()
     const user = userEvent.setup()
     render(<FleetView projects={projects} />)
-    await user.click(await screen.findByRole('button', { name: 'Fechar terminal' }))
+    await user.click(await screen.findByRole('button', { name: 'Fechar Terminal 1' }))
     expect(screen.getByText('Fechar este terminal?')).toBeInTheDocument()
     expect(screen.getByText('O que estiver rodando nele será encerrado.')).toBeInTheDocument()
     expect(window.electronAPI.terminals.close).not.toHaveBeenCalled()

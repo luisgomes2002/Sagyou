@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
-import { createHarnessContextReader } from '../modules/agent/harness-context'
+import {
+  createHarnessContextReader,
+  type HarnessContextRun
+} from '../modules/agent/harness-context'
 
 let home: string
 let cwd: string
@@ -25,7 +28,7 @@ const tool = (id: string, name: string, input: unknown): string =>
     message: { content: [{ type: 'tool_use', id, name, input }] }
   })
 
-const run = (harness: 'claude-code' | 'codex' | 'opencode' = 'claude-code') => ({
+const run = (harness: 'claude-code' | 'codex' | 'opencode' = 'claude-code'): HarnessContextRun => ({
   id: 'run-1',
   harness,
   cwd,

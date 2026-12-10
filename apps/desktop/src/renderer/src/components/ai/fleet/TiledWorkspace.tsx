@@ -1,9 +1,8 @@
-// "Lado a lado": agent sessions and plain terminals on screen at once, dividing
-// the space like a tiling window manager (spec docs/specs/2026-12-09-terminal-fleet.md).
-// A pane is keyed by its session, so a change of layout never rebuilds a terminal.
+// Agent sessions and plain terminals side by side, as the user dragged them (spec
+// docs/specs/2026-12-09-terminal-fleet.md). The panes are a flat list keyed by
+// session and placed by percentages, so a new split never rebuilds a terminal.
 import { useEffect, useRef, useState } from 'react'
 import { AgentTerminal, InteractiveTerminal } from '../AgentTerminal'
-import { ConfirmDialog } from '../../ConfirmDialog'
 import { AttentionPanel } from './AttentionPanel'
 import { Inspector } from './Inspector'
 import type { Harness } from './NewSessionPanel'
@@ -11,7 +10,8 @@ import type { SessionItem } from './SessionTabs'
 import type { CodeAgentRunUI } from './useCodeAgentRuns'
 import type { ShellTerminalView } from './useShellTerminals'
 import { allHidden, useFleetLayout } from './fleetLayout'
-import { neighbor, tileLayout, visiblePanes, type Direction } from './tiling'
+import { DetailsRail } from './LayoutControls'
+import { neighbor, paneRects, type Direction, type SplitNode } from './tiling'
 
 const ARROWS: Record<string, Direction> = {
   ArrowLeft: 'left',
@@ -20,14 +20,15 @@ const ARROWS: Record<string, Direction> = {
   ArrowDown: 'down'
 }
 
-const small =
-  'shrink-0 rounded px-1.5 text-[11px] text-[#999999] hover:bg-[#222227] hover:text-[#d4d4d4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]'
-
 interface Props {
-  /** The agent sessions and plain terminals, in tab order. */
+  /** The agent sessions and plain terminals. */
   sessions: SessionItem[]
+  split: SplitNode
   activeKey: string
   onActivate: (key: string) => void
+  /** A pane title is being dragged, to another place or back to the tabs. */
+  onDragStart: (key: string) => void
+  onDragEnd: () => void
   runs: CodeAgentRunUI[]
   terminals: ShellTerminalView[]
   harnesses: Harness[]
@@ -59,8 +60,11 @@ function ShellPane({ id, focused }: { id: string; focused: boolean }): React.JSX
 
 export function TiledWorkspace({
   sessions,
+  split,
   activeKey,
   onActivate,
+  onDragStart,
+  onDragEnd,
   runs,
   terminals,
   harnesses,
@@ -74,23 +78,15 @@ export function TiledWorkspace({
   const headersHidden = useFleetLayout(allHidden)
   const detailsHidden = useFleetLayout((state) => state.hidden.details)
   const [zoomed, setZoomed] = useState(false)
-  const [closing, setClosing] = useState<string | null>(null)
 
-  const previous = useRef<{ shown: string[]; active?: string }>({ shown: [] })
-  const keys = sessions.map((session) => session.key)
-  // eslint-disable-next-line react-hooks/refs
-  const shown = visiblePanes(keys, activeKey, previous.current.shown, previous.current.active)
-  useEffect(() => {
-    previous.current = { shown, active: activeKey }
-  })
-
-  const onScreen = zoomed ? shown.filter((key) => key === activeKey) : shown
-  const layout = tileLayout(onScreen.length)
+  const panes = zoomed
+    ? [{ key: activeKey, x: 0, y: 0, width: 100, height: 100 }]
+    : paneRects(split)
 
   // Held in a ref so the one window listener always sees what is on screen now.
-  const keyboard = useRef({ onScreen, layout, activeKey, onActivate, onNewTerminal })
+  const keyboard = useRef({ split, activeKey, onActivate, onNewTerminal })
   useEffect(() => {
-    keyboard.current = { onScreen, layout, activeKey, onActivate, onNewTerminal }
+    keyboard.current = { split, activeKey, onActivate, onNewTerminal }
   })
 
   useEffect(() => {
@@ -99,8 +95,7 @@ export function TiledWorkspace({
       const direction = ARROWS[event.key]
       if (event.altKey && !event.ctrlKey && !event.shiftKey && direction) {
         event.preventDefault()
-        const from = Math.max(now.onScreen.indexOf(now.activeKey), 0)
-        now.onActivate(now.onScreen[neighbor(now.layout.tiles, from, direction)])
+        now.onActivate(neighbor(now.split, now.activeKey, direction))
       } else if (event.ctrlKey && event.shiftKey && event.code === 'Enter') {
         event.preventDefault()
         now.onNewTerminal()
@@ -123,84 +118,73 @@ export function TiledWorkspace({
         </p>
       )}
       <div className="flex min-h-0 flex-1">
-        <div
-          className="terminal-grid grid min-h-0 min-w-0 flex-1 gap-2 p-2"
-          style={{
-            gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
-            gridTemplateRows: `repeat(${layout.rows}, minmax(0, 1fr))`
-          }}
-        >
-          {onScreen.map((key, index) => {
-            const session = sessions.find((item) => item.key === key)!
-            const run = runs.find((item) => `run:${item.id}` === key)
-            const terminal = terminals.find((item) => item.id === key)
-            const active = key === activeKey
-            const tile = layout.tiles[index]
+        <div className="terminal-grid relative min-h-0 min-w-0 flex-1">
+          {panes.map((rect) => {
+            const session = sessions.find((item) => item.key === rect.key)
+            if (!session) return null
+            const run = runs.find((item) => `run:${item.id}` === rect.key)
+            const terminal = terminals.find((item) => item.id === rect.key)
+            const active = rect.key === activeKey
             return (
               <div
-                key={key}
+                key={rect.key}
                 role="group"
                 aria-label={`Painel ${session.title}`}
                 aria-current={active ? 'true' : undefined}
-                onPointerDownCapture={() => onActivate(key)}
-                onFocusCapture={() => onActivate(key)}
+                onPointerDownCapture={() => onActivate(rect.key)}
+                onFocusCapture={() => onActivate(rect.key)}
                 style={{
-                  gridColumn: tile.column,
-                  gridRow: `${tile.row} / span ${tile.rowSpan}`
+                  left: `${rect.x}%`,
+                  top: `${rect.y}%`,
+                  width: `${rect.width}%`,
+                  height: `${rect.height}%`
                 }}
-                className={`flex min-h-0 min-w-0 flex-col overflow-hidden border-2 ${
-                  active ? 'border-[#a080f0]' : 'border-[#2b2b31]'
-                }`}
+                className="absolute flex p-1"
               >
-                {!headersHidden && (
-                  <div className="flex shrink-0 items-center gap-2 bg-[#121216] px-2 py-0.5">
-                    <span className="shrink-0 truncate text-[11px] font-medium text-[#d4d4d4]">
-                      {session.title}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate text-[10px] text-[#8a8a92]">
-                      {session.subtitle}
-                    </span>
-                    {active && run && detailsHidden && (
-                      <button
-                        type="button"
-                        onClick={() => useFleetLayout.getState().toggle('details')}
-                        className={small}
-                      >
-                        Mostrar detalhes
-                      </button>
-                    )}
-                    {terminal && (
-                      <button
-                        type="button"
-                        onClick={() => setClosing(key)}
-                        aria-label="Fechar terminal"
-                        title="Fechar terminal"
-                        className={small}
-                      >
-                        ×
-                      </button>
-                    )}
-                  </div>
-                )}
-                {run && <AttentionPanel run={run} onApprove={onApprove} />}
-                {terminal && <ShellPane id={terminal.id} focused={active} />}
-                {run &&
-                  (run.interactive ? (
-                    <InteractiveTerminal
-                      log={run.log}
-                      running
-                      runId={run.id}
-                      focused={active}
-                      onInput={(input) => onTerminalInput(run.id, input)}
-                      onResize={(cols, rows) => onTerminalResize(run.id, cols, rows)}
-                      initialCols={run.terminalCols}
-                      initialRows={run.terminalRows}
-                    />
-                  ) : (
-                    <div className="min-h-0 flex-1 overflow-y-auto">
-                      <AgentTerminal log={run.log} running />
+                <div
+                  className={`flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden border-2 ${
+                    active ? 'border-[#a080f0]' : 'border-[#2b2b31]'
+                  }`}
+                >
+                  {!headersHidden && (
+                    <div
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData('application/x-sagyou-session', rect.key)
+                        onDragStart(rect.key)
+                      }}
+                      onDragEnd={onDragEnd}
+                      title="Arraste para mover, ou de volta às abas para tirar daqui"
+                      className="flex shrink-0 cursor-grab items-center gap-2 bg-[#121216] px-2 py-0.5"
+                    >
+                      <span className="shrink-0 truncate text-[11px] font-medium text-[#d4d4d4]">
+                        {session.title}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[10px] text-[#8a8a92]">
+                        {session.subtitle}
+                      </span>
                     </div>
-                  ))}
+                  )}
+                  {run && <AttentionPanel run={run} onApprove={onApprove} />}
+                  {terminal && <ShellPane id={terminal.id} focused={active} />}
+                  {run &&
+                    (run.interactive ? (
+                      <InteractiveTerminal
+                        log={run.log}
+                        running
+                        runId={run.id}
+                        focused={active}
+                        onInput={(input) => onTerminalInput(run.id, input)}
+                        onResize={(cols, rows) => onTerminalResize(run.id, cols, rows)}
+                        initialCols={run.terminalCols}
+                        initialRows={run.terminalRows}
+                      />
+                    ) : (
+                      <div className="min-h-0 flex-1 overflow-y-auto">
+                        <AgentTerminal log={run.log} running />
+                      </div>
+                    ))}
+                </div>
               </div>
             )
           })}
@@ -212,18 +196,8 @@ export function TiledWorkspace({
             projectName={projectNameOf(activeRun)}
           />
         )}
+        {activeRun && <DetailsRail />}
       </div>
-      <ConfirmDialog
-        open={closing !== null}
-        title="Fechar este terminal?"
-        message="O que estiver rodando nele será encerrado."
-        confirmLabel="Fechar"
-        onCancel={() => setClosing(null)}
-        onConfirm={() => {
-          if (closing) void window.electronAPI.terminals.close(closing)
-          setClosing(null)
-        }}
-      />
     </div>
   )
 }

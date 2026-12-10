@@ -9,9 +9,17 @@ import { ServerTerminal } from './fleet/ServerTerminal'
 import { ShellTerminal } from './fleet/ShellTerminal'
 import { useShellTerminals } from './fleet/useShellTerminals'
 import { allHidden, useFleetLayout } from './fleet/fleetLayout'
-import { HideTabsButton, ShowBarsButton, TileButton } from './fleet/LayoutControls'
+import { ShowBarsButton } from './fleet/LayoutControls'
 import { TiledWorkspace } from './fleet/TiledWorkspace'
-import { retainFleetSelection, retainedFleetSelection } from './fleet/fleetSelection'
+import {
+  retainFleetSelection,
+  retainSplit,
+  retainedFleetSelection,
+  retainedSplit
+} from './fleet/fleetSelection'
+import { DropArea } from './fleet/DropArea'
+import { leaves, prune, removePane, splitPane, type Edge, type SplitNode } from './fleet/tiling'
+import { ConfirmDialog } from '../ConfirmDialog'
 import { useRcServers } from '../../hooks/useRcServers'
 import {
   SERVER_LIVE_STATES,
@@ -135,11 +143,51 @@ export function FleetView({
   const waiting = items.filter((item) => item.status === 'attention').length
   const tabsHidden = useFleetLayout((state) => showingSession && state.hidden.tabs)
   const everythingHidden = useFleetLayout(allHidden)
-  const tiled = useFleetLayout((state) => state.tiled)
-  // Servers stay alone on screen; the grid is for sessions the user types in.
-  const tileable = items.filter((item) => item.kind !== 'server')
-  const canTile = tileable.length >= 2
-  const tiling = tiled && canTile && tileable.some((item) => item.key === effective)
+
+  // ── Side by side ───────────────────────────────────────────────────────────
+  // Only what the user types in can be split; a server stays alone on screen.
+  const splittable = items.filter((item) => item.kind !== 'server')
+  const [arranged, setSplit] = useState<SplitNode | null>(retainThread ? retainedSplit() : null)
+  const [dragging, setDragging] = useState<string | null>(null)
+  const [closing, setClosing] = useState<string | null>(null)
+  // Until main answers, an empty list says nothing about the sessions of the split.
+  const listed = hydrated && terminalsLoaded
+  const split = listed
+    ? prune(
+        arranged,
+        splittable.map((item) => item.key)
+      )
+    : arranged
+  const tiling = Boolean(split && leaves(split).includes(effective))
+  const onSession = splittable.some((item) => item.key === effective)
+  const endDrag = (): void => setDragging(null)
+
+  useEffect(() => {
+    if (retainThread && listed) retainSplit(split)
+  }, [retainThread, listed, split])
+
+  /** What a dragged session splits: the panes on screen, or the one session there. */
+  const dropSplit = tiling && split ? split : onSession ? { key: effective } : null
+
+  const dropOn = (target: string, edge: Edge): void => {
+    const moved = dragging
+    setDragging(null)
+    if (!moved || !dropSplit) return
+    const next = splitPane(dropSplit, target, moved, edge)
+    if (!next || leaves(next).length < 2) return
+    setSplit(next)
+    setSelected(moved)
+  }
+
+  /** A pane dragged back to the tabs leaves the split; its session keeps running. */
+  const dropBack = (): void => {
+    const moved = dragging
+    setDragging(null)
+    if (!moved || !split || !leaves(split).includes(moved)) return
+    const rest = removePane(split, moved)
+    setSplit(rest && leaves(rest).length > 1 ? rest : null)
+    if (rest) setSelected(leaves(rest)[0])
+  }
 
   useEffect(() => useFleetLayout.getState().load(), [])
 
@@ -216,6 +264,20 @@ export function FleetView({
     } finally {
       setStarting(false)
     }
+  }
+
+  /** `Ctrl+Shift+Enter`: one more terminal, to the right of the active pane. */
+  const addPane = async (): Promise<void> => {
+    if (!split) return
+    const target = effective
+    const result = await openShell({ projectId: null, rootPath: '' }).catch(() => null)
+    if (!result?.success) {
+      setStartError(result?.error ?? 'Não foi possível abrir o terminal.')
+      return
+    }
+    setStartError('')
+    setSplit(splitPane(split, target, result.terminal.id, 'right'))
+    setSelected(result.terminal.id)
   }
 
   const openTerminal = async (request: {
@@ -306,24 +368,23 @@ export function FleetView({
             setSelected(NEW)
           }}
           starting={starting}
-          controls={
-            <>
-              {canTile && <TileButton />}
-              <HideTabsButton />
-            </>
-          }
+          onClose={setClosing}
+          onDragStart={setDragging}
+          onDragEnd={endDrag}
+          onDropBack={dropBack}
         />
       )}
-      {/* Without a header to hold it, the button floats, clear of "Copiar". */}
-      {(everythingHidden || (tiling && tabsHidden)) && (
-        <ShowBarsButton className="absolute right-24 top-1 z-20" />
-      )}
-      <main className="min-h-0 min-w-0 flex-1 bg-[#0f0f13]">
-        {tiling ? (
+      {/* Without a bar to hold it, the button floats, clear of "Copiar". */}
+      {tabsHidden && <ShowBarsButton className="absolute right-24 top-1 z-20" />}
+      <main className="relative min-h-0 min-w-0 flex-1 bg-[#0f0f13]">
+        {tiling && split ? (
           <TiledWorkspace
-            sessions={tileable}
+            sessions={splittable}
+            split={split}
             activeKey={effective}
             onActivate={setSelected}
+            onDragStart={setDragging}
+            onDragEnd={endDrag}
             runs={codeRuns}
             terminals={terminals}
             harnesses={harnesses}
@@ -331,13 +392,25 @@ export function FleetView({
             onApprove={approveAgent}
             onTerminalInput={terminalInput}
             onTerminalResize={terminalResize}
-            onNewTerminal={() => void openTerminal({ projectId: null, rootPath: '' })}
+            onNewTerminal={() => void addPane()}
             error={startError}
           />
         ) : (
           renderMain()
         )}
+        {dragging && dropSplit && <DropArea split={dropSplit} onDrop={dropOn} />}
       </main>
+      <ConfirmDialog
+        open={closing !== null}
+        title="Fechar este terminal?"
+        message="O que estiver rodando nele será encerrado."
+        confirmLabel="Fechar"
+        onCancel={() => setClosing(null)}
+        onConfirm={() => {
+          if (closing) void window.electronAPI.terminals.close(closing)
+          setClosing(null)
+        }}
+      />
     </div>
   )
 }

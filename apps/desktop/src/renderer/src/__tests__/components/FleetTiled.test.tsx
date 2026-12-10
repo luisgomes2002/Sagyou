@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, createEvent, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Project } from '@sagyou/core/types'
 import { FleetView } from '../../components/ai/FleetView'
@@ -7,7 +7,9 @@ import { useFleetLayout } from '../../components/ai/fleet/fleetLayout'
 import { retainFleetSelection } from '../../components/ai/fleet/fleetSelection'
 
 vi.mock('../../components/ai/AgentTerminal', () => ({
-  AgentTerminal: () => <pre data-testid="terminal" />,
+  AgentTerminal: ({ runId }: { runId?: string }) => (
+    <textarea data-testid="terminal" aria-label={runId} />
+  ),
   InteractiveTerminal: ({ runId, focused }: { runId: string; focused?: boolean }) => (
     <textarea data-testid="terminal" aria-label={runId} data-focused={String(!!focused)} />
   )
@@ -35,31 +37,22 @@ const shell = (n: number): { id: string; number: number; folder: string; started
 })
 
 let open: ReturnType<typeof vi.fn>
-let setPrefs: ReturnType<typeof vi.fn>
+let close: ReturnType<typeof vi.fn>
 
-function setup({
-  runs = [run],
-  shells = [shell(1)],
-  fleetTiled = true,
-  fleetHidden = NONE,
-  servers = [] as unknown[]
-} = {}): void {
+function setup({ runs = [run], shells = [shell(1)] } = {}): void {
   const off = (): ReturnType<typeof vi.fn> => vi.fn(() => vi.fn())
-  setPrefs = vi.fn().mockResolvedValue({})
   open = vi.fn().mockResolvedValue({ success: true, terminal: shell(9) })
+  close = vi.fn().mockResolvedValue({ success: true })
   window.electronAPI ??= {} as never
   window.electronAPI.desktop = {
-    getPrefs: vi.fn().mockResolvedValue({ fleetHidden, fleetTiled }),
-    setPrefs
+    getPrefs: vi.fn().mockResolvedValue({ fleetHidden: NONE }),
+    setPrefs: vi.fn().mockResolvedValue({})
   } as never
-  window.electronAPI.rcServers = {
-    list: vi.fn().mockResolvedValue({ supported: true, servers }),
-    onChanged: off()
-  } as never
+  window.electronAPI.rcServers = undefined as never
   window.electronAPI.terminals = {
     list: vi.fn().mockResolvedValue(shells),
     open,
-    close: vi.fn().mockResolvedValue({ success: true }),
+    close,
     onChanged: off()
   } as never
   window.electronAPI.ai ??= {} as never
@@ -79,6 +72,10 @@ function setup({
   } as never
 }
 
+const tab = (title: string): HTMLElement =>
+  within(screen.getByRole('navigation', { name: 'Sessões' })).getByRole('button', {
+    name: new RegExp(`^${title} `)
+  })
 const pane = (name: string): HTMLElement => screen.getByRole('group', { name: `Painel ${name}` })
 const panes = (): number => screen.queryAllByRole('group', { name: /^Painel / }).length
 const focused = (id: string): string | null =>
@@ -89,74 +86,123 @@ const press = (init: Parameters<typeof fireEvent.keyDown>[1]): void => {
   })
 }
 
+const data = { setData: vi.fn(), getData: vi.fn(), effectAllowed: '', dropEffect: '' }
+
+/** Drags `source` and lets it go over the terminal area, at a point of a 1000×800 box. */
+function drag(source: HTMLElement, x: number, y: number): void {
+  fireEvent.dragStart(source, { dataTransfer: data })
+  const area = screen.getByTestId('drop-area')
+  area.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 800 }) as DOMRect
+  for (const type of ['dragOver', 'drop'] as const) {
+    const event = createEvent[type](area, { dataTransfer: data })
+    Object.defineProperties(event, { clientX: { value: x }, clientY: { value: y } })
+    fireEvent(area, event)
+  }
+}
+
+async function onScreen(): Promise<void> {
+  render(<FleetView projects={projects} />)
+  await screen.findByRole('textbox', { name: 'run-1' })
+  await screen.findByRole('button', { name: /^Terminal 1 / })
+}
+
+/** The run on screen, with Terminal 1 dragged to its right. */
+async function sideBySide(): Promise<void> {
+  await onScreen()
+  drag(tab('Terminal 1'), 990, 400)
+}
+
 beforeEach(() => {
   retainFleetSelection(null)
-  useFleetLayout.setState({
-    hidden: NONE,
-    tiled: false,
-    tiling: false,
-    showingSession: false,
-    waiting: 0
-  })
+  useFleetLayout.setState({ hidden: NONE, tiling: false, showingSession: false, waiting: 0 })
   setup()
 })
 
-describe('lado a lado', () => {
-  it('o botão liga e desliga, e é lembrado', async () => {
-    setup({ fleetTiled: false })
-    const user = userEvent.setup()
-    render(<FleetView projects={projects} />)
-    const button = await screen.findByRole('button', { name: 'Lado a lado' })
-    expect(button).toHaveAttribute('aria-pressed', 'false')
-    expect(panes()).toBe(0)
-    await user.click(button)
-    expect(setPrefs).toHaveBeenLastCalledWith({ fleetTiled: true })
-    expect(panes()).toBe(2)
+describe('abas', () => {
+  it('só há o +, sem botões de layout', async () => {
+    await onScreen()
+    const names = within(screen.getByRole('navigation', { name: 'Sessões' }))
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? '')
+    expect(names.filter((name) => !name.includes(' — '))).toEqual([
+      'Fechar Terminal 1',
+      'Nova sessão'
+    ])
+    expect(screen.getByRole('button', { name: 'Nova sessão' })).toHaveTextContent('+')
   })
 
-  it('só aparece com duas ou mais sessões', async () => {
-    setup({ runs: [], shells: [shell(1)] })
-    render(<FleetView projects={projects} />)
-    expect(await screen.findByRole('textbox', { name: 'shell:1' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Lado a lado' })).toBeNull()
-    expect(panes()).toBe(0)
-  })
-
-  it('um painel por sessão, com × só no terminal comum, e o inspetor da sessão ativa', async () => {
+  it('o × da aba fecha o terminal, perguntando antes', async () => {
     const user = userEvent.setup()
-    render(<FleetView projects={projects} />)
-    await screen.findByRole('group', { name: 'Painel Terminal 1' })
-    expect(panes()).toBe(2)
-    expect(focused('run-1')).toBe('true')
-    expect(screen.getByRole('complementary', { name: 'Inspetor' })).toBeInTheDocument()
-    expect(
-      within(pane('Corrigir bug')).queryByRole('button', { name: 'Fechar terminal' })
-    ).toBeNull()
-
-    await user.click(screen.getByRole('textbox', { name: 'shell:1' }))
-    expect(focused('shell:1')).toBe('true')
-    expect(focused('run-1')).toBe('false')
-    expect(screen.queryByRole('complementary', { name: 'Inspetor' })).toBeNull()
-
-    await user.click(within(pane('Terminal 1')).getByRole('button', { name: 'Fechar terminal' }))
+    await onScreen()
+    await user.click(screen.getByRole('button', { name: 'Fechar Terminal 1' }))
     expect(screen.getByText('Fechar este terminal?')).toBeInTheDocument()
+    expect(close).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(close).toHaveBeenCalledWith('shell:1')
+  })
+})
+
+describe('lado a lado arrastando', () => {
+  it('nada se divide sozinho', async () => {
+    await onScreen()
+    expect(panes()).toBe(0)
+    expect(screen.getAllByTestId('terminal')).toHaveLength(1)
   })
 
-  it('Alt+setas muda o painel, Ctrl+Shift+M amplia e volta', async () => {
-    render(<FleetView projects={projects} />)
-    await screen.findByRole('group', { name: 'Painel Terminal 1' })
-    press({ key: 'ArrowRight', altKey: true })
+  it('arrastar uma aba para um lado divide a tela ali', async () => {
+    await sideBySide()
+    expect(panes()).toBe(2)
+    expect(pane('Corrigir bug').style.left).toBe('0%')
+    expect(pane('Terminal 1').style.left).toBe('50%')
     expect(focused('shell:1')).toBe('true')
+  })
+
+  it('para baixo, empilha', async () => {
+    await onScreen()
+    drag(tab('Terminal 1'), 500, 790)
+    expect(pane('Terminal 1').style.top).toBe('50%')
+    expect(pane('Terminal 1').style.width).toBe('100%')
+  })
+
+  it('o inspetor segue o painel de agente ativo, e a aprovação fica no painel dela', async () => {
+    setup({
+      runs: [{ ...run, approvals: [{ id: 'a1', name: 'delete_task', resumo: 'Apagar X' }] }]
+    })
+    const user = userEvent.setup()
+    await sideBySide()
+    expect(screen.queryByRole('complementary', { name: 'Inspetor' })).toBeNull()
+    expect(within(pane('Corrigir bug')).getByText(/Apagar X/)).toBeInTheDocument()
+    await user.click(screen.getByRole('textbox', { name: 'run-1' }))
+    expect(screen.getByRole('complementary', { name: 'Inspetor' })).toBeInTheDocument()
+  })
+
+  it('arrastar o título do painel de volta para as abas desfaz a divisão', async () => {
+    await sideBySide()
+    const title = within(pane('Terminal 1')).getByText('Terminal 1')
+    fireEvent.dragStart(title.parentElement!, { dataTransfer: data })
+    fireEvent.drop(screen.getByRole('navigation', { name: 'Sessões' }), { dataTransfer: data })
+    expect(panes()).toBe(0)
+    expect(close).not.toHaveBeenCalled()
+  })
+
+  it('escolher uma aba de fora mostra só ela; voltar a uma de dentro traz a divisão', async () => {
+    setup({ shells: [shell(1), shell(2)] })
+    const user = userEvent.setup()
+    await sideBySide()
+    await user.click(tab('Terminal 2'))
+    expect(panes()).toBe(0)
+    await user.click(tab('Corrigir bug'))
+    expect(panes()).toBe(2)
+  })
+
+  it('Alt+setas, Ctrl+Shift+M e Ctrl+Shift+Enter', async () => {
+    await sideBySide()
+    press({ key: 'ArrowLeft', altKey: true })
+    expect(focused('run-1')).toBe('true')
     press({ code: 'KeyM', ctrlKey: true, shiftKey: true })
     expect(panes()).toBe(1)
-    expect(pane('Terminal 1')).toBeInTheDocument()
     press({ code: 'KeyM', ctrlKey: true, shiftKey: true })
     expect(panes()).toBe(2)
-  })
-
-  it('Ctrl+Shift+Enter abre mais um terminal na pasta do usuário', async () => {
-    render(<FleetView projects={projects} />)
-    await screen.findByRole('group', { name: 'Painel Terminal 1' })
     await act(async () => {
       fireEvent.keyDown(window, { key: 'Enter', code: 'Enter', ctrlKey: true, shiftKey: true })
     })
@@ -164,33 +210,11 @@ describe('lado a lado', () => {
     expect(panes()).toBe(3)
   })
 
-  it('a aprovação aparece dentro do painel que a pediu, mesmo sem ser o ativo', async () => {
-    setup({
-      runs: [{ ...run, approvals: [{ id: 'a1', name: 'delete_task', resumo: 'Apagar X' }] }]
-    })
-    const user = userEvent.setup()
-    render(<FleetView projects={projects} />)
-    await screen.findByRole('group', { name: 'Painel Terminal 1' })
-    await user.click(screen.getByRole('textbox', { name: 'shell:1' }))
-    expect(within(pane('Corrigir bug')).getByText(/Apagar X/)).toBeInTheDocument()
-  })
-
-  it('com tudo escondido as linhas dos painéis somem', async () => {
-    setup({ fleetHidden: { sidebar: true, tabs: true, details: true } })
-    render(<FleetView projects={projects} />)
-    await screen.findByRole('button', { name: 'Mostrar barras' })
+  it('com tudo escondido os títulos somem', async () => {
+    await sideBySide()
+    press({ code: 'KeyF', ctrlKey: true, shiftKey: true })
     expect(panes()).toBe(2)
-    expect(screen.queryByRole('button', { name: 'Fechar terminal' })).toBeNull()
-  })
-
-  it('a aba de um servidor aparece sozinha', async () => {
-    setup({
-      servers: [{ projectId: 'p1', name: 'Um', state: 'running', enabled: true }]
-    })
-    const user = userEvent.setup()
-    render(<FleetView projects={projects} />)
-    await user.click(await screen.findByRole('button', { name: /^Servidor: Um/ }))
-    expect(panes()).toBe(0)
-    expect(useFleetLayout.getState().tiling).toBe(false)
+    expect(within(pane('Terminal 1')).queryByText('Terminal 1')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Mostrar barras' })).toBeInTheDocument()
   })
 })

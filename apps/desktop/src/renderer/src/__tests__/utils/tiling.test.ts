@@ -1,76 +1,87 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_PANES, neighbor, tileLayout, visiblePanes } from '../../components/ai/fleet/tiling'
+import {
+  MAX_PANES,
+  edgeAt,
+  leaves,
+  neighbor,
+  paneRects,
+  prune,
+  removePane,
+  splitPane,
+  type SplitNode
+} from '../../components/ai/fleet/tiling'
 
-const tiles = (count: number): [number, number, number][] =>
-  tileLayout(count).tiles.map((tile) => [tile.column, tile.row, tile.rowSpan])
+const alone = (key: string): SplitNode => ({ key })
+const rect = (node: SplitNode, key: string): number[] => {
+  const found = paneRects(node).find((pane) => pane.key === key)!
+  return [found.x, found.y, found.width, found.height]
+}
 
-describe('tileLayout', () => {
-  it('one pane takes everything, two sit side by side', () => {
-    expect(tileLayout(1)).toMatchObject({ columns: 1, rows: 1 })
-    expect(tileLayout(2)).toMatchObject({ columns: 2, rows: 1 })
-    expect(tiles(2)).toEqual([
-      [1, 1, 1],
-      [2, 1, 1]
-    ])
+describe('splitPane', () => {
+  it('splits the pane it was dropped on, on that side', () => {
+    const right = splitPane(alone('a'), 'a', 'b', 'right')!
+    expect(rect(right, 'a')).toEqual([0, 0, 50, 100])
+    expect(rect(right, 'b')).toEqual([50, 0, 50, 100])
+    const below = splitPane(right, 'b', 'c', 'bottom')!
+    expect(rect(below, 'b')).toEqual([50, 0, 50, 50])
+    expect(rect(below, 'c')).toEqual([50, 50, 50, 50])
+    expect(rect(below, 'a')).toEqual([0, 0, 50, 100])
+    expect(leaves(splitPane(alone('a'), 'a', 'b', 'left')!)).toEqual(['b', 'a'])
+    expect(leaves(splitPane(alone('a'), 'a', 'b', 'top')!)).toEqual(['b', 'a'])
   })
 
-  it('three: a tall one on the left and two stacked', () => {
-    expect(tileLayout(3)).toMatchObject({ columns: 2, rows: 2 })
-    expect(tiles(3)).toEqual([
-      [1, 1, 2],
-      [2, 1, 1],
-      [2, 2, 1]
-    ])
+  it('moves a pane already on screen instead of showing it twice', () => {
+    const two = splitPane(alone('a'), 'a', 'b', 'right')!
+    const moved = splitPane(two, 'a', 'b', 'bottom')!
+    expect(leaves(moved)).toEqual(['a', 'b'])
+    expect(rect(moved, 'b')).toEqual([0, 50, 100, 50])
   })
 
-  it('four in quarters, five and six in three columns', () => {
-    expect(tileLayout(4)).toMatchObject({ columns: 2, rows: 2 })
-    expect(tileLayout(5)).toMatchObject({ columns: 3, rows: 2 })
-    expect(tiles(5)[0]).toEqual([1, 1, 2])
-    expect(tiles(5)).toHaveLength(5)
-    expect(tileLayout(6)).toMatchObject({ columns: 3, rows: 2 })
-    expect(tiles(6).every(([, , span]) => span === 1)).toBe(true)
+  it('ignores a drop on itself and anything past six panes', () => {
+    expect(splitPane(alone('a'), 'a', 'a', 'left')).toEqual(alone('a'))
+    let node: SplitNode = alone('0')
+    for (let i = 1; i < MAX_PANES; i++) node = splitPane(node, '0', String(i), 'right')!
+    expect(leaves(node)).toHaveLength(6)
+    expect(splitPane(node, '0', 'x', 'right')).toBe(node)
   })
 })
 
-describe('visiblePanes', () => {
-  const keys = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+describe('removePane and prune', () => {
+  const three = splitPane(splitPane(alone('a'), 'a', 'b', 'right')!, 'b', 'c', 'bottom')!
 
-  it('shows every session up to six', () => {
-    expect(MAX_PANES).toBe(6)
-    expect(visiblePanes(keys.slice(0, 4), 'a', [])).toEqual(['a', 'b', 'c', 'd'])
+  it('gives the space back to the sibling', () => {
+    const two = removePane(three, 'b')!
+    expect(rect(two, 'c')).toEqual([50, 0, 50, 100])
+    expect(removePane(alone('a'), 'a')).toBeNull()
   })
 
-  it('past six, a clicked one takes the place of the last active', () => {
-    const first = visiblePanes(keys, 'a', [])
-    expect(first).toEqual(['a', 'b', 'c', 'd', 'e', 'f'])
-    expect(visiblePanes(keys, 'g', first, 'c')).toEqual(['a', 'b', 'g', 'd', 'e', 'f'])
-  })
-
-  it('keeps an active session visible even on the first look', () => {
-    expect(visiblePanes(keys, 'h', [])).toEqual(['a', 'b', 'c', 'd', 'e', 'h'])
-  })
-
-  it('refills the space of a session that ended', () => {
-    const before = ['a', 'b', 'g', 'd', 'e', 'f']
-    expect(
-      visiblePanes(
-        keys.filter((key) => key !== 'b'),
-        'a',
-        before
-      )
-    ).toEqual(['a', 'g', 'd', 'e', 'f', 'c'])
+  it('drops sessions that ended; a split of one is no split', () => {
+    expect(leaves(prune(three, ['a', 'c'])!)).toEqual(['a', 'c'])
+    expect(prune(three, ['c'])).toBeNull()
+    expect(prune(null, ['a'])).toBeNull()
+    expect(prune(three, ['a', 'b', 'c'])).toBe(three)
   })
 })
 
 describe('neighbor', () => {
-  it('moves by position and stays put at an edge', () => {
-    const three = tileLayout(3).tiles
-    expect(neighbor(three, 0, 'right')).toBe(1)
-    expect(neighbor(three, 1, 'down')).toBe(2)
-    expect(neighbor(three, 2, 'left')).toBe(0)
-    expect(neighbor(three, 0, 'left')).toBe(0)
-    expect(neighbor(three, 1, 'up')).toBe(1)
-    expect(neighbor(tileLayout(6).tiles, 4, 'up')).toBe(1)
+  const three = splitPane(splitPane(alone('a'), 'a', 'b', 'right')!, 'b', 'c', 'bottom')!
+
+  it('moves by where the panes are, and stays put at an edge', () => {
+    expect(neighbor(three, 'a', 'right')).toBe('b')
+    expect(neighbor(three, 'b', 'down')).toBe('c')
+    expect(neighbor(three, 'c', 'left')).toBe('a')
+    expect(neighbor(three, 'a', 'left')).toBe('a')
+    expect(neighbor(three, 'b', 'up')).toBe('b')
+  })
+})
+
+describe('edgeAt', () => {
+  const box = { left: 100, top: 100, width: 200, height: 100 }
+
+  it('picks the side the pointer is closest to', () => {
+    expect(edgeAt(box, 110, 150)).toBe('left')
+    expect(edgeAt(box, 290, 150)).toBe('right')
+    expect(edgeAt(box, 200, 105)).toBe('top')
+    expect(edgeAt(box, 200, 195)).toBe('bottom')
   })
 })

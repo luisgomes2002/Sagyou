@@ -1831,7 +1831,6 @@ app.whenReady().then(() => {
     // Anything off shape or range is normalized back to the default on save.
     if ('fleetHidden' in input)
       allowed.fleetHidden = input.fleetHidden as DesktopPrefs['fleetHidden']
-    if ('fleetTiled' in input) allowed.fleetTiled = input.fleetTiled as boolean
     if ('terminalTransparency' in input)
       allowed.terminalTransparency = input.terminalTransparency as boolean
     if ('terminalOpacity' in input) allowed.terminalOpacity = input.terminalOpacity as number

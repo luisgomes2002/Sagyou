@@ -11,10 +11,7 @@ const EVERYTHING: FleetHidden = { sidebar: true, tabs: true, details: true }
 
 interface FleetLayoutState {
   hidden: FleetHidden
-  /** Several terminals on screen at once ("Lado a lado"). */
-  tiled: boolean
-  toggleTiled: () => void
-  /** The grid is on screen now, so the pane shortcuts are the screen's, not the program's. */
+  /** A split is on screen, so the pane shortcuts are the screen's, not the program's. */
   tiling: boolean
   /** A session is on screen. Without one there is no terminal to give room to. */
   showingSession: boolean
@@ -34,7 +31,6 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
   }
   return {
     hidden: NOTHING,
-    tiled: false,
     tiling: false,
     toggleTiled: () => {
       const tiled = !get().tiled
@@ -48,7 +44,6 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
         ?.getPrefs()
         .then((prefs) => {
           if (prefs?.fleetHidden) set({ hidden: prefs.fleetHidden })
-          if (prefs) set({ tiled: prefs.fleetTiled === true })
         })
         .catch(() => {})
     },

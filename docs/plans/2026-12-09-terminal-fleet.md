@@ -381,3 +381,12 @@ export type HarnessContextResult =
 - [ ] Passo 4: mesmo comando e `npm run typecheck`. Esperado: PASSA
 - [ ] Passo 5: commit `feat(terminal-fleet): contexto ao vivo da sessão de agente`
 
+---
+
+## Mudança pedida pelo Luis depois da Task 14
+
+Poucos botões (só o + nas abas, × na aba do terminal) e lado a lado **arrastando**. Substitui a grade
+automática das Tasks 11 e 12: `tiling.ts` virou uma árvore de divisões (`splitPane`, `removePane`,
+`prune`, `paneRects`, `neighbor`, `edgeAt`), há `DropArea.tsx`, e a preferência `fleetTiled` saiu.
+Testes em `utils/tiling.test.ts` e `components/FleetTiled.test.tsx`.
+

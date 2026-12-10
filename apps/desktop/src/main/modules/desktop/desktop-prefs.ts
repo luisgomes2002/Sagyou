@@ -17,8 +17,6 @@ export interface DesktopPrefs {
   trayNoticeShown: boolean
   /** What the Sessões de código screen hides, to give the terminal room. */
   fleetHidden: FleetHidden
-  /** Several terminals on screen at once. */
-  fleetTiled: boolean
   /** See-through terminal background; the window is only created so on the next launch. */
   terminalTransparency: boolean
   /** Percentage of the terminal background that is painted, 50–100. */
@@ -60,7 +58,6 @@ export function defaultDesktopPrefs(platform: NodeJS.Platform): DesktopPrefs {
     lockOnSystemLock: true,
     trayNoticeShown: false,
     fleetHidden: { sidebar: false, tabs: false, details: false },
-    fleetTiled: false,
     terminalTransparency: false,
     terminalOpacity: 100
   }
@@ -92,7 +89,6 @@ export function normalizeDesktopPrefs(raw: unknown, platform: NodeJS.Platform): 
     lockOnSystemLock: bool('lockOnSystemLock'),
     trayNoticeShown: bool('trayNoticeShown'),
     fleetHidden: normalizeFleetHidden(value.fleetHidden),
-    fleetTiled: bool('fleetTiled'),
     terminalTransparency: bool('terminalTransparency'),
     terminalOpacity: validOpacity(value.terminalOpacity)
       ? (value.terminalOpacity as number)

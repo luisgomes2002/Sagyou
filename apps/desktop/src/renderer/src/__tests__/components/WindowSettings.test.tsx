@@ -14,7 +14,6 @@ const base: View = {
   fleetHidden: { sidebar: false, tabs: false, details: false },
   terminalTransparency: false,
   terminalOpacity: 100,
-  fleetTiled: false,
   terminalTransparencySupported: true,
   terminalTransparencyActive: false
 }
