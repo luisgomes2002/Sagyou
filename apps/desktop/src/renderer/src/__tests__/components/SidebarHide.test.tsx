@@ -119,4 +119,3 @@ describe('barra lateral recolhível', () => {
     expect(sidebarMode(away, 'board')).toBe('full')
   })
 })
-
