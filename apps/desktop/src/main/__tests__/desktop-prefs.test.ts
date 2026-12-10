@@ -12,6 +12,7 @@ import {
 } from '../modules/desktop/desktop-prefs'
 
 const NEW_DEFAULTS = {
+  fleetTiled: false,
   fleetHidden: { sidebar: false, tabs: false, details: false },
   terminalTransparency: false,
   terminalOpacity: 100
@@ -132,6 +133,12 @@ describe('desktop prefs', () => {
       fleetHidden: { sidebar: true },
       closeToTray: true
     })
+  })
+
+  it('reads a tiling choice that is not a boolean as off', () => {
+    write(JSON.stringify({ fleetTiled: 'sim' }))
+    expect(loadDesktopPrefs(dir, false, 'win32').fleetTiled).toBe(false)
+    expect(saveDesktopPrefs(dir, false, 'win32', { fleetTiled: true }).fleetTiled).toBe(true)
   })
 
   it('offers transparency on Windows and Linux, never on macOS', () => {

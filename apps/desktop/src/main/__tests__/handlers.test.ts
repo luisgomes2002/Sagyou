@@ -214,6 +214,7 @@ describe('motor na bandeja', () => {
       lockOnSystemLock: true,
       trayNoticeShown: false,
       fleetHidden: { sidebar: false, tabs: false, details: false },
+      fleetTiled: false,
       terminalTransparency: false,
       terminalOpacity: 100
     })

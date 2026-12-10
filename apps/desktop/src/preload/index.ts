@@ -335,6 +335,7 @@ export const api = {
       closeToTray?: boolean
       idleLockMinutes?: 0 | 5 | 15 | 30 | 60
       fleetHidden?: { sidebar: boolean; tabs: boolean; details: boolean }
+      fleetTiled?: boolean
       terminalTransparency?: boolean
       terminalOpacity?: number
       lockOnSystemLock?: boolean

@@ -1,6 +1,6 @@
 # Plano de implementação: terminal com mais espaço, terminal comum e fundo transparente
 
-Status: draft (Tasks 11 a 14 aguardam aprovação; 1 a 10 aprovadas por Luis on 2026-12-09)
+Status: approved by Luis on 2026-12-09
 Spec: docs/specs/2026-12-09-terminal-fleet.md
 Branch: feature/terminal-fleet
 

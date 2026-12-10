@@ -11,6 +11,9 @@ const EVERYTHING: FleetHidden = { sidebar: true, tabs: true, details: true }
 
 interface FleetLayoutState {
   hidden: FleetHidden
+  /** Several terminals on screen at once ("Lado a lado"). */
+  tiled: boolean
+  toggleTiled: () => void
   /** A session is on screen. Without one there is no terminal to give room to. */
   showingSession: boolean
   /** Sessions waiting for an answer, told on the button that brings the bars back. */
@@ -29,6 +32,12 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
   }
   return {
     hidden: NOTHING,
+    tiled: false,
+    toggleTiled: () => {
+      const tiled = !get().tiled
+      set({ tiled })
+      void window.electronAPI.desktop?.setPrefs({ fleetTiled: tiled })
+    },
     showingSession: false,
     waiting: 0,
     load: () => {
@@ -36,6 +45,7 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
         ?.getPrefs()
         .then((prefs) => {
           if (prefs?.fleetHidden) set({ hidden: prefs.fleetHidden })
+          if (prefs) set({ tiled: prefs.fleetTiled === true })
         })
         .catch(() => {})
     },
