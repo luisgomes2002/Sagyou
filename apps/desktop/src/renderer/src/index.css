@@ -383,3 +383,8 @@ html[data-see-through='true'] .see-through {
   background-color: transparent !important;
 }
 
+
+/* xterm.css paints this pure black; the theme's own colour is painted above it. */
+.terminal-surface .xterm .xterm-viewport {
+  background-color: transparent;
+}

@@ -173,6 +173,14 @@ describe('só o terminal deixa ver através', () => {
     expect(attribute()).toBeNull()
   })
 
+  // xterm.css paints its viewport pure black, which hid everything behind the window.
+  it('o preto fixo do xterm não cobre o fundo', () => {
+    const css = readFileSync(join(__dirname, '../../index.css'), 'utf-8').replace(/\r\n/g, '\n')
+    expect(css).toContain(
+      '.terminal-surface .xterm .xterm-viewport {\n  background-color: transparent;\n}'
+    )
+  })
+
   it('o CSS só esvazia o que está marcado', () => {
     const css = readFileSync(join(__dirname, '../../index.css'), 'utf-8').replace(/\r\n/g, '\n')
     expect(css).toContain("html[data-see-through='true'] .see-through")

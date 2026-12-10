@@ -8,9 +8,9 @@ vi.mock('electron', () => ({
     constructor(options: Record<string, unknown>) {
       created.push(options)
     }
-    on(): void {}
-    loadFile(): void {}
-    loadURL(): void {}
+    on = vi.fn()
+    loadFile = vi.fn()
+    loadURL = vi.fn()
   },
   shell: { openExternal: vi.fn() }
 }))
