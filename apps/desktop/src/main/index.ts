@@ -33,7 +33,7 @@ import {
   rmSync,
   constants
 } from 'fs'
-import { homedir, hostname } from 'os'
+import { homedir, hostname, release } from 'os'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
 import { readFile } from 'fs/promises'
@@ -67,6 +67,10 @@ import {
   type HarnessId
 } from './modules/agent/harness-adapter'
 import { detectHarnessModel } from './modules/agent/harness-model'
+import {
+  createHarnessContextReader,
+  type HarnessContextResult
+} from './modules/agent/harness-context'
 import {
   collectAgentPatch,
   agentPatchPreview,
@@ -166,6 +170,8 @@ import { autoUpdater } from 'electron-updater'
 import {
   loadDesktopPrefs,
   saveDesktopPrefs,
+  terminalBackgrounds,
+  usableBackground,
   type DesktopPrefs,
   type DesktopPrefsView
 } from './modules/desktop/desktop-prefs'
@@ -216,6 +222,9 @@ import {
   type RcProject
 } from './modules/remote/rc-manager'
 import { rcServerList, registerRcServerHandlers } from './handlers/rc-servers'
+import { registerShellTerminalHandlers } from './handlers/shell-terminals'
+import { createRelaunch } from './modules/desktop/relaunch'
+import { createShellTerminals, type ShellTerminals } from './modules/terminal/shell-terminals'
 import { createShutdown } from './modules/remote/shutdown'
 import {
   createRemoteCards,
@@ -245,6 +254,7 @@ let rendererHasData = false
 let remoteService: RemoteService | null = null
 // The Remote Control servers (modules/remote/rc-manager.ts); created with the service.
 let rcManager: RcManager | null = null
+let shellTerminals: ShellTerminals | null = null
 // Removing the Sagyou password takes the PC out of the controlled mode (set with the service).
 let disableRemoteForNoPassword: () => void = () => {}
 
@@ -1425,13 +1435,22 @@ let isQuitting = false
 const LOGIN_ITEM_ARG = '--hidden'
 
 /** What Configurações shows: this machine's prefs plus what the OS knows. */
+// Set when the window is created: it cannot change on a live window.
+let windowBackground: DesktopPrefs['terminalBackground'] = 'solid'
+
 function desktopPrefsView(): DesktopPrefsView {
   const prefs = desktopPrefs ?? loadDesktopPrefs(app.getPath('userData'), is.dev, process.platform)
   const openAtLogin =
     process.platform === 'win32'
       ? app.getLoginItemSettings({ args: [LOGIN_ITEM_ARG] }).openAtLogin
       : false
-  return { ...prefs, platform: process.platform, openAtLogin }
+  return {
+    ...prefs,
+    platform: process.platform,
+    openAtLogin,
+    terminalBackgrounds: terminalBackgrounds(process.platform, release()),
+    terminalBackgroundActive: windowBackground
+  }
 }
 
 function updateDesktopPrefs(patch: Partial<DesktopPrefs>): DesktopPrefs {
@@ -1505,7 +1524,13 @@ function lockAppNow(): void {
 }
 
 function createWindow(): void {
+  windowBackground = usableBackground(
+    desktopPrefs?.terminalBackground ?? 'solid',
+    process.platform,
+    release()
+  )
   managedWindow = createManagedWindow({
+    background: windowBackground,
     preloadPath: join(__dirname, '../preload/index.js'),
     productionPagePath: join(__dirname, '../renderer/index.html'),
     icon,
@@ -1523,6 +1548,14 @@ function createWindow(): void {
 }
 
 app.commandLine.appendSwitch('lang', 'pt-BR')
+// A see-through window on Linux needs this switch, which only counts before `ready`.
+if (
+  process.platform === 'linux' &&
+  loadDesktopPrefs(app.getPath('userData'), is.dev, process.platform).terminalBackground ===
+    'transparent'
+) {
+  app.commandLine.appendSwitch('enable-transparent-visuals')
+}
 
 // One app per user: a second launch (shortcut, Start menu, login item) shows
 // the running window. Off in dev, whose userData folder on Windows is the
@@ -1811,6 +1844,12 @@ app.whenReady().then(() => {
     if ('idleLockMinutes' in input)
       allowed.idleLockMinutes = input.idleLockMinutes as DesktopPrefs['idleLockMinutes']
     if ('lockOnSystemLock' in input) allowed.lockOnSystemLock = input.lockOnSystemLock as boolean
+    // Anything off shape or range is normalized back to the default on save.
+    if ('fleetHidden' in input)
+      allowed.fleetHidden = input.fleetHidden as DesktopPrefs['fleetHidden']
+    if ('terminalBackground' in input)
+      allowed.terminalBackground = input.terminalBackground as DesktopPrefs['terminalBackground']
+    if ('terminalOpacity' in input) allowed.terminalOpacity = input.terminalOpacity as number
     updateDesktopPrefs(allowed)
     return desktopPrefsView()
   })
@@ -1976,6 +2015,57 @@ app.whenReady().then(() => {
     },
     log
   })
+  // Plain terminals of the Sessões de código screen, after protectDataIpc: no MCP,
+  // worktree or archive (spec docs/specs/2026-12-09-terminal-fleet.md).
+  shellTerminals = createShellTerminals({
+    platform: process.platform,
+    env: process.env,
+    homeDir: homedir(),
+    findProject: (id) => {
+      const project = listProjectCodeRoots().find((item) => item.id === id)
+      return project ? { ...project, archived: project.archivedAt !== null } : null
+    },
+    fileExists: existsSync,
+    isDirectory: (path) => {
+      try {
+        return statSync(path).isDirectory()
+      } catch {
+        return false
+      }
+    },
+    now: () => Date.now(),
+    newId: () => randomUUID(),
+    onOutput: (id, chunk) => sendToRenderer('terminal:output', { id, chunk }),
+    onExit: (id) => sendToRenderer('terminal:exit', { id }),
+    onChanged: () => sendToRenderer('terminal:changed', shellTerminals?.list() ?? []),
+    log: (event, data) => log.info('pty', event, data)
+  })
+  registerShellTerminalHandlers(ipcMain, shellTerminals, {
+    canOpen: () => Boolean(mainWindow?.isVisible() && mainWindow.isFocused())
+  })
+
+  // "Reiniciar agora" of Configurações → Aparência, in the order of an update install.
+  const relaunchApp = createRelaunch({
+    stopAgentTimers: async () => {
+      runTimersStoppedForQuit = true
+      await Promise.race([
+        runTaskTimers.stopEverything(),
+        new Promise((resolve) => setTimeout(resolve, 3000))
+      ])
+    },
+    flush: () => managedWindow?.flushForInstall() ?? Promise.resolve(false),
+    allowClose: () => managedWindow?.allowCloseForInstall(true),
+    relaunch: (options) => app.relaunch(options),
+    quit: () => app.quit(),
+    abort: () => {
+      runTimersStoppedForQuit = false
+      managedWindow?.abortInstall()
+    },
+    argv: process.argv,
+    appImage: process.env.APPIMAGE
+  })
+  ipcMain.handle('desktop:relaunch', () => relaunchApp())
+
   // Remote control (spec docs/specs/2026-11-03-controle-remoto-app.md).
   {
     const remoteFile = remoteConfigFileName(is.dev)
@@ -2626,6 +2716,21 @@ app.whenReady().then(() => {
     }
   )
 
+  // What a running session has loaded and used, for the inspector: names and paths
+  // from the CLI's own transcript, read a bit more on each call.
+  const harnessContext = createHarnessContextReader()
+  ipcMain.handle('ai:code-agent:context', (_, runId: unknown): HarnessContextResult => {
+    const run = typeof runId === 'string' ? codeRuns.get(runId) : undefined
+    harnessContext.keep([...codeRuns.keys()])
+    if (!run) return { support: 'none' }
+    return harnessContext.read({
+      id: run.id,
+      harness: run.harness,
+      cwd: run.worktreeDir ?? run.dir,
+      startedAt: run.startedAt
+    })
+  })
+
   // Read-only reconnect: return the bounded buffer of an existing PTY without
   // creating a process or exposing an executable selection to the renderer.
   ipcMain.handle('ai:code-agent:terminal-reconnect', (_, runId: string) => {
@@ -2895,6 +3000,7 @@ app.on('before-quit', (event) => {
   syncEngine?.stop()
   // The servers this Sagyou started end with it; none starts from here on.
   rcManager?.stopAll('quit')
+  shellTerminals?.closeAll()
   stopCodeAgent()
 })
 

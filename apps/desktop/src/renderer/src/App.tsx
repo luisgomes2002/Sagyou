@@ -36,6 +36,7 @@ import { ExcelExportModal } from './components/modals/ExcelExportModal'
 import { ExternalApprovalDialog } from './components/modals/ExternalApprovalDialog'
 import { ProjectLinksDropdown } from './components/ProjectLinksDropdown'
 import { SearchModal } from './components/modals/SearchModal'
+import { useTerminalAppearance } from './hooks/useTerminalAppearance'
 import { SprintBadge } from './components/SprintBadge'
 import { TaskModal } from './components/modals/TaskModal'
 import { ProjectModal } from './components/modals/ProjectModal'
@@ -57,6 +58,7 @@ import { useLoadOnFirstUnlock } from './hooks/useLoadOnFirstUnlock'
 import { isDataLocked, setDataLocked } from './services/lockState'
 import type { GlobalSearchHit } from '../../main/modules/search/global-search-query'
 import { retainFleetSelection } from './components/ai/fleet/fleetSelection'
+import { sidebarMode, useFleetLayout } from './components/ai/fleet/fleetLayout'
 import { serverSessionKey } from './utils/rcServers'
 
 interface TaskModalState {
@@ -267,9 +269,10 @@ export default function App() {
   const [restoreSyncOpen, setRestoreSyncOpen] = useState(false)
   // Count of live code-agent runs (supports N concurrent agents in different dirs).
   const [codeAgentRunCount, setCodeAgentRunCount] = useState(0)
+  const sidebar = useFleetLayout((state) => sidebarMode(state, activeView))
 
   const enabledFeatures = featurePreferences ?? ALL_FEATURE_IDS
-  const saveFeaturePreferences = (features: FeatureId[]) => {
+  const saveFeaturePreferences = (features: FeatureId[]): void => {
     setFeaturePreferences(features)
   }
 
@@ -327,6 +330,13 @@ export default function App() {
   useAppLock(() => setSecurityState('locked'), finishUnlock)
 
   useLoadOnFirstUnlock(securityState === 'unlocked', loadData)
+
+  // The collapsed sidebar is remembered on this PC and holds on every screen.
+  useEffect(() => {
+    if (securityState !== 'unlocked') return
+    useFleetLayout.getState().load()
+    useTerminalAppearance.getState().load()
+  }, [securityState])
 
   useEffect(() => {
     if (!isLoaded || securityState !== 'unlocked') return
@@ -690,50 +700,54 @@ export default function App() {
   }
 
   return (
-    <div className="flex flex-col h-screen overflow-hidden bg-[#0b0b0f]">
+    <div className="see-through flex flex-col h-screen overflow-hidden bg-[#0b0b0f]">
       <TitleBar />
 
       <div className="flex flex-1 overflow-hidden">
-        <Sidebar
-          projects={projects}
-          activeProjectId={activeProjectId}
-          activeView={activeView}
-          onSelectProject={(id) => {
-            setSearchTarget(null)
-            setFinancialSearchTarget(null)
-            setActiveProject(id)
-            if (
-              activeView !== 'board' &&
-              activeView !== 'canvas' &&
-              activeView !== 'files' &&
-              activeView !== 'ai'
-            )
-              setActiveView('board')
-            setSprintFilter(null)
-          }}
-          onChangeView={(view) => {
-            setSearchTarget(null)
-            setFinancialSearchTarget(null)
-            // From the sidebar, the guide opens on its first article and settings on Geral.
-            setGuideArticleId(undefined)
-            setSettingsSection('geral')
-            setActiveView(view)
-          }}
-          onOpenSearch={() => setSearchOpen(true)}
-          onNewProject={handleNewProject}
-          onEditProject={handleEditProject}
-          onMoveProject={moveProject}
-          onDeleteProject={handleDeleteProject}
-          onArchiveProject={archiveProject}
-          onUnarchiveProject={unarchiveProject}
-          onExportBackup={handleExportBackup}
-          onOpenBackupFolder={handleOpenBackupFolder}
-          onImportBackup={handleImportBackup}
-          onImportAI={handleImportAI}
-          onExportExcel={() => setExcelExportOpen(true)}
-          enabledFeatures={enabledFeatures}
-          codeAgentRunCount={codeAgentRunCount}
-        />
+        {sidebar !== 'none' && (
+          <Sidebar
+            collapsed={sidebar === 'icons'}
+            onToggleCollapse={() => useFleetLayout.getState().toggle('sidebar')}
+            projects={projects}
+            activeProjectId={activeProjectId}
+            activeView={activeView}
+            onSelectProject={(id) => {
+              setSearchTarget(null)
+              setFinancialSearchTarget(null)
+              setActiveProject(id)
+              if (
+                activeView !== 'board' &&
+                activeView !== 'canvas' &&
+                activeView !== 'files' &&
+                activeView !== 'ai'
+              )
+                setActiveView('board')
+              setSprintFilter(null)
+            }}
+            onChangeView={(view) => {
+              setSearchTarget(null)
+              setFinancialSearchTarget(null)
+              // From the sidebar, the guide opens on its first article and settings on Geral.
+              setGuideArticleId(undefined)
+              setSettingsSection('geral')
+              setActiveView(view)
+            }}
+            onOpenSearch={() => setSearchOpen(true)}
+            onNewProject={handleNewProject}
+            onEditProject={handleEditProject}
+            onMoveProject={moveProject}
+            onDeleteProject={handleDeleteProject}
+            onArchiveProject={archiveProject}
+            onUnarchiveProject={unarchiveProject}
+            onExportBackup={handleExportBackup}
+            onOpenBackupFolder={handleOpenBackupFolder}
+            onImportBackup={handleImportBackup}
+            onImportAI={handleImportAI}
+            onExportExcel={() => setExcelExportOpen(true)}
+            enabledFeatures={enabledFeatures}
+            codeAgentRunCount={codeAgentRunCount}
+          />
+        )}
 
         <main className="flex-1 flex flex-col overflow-hidden">
           <UpdateBanner />

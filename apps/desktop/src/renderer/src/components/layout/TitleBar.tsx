@@ -53,8 +53,9 @@ export function TitleBar() {
       )}
 
       {/* Título (centro) */}
-      <div className="flex-1 flex items-center justify-center pointer-events-none">
+      <div className="flex-1 flex items-baseline justify-center pointer-events-none">
         <span className="text-xs font-medium text-[#999999]">Sagyou</span>
+        <span className="ml-1.5 text-[10px] text-[#8a8a92]">v{__APP_VERSION__}</span>
       </div>
 
       {/* Windows / Linux: botões à direita */}

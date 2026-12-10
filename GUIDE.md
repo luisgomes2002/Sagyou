@@ -587,8 +587,15 @@ Não "simplifique" nenhuma destas sem ler o comentário que as acompanha:
   usam `AppView`/`NavTarget` de `navigation.ts`. Os artigos "Como a sincronização se
   comporta" e "As chaves da sincronização" vivem no core (`sync/guide.ts`), porque o
   celular mostra o mesmo texto; os exemplos de chave são falsos e nunca copiáveis.
-- **As sessões do Fleet ficam em abas no topo.** `SessionTabs` só navega entre runs;
-  o xterm vivo continua com `liveTerminals.ts` quando a aba muda.
+- **As sessões do Fleet ficam em abas no topo** (só as abas e um `+`). Há três tipos:
+  agente, terminal comum (`shell:<uuid>`) e servidor Remote Control. O xterm vivo
+  continua com `liveTerminals.ts` quando a aba muda ou a tela é dividida.
+- **O terminal comum não é um agente** (`main/modules/terminal/`, canais `terminal:*`):
+  sem MCP, worktree, handoff ou arquivo. ⚠️ A tela nunca escolhe o programa nem uma
+  pasta livre, e nada do que passa nele vai para log, memória, backup ou sync.
+- **Fundo transparente/fosco é opção da janela**, só ao criá-la. Quem deixa ver
+  através é o que tem a classe `see-through`, com uma sessão na tela; toda barra
+  pinta o próprio fundo.
 - **`AiMemory.sourceConversationId` foi removido** (1.15.0): bancos existentes
   mantêm a coluna `memory.source_conversation_id` sem uso, para não reconstruir a
   tabela, e um banco novo já nasce sem ela. `AgentRunMeta.convId` foi removido: linha antiga só com `convId` é lida sem

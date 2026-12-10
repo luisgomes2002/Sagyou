@@ -1,0 +1,22 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Sagyou transparency check</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; }
+  body { display: flex; flex-direction: column; font: 14px sans-serif; color: #d3d7cf; }
+  header { background: #121216; padding: 8px 12px; display: flex; gap: 8px; -webkit-app-region: drag; }
+  header span { flex: 1; }
+  button { -webkit-app-region: no-drag; }
+  main { flex: 1; background: rgba(16, 16, 20, 0.5); padding: 16px; font: 13px monospace; }
+</style>
+<header>
+  <span><b id="kind"></b> · arraste esta barra, as bordas e os cantos</span>
+  <button onclick="send('minimize')">Minimizar</button>
+  <button onclick="send('maximize')">Maximizar / restaurar</button>
+  <button onclick="send('close')">Fechar</button>
+</header>
+<main>$ o que está atrás da janela deve aparecer, e este texto continua nítido</main>
+<script>
+  document.getElementById('kind').textContent = new URLSearchParams(location.search).get('kind') || ''
+  const send = (action) => require('electron').ipcRenderer.send('proto', action)
+</script>

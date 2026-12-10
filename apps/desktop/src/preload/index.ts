@@ -13,6 +13,9 @@ import type { UpdateStatus } from '../main/modules/update/app-updater'
 import type { McpExternalStatus } from '../main/modules/agent/mcp-external'
 import type { McpExternalIssued } from '../main/handlers/mcp-external'
 import type { DesktopPrefsView } from '../main/modules/desktop/desktop-prefs'
+import type { ShellOpenResult, ShellTerminalView } from '../main/modules/terminal/shell-terminals'
+import type { ShellTerminalResult } from '../main/handlers/shell-terminals'
+import type { HarnessContextResult } from '../main/modules/agent/harness-context'
 import type {
   GlobalSearchHit,
   GlobalSearchLookup,
@@ -288,14 +291,58 @@ export const api = {
       }
     }
   },
+  // Plain terminals of this PC (Sessões de código). Ids are `shell:<uuid>`.
+  terminals: {
+    list: (): Promise<ShellTerminalView[]> => ipcRenderer.invoke('terminal:list'),
+    /** Main picks the shell; the folder is the user's home or an active code root. */
+    open: (request: { projectId: string | null; rootPath: string }): Promise<ShellOpenResult> =>
+      ipcRenderer.invoke('terminal:open', request),
+    input: (id: string, data: string): Promise<ShellTerminalResult> =>
+      ipcRenderer.invoke('terminal:input', id, data),
+    resize: (id: string, cols: number, rows: number): Promise<ShellTerminalResult> =>
+      ipcRenderer.invoke('terminal:resize', id, cols, rows),
+    reconnect: (
+      id: string
+    ): Promise<{ success: boolean; log?: string; cols?: number; rows?: number; error?: string }> =>
+      ipcRenderer.invoke('terminal:reconnect', id),
+    close: (id: string): Promise<ShellTerminalResult> => ipcRenderer.invoke('terminal:close', id),
+    onChanged: (cb: (list: ShellTerminalView[]) => void) => {
+      const handler = (_: Electron.IpcRendererEvent, list: ShellTerminalView[]): void => cb(list)
+      ipcRenderer.on('terminal:changed', handler)
+      return (): void => {
+        ipcRenderer.removeListener('terminal:changed', handler)
+      }
+    },
+    onOutput: (cb: (data: { id: string; chunk: string }) => void) => {
+      const handler = (_: Electron.IpcRendererEvent, data: { id: string; chunk: string }): void =>
+        cb(data)
+      ipcRenderer.on('terminal:output', handler)
+      return (): void => {
+        ipcRenderer.removeListener('terminal:output', handler)
+      }
+    },
+    onExit: (cb: (data: { id: string }) => void) => {
+      const handler = (_: Electron.IpcRendererEvent, data: { id: string }): void => cb(data)
+      ipcRenderer.on('terminal:exit', handler)
+      return (): void => {
+        ipcRenderer.removeListener('terminal:exit', handler)
+      }
+    }
+  },
   // This machine's tray, startup and automatic-lock preferences.
   desktop: {
     getPrefs: (): Promise<DesktopPrefsView> => ipcRenderer.invoke('desktop:prefs:get'),
     setPrefs: (patch: {
       closeToTray?: boolean
       idleLockMinutes?: 0 | 5 | 15 | 30 | 60
+      fleetHidden?: { sidebar: boolean; tabs: boolean; details: boolean }
+      terminalBackground?: 'solid' | 'transparent' | 'acrylic'
+      terminalOpacity?: number
       lockOnSystemLock?: boolean
     }): Promise<DesktopPrefsView> => ipcRenderer.invoke('desktop:prefs:set', patch),
+    /** Saves and restarts, for what only applies to a new window. */
+    relaunch: (): Promise<{ success: boolean; error?: string }> =>
+      ipcRenderer.invoke('desktop:relaunch'),
     setOpenAtLogin: (on: boolean): Promise<DesktopPrefsView> =>
       ipcRenderer.invoke('desktop:open-at-login:set', on)
   },
@@ -585,6 +632,9 @@ export const api = {
         /** All live runs, for multi-agent support. `runs.length > 0` replaces `running`. */
         runs: CodeRunSummary[]
       }> => ipcRenderer.invoke('ai:code-agent:status'),
+      /** What a running session has loaded and used (names and paths only). */
+      context: (runId: string): Promise<HarnessContextResult> =>
+        ipcRenderer.invoke('ai:code-agent:context', runId),
       // What a run changed. Accepts optional runId to target a specific run;
       // without it uses the first active run's base.
       diff: (

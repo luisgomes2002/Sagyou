@@ -1,4 +1,4 @@
-import { act, render, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const xterm = vi.hoisted(() => {
@@ -15,11 +15,27 @@ const xterm = vi.hoisted(() => {
     onData: ReturnType<typeof vi.fn>
     getSelection: ReturnType<typeof vi.fn>
     scrollToLine: ReturnType<typeof vi.fn>
+    focus: ReturnType<typeof vi.fn>
+    selectAll: ReturnType<typeof vi.fn>
+    clearSelection: ReturnType<typeof vi.fn>
+    attachCustomKeyEventHandler: ReturnType<typeof vi.fn>
+    options: Record<string, unknown>
+    key: (event: Partial<KeyboardEvent>) => boolean
     buffer: { active: { viewportY: number; baseY: number } }
   }> = []
   let input: ((data: string) => void) | undefined
   const Terminal = vi.fn(function (options: { cols?: number; rows?: number }) {
+    let keys: ((event: KeyboardEvent) => boolean) | undefined
     const instance = {
+      options: options as Record<string, unknown>,
+      focus: vi.fn(),
+      selectAll: vi.fn(),
+      clearSelection: vi.fn(),
+      attachCustomKeyEventHandler: vi.fn((handler: (event: KeyboardEvent) => boolean) => {
+        keys = handler
+      }),
+      key: (event: Partial<KeyboardEvent>) =>
+        keys!({ type: 'keydown', preventDefault: () => {}, ...event } as KeyboardEvent),
       cols: options.cols ?? 80,
       rows: options.rows ?? 24,
       write: vi.fn((_data: string, callback?: () => void) => callback?.()),
@@ -55,6 +71,7 @@ vi.mock('@xterm/xterm/css/xterm.css', () => ({}))
 
 import { AgentTerminal } from '../../components/ai/AgentTerminal'
 import { disposeAllLiveTerminals } from '../../components/ai/liveTerminals'
+import { useFleetLayout } from '../../components/ai/fleet/fleetLayout'
 
 class ResizeObserverMock {
   observe = vi.fn()
@@ -171,5 +188,114 @@ describe('AgentTerminal', () => {
 
     act(() => emitExit({ runId: 'run-owned', code: 0 }))
     expect(terminal.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('looks like a Linux terminal: monospace stack, Tango colours, no window chrome', () => {
+    const { container } = render(<AgentTerminal {...props('run-owned')} />)
+    const options = xterm.instances[0].options
+    expect(options.fontFamily).toBe(
+      '"JetBrains Mono", "Ubuntu Mono", "DejaVu Sans Mono", "Liberation Mono", "Cascadia Mono", Consolas, monospace'
+    )
+    expect(options.fontSize).toBe(13)
+    expect(options.lineHeight).toBe(1.2)
+    expect(options.theme).toMatchObject({
+      background: '#101014',
+      foreground: '#d3d7cf',
+      cursor: '#d3d7cf',
+      selectionBackground: '#4a4a55',
+      black: '#2e3436',
+      red: '#cc0000',
+      green: '#4e9a06',
+      blue: '#3465a4',
+      white: '#d3d7cf',
+      brightBlack: '#555753',
+      brightWhite: '#eeeeec'
+    })
+    expect(container.querySelector('.rounded-full')).toBeNull()
+    expect(container.querySelector('.terminal-surface')).not.toBeNull()
+    expect(screen.queryByText(/terminal: ativo/)).toBeNull()
+  })
+
+  it('copies the selection, or everything when nothing is selected', async () => {
+    const writeText = vi.fn()
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    render(<AgentTerminal {...props('run-owned')} />)
+    const terminal = xterm.instances[0]
+
+    terminal.getSelection.mockReturnValue('só isto')
+    fireEvent.click(screen.getByRole('button', { name: 'Copiar seleção ou conteúdo do terminal' }))
+    expect(writeText).toHaveBeenLastCalledWith('só isto')
+    expect(terminal.selectAll).not.toHaveBeenCalled()
+
+    terminal.getSelection.mockReturnValueOnce('').mockReturnValue('tela inteira\n\n')
+    act(() => {
+      terminal.key({ ctrlKey: true, shiftKey: true, code: 'KeyC' })
+    })
+    expect(terminal.selectAll).toHaveBeenCalled()
+    expect(terminal.clearSelection).toHaveBeenCalled()
+    expect(writeText).toHaveBeenLastCalledWith('tela inteira')
+  })
+
+  it('keeps its own shortcuts away from the program and lets Ctrl+C through', () => {
+    render(<AgentTerminal {...props('run-owned')} />)
+    const terminal = xterm.instances[0]
+    expect(terminal.key({ ctrlKey: true, shiftKey: true, code: 'KeyC' })).toBe(false)
+    expect(terminal.key({ ctrlKey: true, shiftKey: true, code: 'KeyF' })).toBe(false)
+    expect(terminal.key({ ctrlKey: true, shiftKey: true, code: 'KeyW' })).toBe(false)
+    expect(terminal.key({ ctrlKey: true, code: 'KeyW' })).toBe(true)
+    expect(terminal.key({ ctrlKey: true, code: 'KeyC' })).toBe(true)
+    expect(terminal.key({ code: 'Escape' })).toBe(true)
+  })
+
+  it('feeds a plain terminal from its own channels and drops it on exit', async () => {
+    let output: (payload: { id: string; chunk: string }) => void = () => {}
+    let exit: (payload: { id: string }) => void = () => {}
+    window.electronAPI.terminals = {
+      reconnect: vi.fn(async () => ({ success: true, log: 'PS C:\\> ', cols: 90, rows: 20 })),
+      onOutput: vi.fn((listener: typeof output) => {
+        output = listener
+        return vi.fn()
+      }),
+      onExit: vi.fn((listener: typeof exit) => {
+        exit = listener
+        return vi.fn()
+      })
+    } as never
+    render(<AgentTerminal {...props('shell:abc')} />)
+    const terminal = xterm.instances[0]
+    await waitFor(() => expect(terminal.resize).toHaveBeenCalledWith(90, 20))
+    expect(window.electronAPI.terminals.reconnect).toHaveBeenCalledWith('shell:abc')
+
+    act(() => output({ id: 'shell:abc', chunk: 'dir' }))
+    expect(terminal.write).toHaveBeenLastCalledWith('dir', expect.any(Function))
+    act(() => exit({ id: 'shell:abc' }))
+    expect(terminal.dispose).toHaveBeenCalledOnce()
+  })
+
+  // xterm rejects `cols: undefined` with a console error: servers and plain
+  // terminals open without a known size.
+  it('gives xterm no size at all when none is known yet', () => {
+    render(<AgentTerminal {...props('run-owned')} />)
+    expect(xterm.instances[0].options).not.toHaveProperty('cols')
+    expect(xterm.instances[0].options).not.toHaveProperty('rows')
+  })
+
+  it('gives the pane shortcuts to the screen only while the grid is up', () => {
+    render(<AgentTerminal {...props('run-owned')} />)
+    const terminal = xterm.instances[0]
+    const keys = [
+      { altKey: true, key: 'ArrowLeft', code: 'ArrowLeft' },
+      { ctrlKey: true, shiftKey: true, code: 'Enter' },
+      { ctrlKey: true, shiftKey: true, code: 'KeyM' }
+    ]
+    expect(keys.map((key) => terminal.key(key))).toEqual([true, true, true])
+    useFleetLayout.setState({ tiling: true })
+    expect(keys.map((key) => terminal.key(key))).toEqual([false, false, false])
+    useFleetLayout.setState({ tiling: false })
+  })
+
+  it('takes the keyboard when its pane is the active one', () => {
+    render(<AgentTerminal {...props('run-owned')} focused />)
+    expect(xterm.instances[0].focus).toHaveBeenCalled()
   })
 })

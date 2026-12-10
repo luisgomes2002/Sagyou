@@ -47,15 +47,27 @@ html[data-theme='light'] [class*='bg-[#16161a]'] {
   background-color: #ffffff !important;
 }
 
-html[data-theme='light'] [class*='bg-[#222227]'] {
+html[data-theme='light'] [class~='bg-[#222227]'] {
   background-color: #e8e5df !important;
 }
 
-html[data-theme='light'] [class*='bg-[#2a2a30]'] {
+html[data-theme='light'] [class~='hover:bg-[#222227]']:hover {
+  background-color: #e8e5df !important;
+}
+
+html[data-theme='light'] [class~='bg-[#2a2a30]'] {
   background-color: #ddd8cf !important;
 }
 
-html[data-theme='light'] [class*='bg-[#303036]'] {
+html[data-theme='light'] [class~='hover:bg-[#2a2a30]']:hover {
+  background-color: #ddd8cf !important;
+}
+
+html[data-theme='light'] [class~='bg-[#303036]'] {
+  background-color: #d3cec5 !important;
+}
+
+html[data-theme='light'] [class~='hover:bg-[#303036]']:hover {
   background-color: #d3cec5 !important;
 }
 
@@ -84,10 +96,12 @@ html[data-theme='light'] [class*='text-[#999999]'] {
 html[data-theme='light'] [class*='text-[#555555]'],
 html[data-theme='light'] [class*='text-[#666666]'],
 html[data-theme='light'] [class*='text-[#777777]'],
-html[data-theme='light'] [class*='text-[#888]'] {
+html[data-theme='light'] [class*='text-[#888]'],
+html[data-theme='light'] [class*='text-[#8a8a92]'] {
   color: #77716a;
 }
 
+html[data-theme='light'] [class*='text-[#ededed]'],
 html[data-theme='light'] [class*='text-[#ccc]'],
 html[data-theme='light'] [class*='text-[#e5e5e5]'],
 html[data-theme='light'] [class*='text-[#b0b0b0]'] {
@@ -176,7 +190,32 @@ body {
   overflow: hidden;
 }
 
+/* Where the keyboard is, shown quietly: a thin neutral line, over the purple rings and
+   borders the components ask for. "Alto contraste" keeps the strong one. */
+:root {
+  --focus-quiet: #6b6b76;
+}
+html[data-theme='light'] {
+  --focus-quiet: #8a8580;
+}
 :focus-visible {
+  outline: 1px solid var(--focus-quiet);
+  outline-offset: 1px;
+}
+html:not([data-high-contrast='true'])
+  :is([class*='focus:border-['], [class*='focus-visible:border-[']):focus,
+html:not([data-high-contrast='true']) [class*='focus-within:border-[']:focus-within {
+  border-color: var(--focus-quiet) !important;
+}
+html:not([data-high-contrast='true']) [class*='focus-visible:ring-']:focus-visible,
+html:not([data-high-contrast='true']) [class*='focus:ring-']:focus {
+  box-shadow: 0 0 0 1px var(--focus-quiet) !important;
+  outline: none !important;
+}
+html:not([data-high-contrast='true']) [class*='focus-visible:outline-[']:focus-visible {
+  outline: 1px solid var(--focus-quiet) !important;
+}
+html[data-high-contrast='true'] :focus-visible {
   outline: 3px solid #8b5cf6;
   outline-offset: 2px;
 }
@@ -327,4 +366,40 @@ body {
   .note-panel-slot[data-closing='true'] {
     animation: none;
   }
+}
+
+/* The terminal area stays dark in both themes (xterm's colours are made for it), so
+   it has its own classes, which the light-theme overrides above do not catch. */
+.terminal-surface {
+  background-color: rgb(16 16 20 / var(--terminal-alpha, 1));
+}
+/* The cursor already says where the keyboard is. */
+.terminal-surface textarea:focus-visible {
+  outline: none;
+}
+.terminal-copy {
+  background-color: #222227;
+  color: #d3d7cf;
+  /* Out of the way of the text until the pointer or the focus is on the terminal. */
+  opacity: 0;
+}
+.terminal-surface:hover .terminal-copy,
+.terminal-surface:focus-within .terminal-copy:hover,
+.terminal-copy:focus-visible {
+  opacity: 1;
+}
+
+/* A see-through window: only what is marked `see-through` stops painting, and only while
+   a session is on screen. Every bar around the terminals paints its own background. */
+html[data-see-through='true'],
+html[data-see-through='true'] body,
+html[data-see-through='true'] #root,
+html[data-see-through='true'] .see-through {
+  background-color: transparent !important;
+}
+
+
+/* xterm.css paints this pure black; the theme's own colour is painted above it. */
+.terminal-surface .xterm .xterm-viewport {
+  background-color: transparent;
 }

@@ -5,8 +5,8 @@ export const IDLE_LOCK_OPTIONS = [0, 5, 15, 30, 60] as const
 export type IdleLockMinutes = (typeof IDLE_LOCK_OPTIONS)[number]
 
 /**
- * Preferences of this machine only: the tray, the automatic lock and the
- * one-time tray notice. Outside SQLite (persistAll empties `settings` on a
+ * Preferences of this machine only: the tray, the automatic lock, the one-time
+ * tray notice and how the Sessões de código screen looks. Outside SQLite (persistAll empties `settings` on a
  * session's first save) and outside every backup and sync.
  */
 export interface DesktopPrefs {
@@ -15,6 +15,44 @@ export interface DesktopPrefs {
   idleLockMinutes: IdleLockMinutes
   lockOnSystemLock: boolean
   trayNoticeShown: boolean
+  /** What the Sessões de código screen hides, to give the terminal room. */
+  fleetHidden: FleetHidden
+  /** What is behind the terminal text; the window is only created so on the next launch. */
+  terminalBackground: TerminalBackground
+  /** Percentage of the terminal background that is painted, 50–100. */
+  terminalOpacity: number
+}
+
+export interface FleetHidden {
+  sidebar: boolean
+  tabs: boolean
+  details: boolean
+}
+
+export const TERMINAL_BACKGROUNDS = ['solid', 'transparent', 'acrylic'] as const
+export type TerminalBackground = (typeof TERMINAL_BACKGROUNDS)[number]
+
+/**
+ * What this system can draw (verified in apps/desktop/scripts/transparency-check).
+ * Acrylic is Windows 11 22H2 and later; macOS could not be tested.
+ */
+export function terminalBackgrounds(
+  platform: NodeJS.Platform,
+  release: string
+): TerminalBackground[] {
+  if (platform === 'linux') return ['solid', 'transparent']
+  if (platform !== 'win32') return ['solid']
+  return Number(release.split('.')[2]) >= 22621
+    ? ['solid', 'transparent', 'acrylic']
+    : ['solid', 'transparent']
+}
+
+export function usableBackground(
+  choice: TerminalBackground,
+  platform: NodeJS.Platform,
+  release: string
+): TerminalBackground {
+  return terminalBackgrounds(platform, release).includes(choice) ? choice : 'solid'
 }
 
 /** What `desktop:prefs:get` answers: the prefs plus what the OS knows. */
@@ -22,6 +60,9 @@ export type DesktopPrefsView = DesktopPrefs & {
   platform: NodeJS.Platform
   /** The Windows login item ("Iniciar com o Windows"); always false elsewhere. */
   openAtLogin: boolean
+  terminalBackgrounds: TerminalBackground[]
+  /** What the window on screen was created with (fixed until restart). */
+  terminalBackgroundActive: TerminalBackground
 }
 
 export function desktopPrefsFileName(isDev: boolean): string {
@@ -34,9 +75,24 @@ export function defaultDesktopPrefs(platform: NodeJS.Platform): DesktopPrefs {
     closeToTray: platform === 'win32',
     idleLockMinutes: 15,
     lockOnSystemLock: true,
-    trayNoticeShown: false
+    trayNoticeShown: false,
+    fleetHidden: { sidebar: false, tabs: false, details: false },
+    terminalBackground: 'solid',
+    terminalOpacity: 100
   }
 }
+
+function normalizeFleetHidden(raw: unknown): FleetHidden {
+  const value = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    sidebar: value.sidebar === true,
+    tabs: value.tabs === true,
+    details: value.details === true
+  }
+}
+
+const validOpacity = (value: unknown): boolean =>
+  Number.isInteger(value) && (value as number) >= 50 && (value as number) <= 100
 
 export function normalizeDesktopPrefs(raw: unknown, platform: NodeJS.Platform): DesktopPrefs {
   const defaults = defaultDesktopPrefs(platform)
@@ -50,7 +106,16 @@ export function normalizeDesktopPrefs(raw: unknown, platform: NodeJS.Platform): 
       ? (value.idleLockMinutes as IdleLockMinutes)
       : defaults.idleLockMinutes,
     lockOnSystemLock: bool('lockOnSystemLock'),
-    trayNoticeShown: bool('trayNoticeShown')
+    trayNoticeShown: bool('trayNoticeShown'),
+    fleetHidden: normalizeFleetHidden(value.fleetHidden),
+    terminalBackground: TERMINAL_BACKGROUNDS.includes(
+      value.terminalBackground as TerminalBackground
+    )
+      ? (value.terminalBackground as TerminalBackground)
+      : defaults.terminalBackground,
+    terminalOpacity: validOpacity(value.terminalOpacity)
+      ? (value.terminalOpacity as number)
+      : defaults.terminalOpacity
   }
 }
 

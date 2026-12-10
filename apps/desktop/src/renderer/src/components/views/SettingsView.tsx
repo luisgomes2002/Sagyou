@@ -1,4 +1,5 @@
 import { useEffect, useState, type JSX, type ReactNode } from 'react'
+import { TerminalAppearance } from '../settings/TerminalAppearance'
 import { ALL_FEATURE_IDS, type FeatureId, type UiPreferences } from '@sagyou/core/types'
 import type { SettingsSectionId } from '../../navigation'
 import { SyncSettings } from '../settings/SyncSettings'
@@ -137,10 +138,13 @@ export function SettingsView({
       <div className="space-y-5">
         {current.id === 'geral' && <GeneralSection onToast={onToast} />}
         {current.id === 'aparencia' && (
-          <AppearanceSection
-            uiPreferences={uiPreferences}
-            onSetUiPreferences={onSetUiPreferences}
-          />
+          <>
+            <AppearanceSection
+              uiPreferences={uiPreferences}
+              onSetUiPreferences={onSetUiPreferences}
+            />
+            <TerminalAppearance />
+          </>
         )}
         {current.id === 'barra-lateral' && (
           <SidebarSection

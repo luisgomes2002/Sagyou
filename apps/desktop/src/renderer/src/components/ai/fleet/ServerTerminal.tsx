@@ -6,6 +6,7 @@ import {
   serverSessionKey,
   type RcServerView
 } from '../../../utils/rcServers'
+import { allHidden, useFleetLayout } from './fleetLayout'
 
 /** A Remote Control server's tab in the Fleet: only its terminal and Desligar
  * (no diff, inspector or delivery). Closing the tab never ends the server. */
@@ -21,6 +22,7 @@ export function ServerTerminal({
   onStop: (projectId: string) => void
 }): React.JSX.Element {
   const id = serverSessionKey(server.projectId)
+  const headerHidden = useFleetLayout(allHidden)
   const onInput = useCallback(
     async (data: string): Promise<void> => {
       await window.electronAPI.rcServers.terminalInput(id, data)
@@ -36,25 +38,29 @@ export function ServerTerminal({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex min-w-0 items-center gap-3 px-6 py-3">
-        <div className="min-w-0 flex-1">
-          <h2 className="truncate text-sm font-semibold text-[#d4d4d4]">Servidor: {server.name}</h2>
-          <p className="text-xs text-[#999999]">{SERVER_STATE_TEXT[server.state]}</p>
-        </div>
-        <button
-          type="button"
-          disabled={stopping}
-          onClick={() => onStop(server.projectId)}
-          className="shrink-0 rounded-lg bg-[#2a2a30] px-3 py-2 text-sm text-[#d4d4d4] hover:bg-[#222227] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#6d5bb8] disabled:opacity-50"
-        >
-          Desligar
-        </button>
-      </header>
+      {!headerHidden && (
+        <header className="flex min-w-0 shrink-0 items-center gap-3 border-b border-[#2b2b31] bg-[#0b0b0f] px-4 py-1.5">
+          <h2 className="min-w-0 truncate text-sm font-semibold text-[#d4d4d4]">
+            Servidor: {server.name}
+          </h2>
+          <p className="min-w-0 flex-1 truncate text-xs text-[#999999]">
+            {SERVER_STATE_TEXT[server.state]}
+          </p>
+          <button
+            type="button"
+            disabled={stopping}
+            onClick={() => onStop(server.projectId)}
+            className="shrink-0 rounded-md bg-[#2a2a30] px-2.5 py-1 text-xs text-[#d4d4d4] hover:bg-[#222227] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#6d5bb8] disabled:opacity-50"
+          >
+            Desligar
+          </button>
+        </header>
+      )}
       {server.state === 'needs-confirm' && (
-        <p className="px-6 pb-2 text-xs text-[#d9a640]">{SERVER_FIRST_RUN_HINT}</p>
+        <p className="bg-[#0b0b0f] px-6 pb-2 text-xs text-[#d9a640]">{SERVER_FIRST_RUN_HINT}</p>
       )}
       {error && (
-        <p role="alert" className="px-6 pb-2 text-xs text-[#ec6a6a]">
+        <p role="alert" className="bg-[#0b0b0f] px-6 pb-2 text-xs text-[#ec6a6a]">
           {error}
         </p>
       )}

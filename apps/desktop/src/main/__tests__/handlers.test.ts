@@ -49,6 +49,24 @@ vi.mock('../modules/sync/sync-engine', async (importOriginal) => {
   }
 })
 
+// The real manager of plain terminals, with its closeAll counted.
+const shell = vi.hoisted(() => ({ closeAll: 0 }))
+vi.mock('../modules/terminal/shell-terminals', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../modules/terminal/shell-terminals')>()
+  return {
+    ...actual,
+    createShellTerminals: (deps: Parameters<typeof actual.createShellTerminals>[0]) => {
+      const manager = actual.createShellTerminals(deps)
+      const closeAll = manager.closeAll.bind(manager)
+      manager.closeAll = () => {
+        shell.closeAll++
+        closeAll()
+      }
+      return manager
+    }
+  }
+})
+
 let userData: string
 
 vi.mock('electron', () => ({
@@ -194,9 +212,13 @@ describe('motor na bandeja', () => {
       closeToTray: process.platform === 'win32',
       idleLockMinutes: 30,
       lockOnSystemLock: true,
-      trayNoticeShown: false
+      trayNoticeShown: false,
+      fleetHidden: { sidebar: false, tabs: false, details: false },
+      terminalBackground: 'solid',
+      terminalOpacity: 100
     })
     expect(view).toHaveProperty('platform', process.platform)
+    expect(view).toHaveProperty('terminalBackgroundActive', 'solid')
   })
 
   it('registers the Windows login item with the hidden flag', async () => {
@@ -300,6 +322,25 @@ describe('controle remoto', () => {
     const list = await invoke<{ supported: boolean; servers: unknown[] }>('rc-server:list')
     expect(list.supported).toBe(process.platform === 'win32')
     expect(Array.isArray(list.servers)).toBe(true)
+  })
+
+  it('registra os canais terminal:* atrás do desbloqueio', async () => {
+    const channels = [
+      'terminal:list',
+      'terminal:open',
+      'terminal:input',
+      'terminal:resize',
+      'terminal:reconnect',
+      'terminal:close',
+      'ai:code-agent:context',
+      'desktop:relaunch'
+    ]
+    const foreign = { sender: { getURL: () => 'https://evil.example/' } }
+    for (const ch of channels) {
+      expect(handlers.has(ch), ch).toBe(true)
+      expect(() => handlers.get(ch)?.(foreign), ch).toThrow('Solicitação IPC recusada.')
+    }
+    expect(await invoke('terminal:list')).toEqual([])
   })
 
   it('o estado começa desligado e sem chaves', async () => {
@@ -479,3 +520,17 @@ describe('ai:config:*', () => {
  * the unit tests can't: the run handler streaming to the panel, the real model
  * in the banner, and the per-action approval round-trip.
  */
+
+// Last on purpose: before-quit shuts the app's services down.
+describe('encerrar o app', () => {
+  it('fecha os terminais comuns', async () => {
+    const { app } = await import('electron')
+    const quit = vi
+      .mocked(app.on)
+      .mock.calls.find(([event]) => (event as string) === 'before-quit')?.[1] as (
+      e: unknown
+    ) => void
+    quit({ preventDefault: vi.fn() })
+    expect(shell.closeAll).toBe(1)
+  })
+})

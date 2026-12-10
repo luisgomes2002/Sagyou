@@ -79,6 +79,14 @@ beforeEach(() => {
     terminalResize: vi.fn().mockResolvedValue({ success: true }),
     onChanged: vi.fn(() => vi.fn())
   } as never
+  window.electronAPI.terminals = {
+    list: vi.fn().mockResolvedValue([]),
+    open: vi.fn(),
+    close: vi.fn().mockResolvedValue({ success: true }),
+    input: vi.fn().mockResolvedValue({ success: true }),
+    resize: vi.fn().mockResolvedValue({ success: true }),
+    onChanged: vi.fn(() => vi.fn())
+  } as never
   window.electronAPI.ai.harnesses = {
     status: vi.fn().mockResolvedValue([
       {
@@ -483,5 +491,68 @@ describe('FleetView', () => {
         retainFleetSelection(null)
       }
     })
+  })
+})
+
+describe('FleetView plain terminals', () => {
+  const shell = { id: 'shell:a', number: 1, folder: 'ana', startedAt: 1 }
+
+  const listed = (): void => {
+    vi.mocked(window.electronAPI.terminals.list).mockResolvedValue([shell])
+  }
+
+  beforeEach(() => retainFleetSelection(null))
+
+  it('shows the terminals already open and selects one when there is no agent session', async () => {
+    listed()
+    render(<FleetView projects={projects} />)
+    expect(await screen.findByRole('button', { name: /^Terminal 1 / })).toHaveAttribute(
+      'aria-current',
+      'true'
+    )
+    expect(screen.getByText('Ativas · 1')).toBeInTheDocument()
+    expect(screen.getByTestId('server-terminal')).toHaveTextContent('shell:a')
+  })
+
+  it('opens a terminal and lands on its tab', async () => {
+    vi.mocked(window.electronAPI.terminals.open).mockResolvedValue({
+      success: true,
+      terminal: shell
+    })
+    const user = userEvent.setup()
+    render(<FleetView projects={projects} />)
+    await user.click(await screen.findByRole('button', { name: 'Terminal' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir terminal' }))
+
+    expect(window.electronAPI.terminals.open).toHaveBeenCalledWith({
+      projectId: null,
+      rootPath: ''
+    })
+    expect(await screen.findByTestId('server-terminal')).toHaveTextContent('shell:a')
+    expect(window.electronAPI.ai.codeAgent.run).not.toHaveBeenCalled()
+  })
+
+  it('says why a terminal did not open', async () => {
+    vi.mocked(window.electronAPI.terminals.open).mockResolvedValue({
+      success: false,
+      error: 'Essa pasta não existe neste PC.'
+    })
+    const user = userEvent.setup()
+    render(<FleetView projects={projects} />)
+    await user.click(await screen.findByRole('button', { name: 'Terminal' }))
+    await user.click(screen.getByRole('button', { name: 'Abrir terminal' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Essa pasta não existe neste PC.')
+  })
+
+  it('asks before closing a terminal', async () => {
+    listed()
+    const user = userEvent.setup()
+    render(<FleetView projects={projects} />)
+    await user.click(await screen.findByRole('button', { name: 'Fechar Terminal 1' }))
+    expect(screen.getByText('Fechar este terminal?')).toBeInTheDocument()
+    expect(screen.getByText('O que estiver rodando nele será encerrado.')).toBeInTheDocument()
+    expect(window.electronAPI.terminals.close).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(window.electronAPI.terminals.close).toHaveBeenCalledWith('shell:a')
   })
 })

@@ -8,7 +8,7 @@ import type { Terminal } from '@xterm/xterm'
 import '@xterm/xterm/css/xterm.css'
 import { useEffect, useRef, useState } from 'react'
 import { parseAnsi } from '../../utils/ansi'
-import { acquireLiveTerminal, attachLiveTerminal } from './liveTerminals'
+import { acquireLiveTerminal, attachLiveTerminal, copyTerminal } from './liveTerminals'
 
 function LogTerminal({
   log,
@@ -138,9 +138,10 @@ interface InteractiveTerminalProps {
   onResize: (cols: number, rows: number) => Promise<void>
   initialCols?: number
   initialRows?: number
-  compact?: boolean
   /** Accessible name of the terminal area. */
   ariaLabel?: string
+  /** The active pane of the grid: it takes the keyboard. */
+  focused?: boolean
 }
 
 /** A real terminal emulator attached to the harness' existing PTY. The xterm
@@ -148,14 +149,13 @@ interface InteractiveTerminalProps {
  * instead of rebuilding it from main's truncated buffer. */
 export function InteractiveTerminal({
   log,
-  running,
   runId,
   onInput,
   onResize,
   initialCols,
   initialRows,
-  compact = false,
-  ariaLabel = 'Terminal interativo do agente'
+  ariaLabel = 'Terminal interativo do agente',
+  focused = false
 }: InteractiveTerminalProps): React.JSX.Element {
   const hostRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<Terminal | null>(null)
@@ -216,40 +216,34 @@ export function InteractiveTerminal({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId])
 
+  // After the effect above, so a terminal that has just been attached can take it.
+  useEffect(() => {
+    if (focused) terminalRef.current?.focus()
+  }, [focused, runId])
+
   const copy = (): void => {
     const terminal = terminalRef.current
     if (!terminal) return
-    navigator.clipboard.writeText(terminal.getSelection() || log)
+    copyTerminal(terminal)
     setCopied(true)
     setTimeout(() => setCopied(false), 2_000)
   }
 
+  // Edge to edge and without window chrome: the room belongs to the terminal.
   return (
-    <div
-      className={
-        (compact ? '' : 'mx-6 mb-2 ') +
-        'flex min-h-0 flex-1 flex-col rounded-lg overflow-hidden border border-[#2b2b31] bg-[#101014] shadow-inner'
-      }
-    >
-      <div className="flex items-center gap-2 px-3 py-1.5 bg-[#101014] border-b border-[#2b2b31]">
-        <span className="w-2.5 h-2.5 rounded-full bg-[#ff5f57]" />
-        <span className="w-2.5 h-2.5 rounded-full bg-[#febc2e]" />
-        <span className="w-2.5 h-2.5 rounded-full bg-[#28c840]" />
-        <span className="ml-2 text-[10px] font-mono text-[#999999] tracking-wide">
-          terminal: {running ? 'ativo' : 'encerrado'}
-        </span>
-        <button
-          onClick={copy}
-          disabled={!log}
-          title="Copiar seleção ou conteúdo do terminal"
-          className="ml-auto px-1.5 py-0.5 rounded text-[10px] font-mono text-[#999999] hover:text-[#d4d4d4] hover:bg-[#222227] disabled:opacity-40 transition-colors"
-        >
-          {copied ? 'copiado' : 'copiar'}
-        </button>
-      </div>
+    <div className="terminal-surface relative flex min-h-0 flex-1 flex-col overflow-hidden">
+      <button
+        type="button"
+        onClick={copy}
+        aria-label="Copiar seleção ou conteúdo do terminal"
+        title="Copiar seleção ou conteúdo do terminal (Ctrl+Shift+C)"
+        className="terminal-copy absolute right-4 top-1 z-10 rounded px-2 py-0.5 text-[11px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a080f0]"
+      >
+        {copied ? 'Copiado' : 'Copiar'}
+      </button>
       <div
         ref={hostRef}
-        className="min-h-0 flex-1 overflow-hidden p-2 focus-within:ring-1 focus-within:ring-[#7c3aed]"
+        className="min-h-0 flex-1 overflow-hidden px-2 py-1"
         aria-label={ariaLabel}
       />
     </div>

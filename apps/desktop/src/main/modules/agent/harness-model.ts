@@ -45,11 +45,17 @@ function newestJsonl(dir: string, since: number): string | null {
   return best?.path ?? null
 }
 
-function claudeCodeModel(cwd: string, since: number, home: string): string | null {
+/** The newest transcript Claude Code wrote for `cwd` since the session began, or null. */
+export function claudeTranscript(cwd: string, startedAt: number, home: string): string | null {
   // Claude Code keys a project's transcripts by its cwd with every
-  // non-alphanumeric character replaced by '-'.
+  // non-alphanumeric character replaced by '-'. A small margin: the CLI may stamp
+  // its file just before our clock reads startedAt.
   const slug = resolve(cwd).replace(/[^a-zA-Z0-9]/g, '-')
-  const file = newestJsonl(join(home, '.claude', 'projects', slug), since)
+  return newestJsonl(join(home, '.claude', 'projects', slug), startedAt - 5_000)
+}
+
+function claudeCodeModel(cwd: string, startedAt: number, home: string): string | null {
+  const file = claudeTranscript(cwd, startedAt, home)
   return file ? lastModel(readSlice(file, true, TAIL_BYTES)) : null
 }
 
@@ -102,7 +108,7 @@ export function detectHarnessModel(
   // A small margin: the CLI may stamp its file just before our clock reads startedAt.
   const since = startedAt - 5_000
   try {
-    if (harness === 'claude-code') return claudeCodeModel(cwd, since, home)
+    if (harness === 'claude-code') return claudeCodeModel(cwd, startedAt, home)
     if (harness === 'codex') return codexModel(cwd, since, home)
   } catch {
     // Transcript formats are the CLI's, not ours; failing to read one is "unknown".
