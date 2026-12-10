@@ -507,7 +507,7 @@ export function Sidebar({
     active: boolean,
     onClick: () => void,
     icon: React.ReactNode
-  ) => (
+  ): React.JSX.Element => (
     <button
       key={label}
       type="button"
@@ -524,7 +524,7 @@ export function Sidebar({
       {icon}
     </button>
   )
-  const navIcon = (item: NavItem) =>
+  const navIcon = (item: NavItem): React.JSX.Element =>
     iconButton(
       item.label,
       isActive(item.view),
