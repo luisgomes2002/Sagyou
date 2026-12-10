@@ -32,11 +32,6 @@ export const useFleetLayout = create<FleetLayoutState>((set, get) => {
   return {
     hidden: NOTHING,
     tiling: false,
-    toggleTiled: () => {
-      const tiled = !get().tiled
-      set({ tiled })
-      void window.electronAPI?.desktop?.setPrefs({ fleetTiled: tiled })
-    },
     showingSession: false,
     waiting: 0,
     load: () => {

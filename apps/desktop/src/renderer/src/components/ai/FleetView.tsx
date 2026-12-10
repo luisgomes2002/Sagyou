@@ -8,7 +8,7 @@ import { useCodeAgentRuns } from './fleet/useCodeAgentRuns'
 import { ServerTerminal } from './fleet/ServerTerminal'
 import { ShellTerminal } from './fleet/ShellTerminal'
 import { useShellTerminals } from './fleet/useShellTerminals'
-import { allHidden, useFleetLayout } from './fleet/fleetLayout'
+import { useFleetLayout } from './fleet/fleetLayout'
 import { ShowBarsButton } from './fleet/LayoutControls'
 import { TiledWorkspace } from './fleet/TiledWorkspace'
 import {
@@ -142,7 +142,6 @@ export function FleetView({
   const showingSession = effective !== NEW
   const waiting = items.filter((item) => item.status === 'attention').length
   const tabsHidden = useFleetLayout((state) => showingSession && state.hidden.tabs)
-  const everythingHidden = useFleetLayout(allHidden)
 
   // ── Side by side ───────────────────────────────────────────────────────────
   // Only what the user types in can be split; a server stays alone on screen.
