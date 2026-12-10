@@ -31,4 +31,16 @@ describe('sessionShortcut', () => {
     expect(sessionShortcut(key({ code: 'Digit2', altKey: true, ctrlKey: true }))).toBeNull()
     expect(sessionShortcut(key({ code: 'Digit2', altKey: true, modifierAltGraph: true }))).toBeNull()
   })
+
+  it('o teclado numérico com Alt fica para os códigos de caractere', () => {
+    expect(sessionShortcut(key({ code: 'Numpad1', altKey: true }))).toBeNull()
+  })
+
+  it('no macOS, Option que digita um símbolo continua digitando', () => {
+    const before = window.electron
+    Object.assign(window, { electron: { process: { platform: 'darwin' } } })
+    expect(sessionShortcut(key({ code: 'Digit8', key: '{', altKey: true }))).toBeNull()
+    expect(sessionShortcut(key({ code: 'Digit1', key: '¡', altKey: true }))).toEqual({ index: 0 })
+    Object.assign(window, { electron: before })
+  })
 })

@@ -232,7 +232,7 @@ export function TransactionDetails({
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_6rem_8rem_auto] gap-2 items-center pt-1 border-t border-[#2b2b31]">
-        <FieldHint text="Enter adiciona" className="min-w-0 [&>*]:w-full">
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
           <input
             value={description}
             onChange={(event) => setDescription(event.target.value)}
@@ -250,7 +250,7 @@ export function TransactionDetails({
           className="min-w-0 bg-[#16161a] rounded px-2 py-1 text-xs text-[#999999] focus:outline-none"
           aria-label="Data da compra"
         />
-        <FieldHint text="Enter adiciona" className="min-w-0 [&>*]:w-full">
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
           <CategoryInput
             value={category}
             onChange={setCategory}
@@ -261,7 +261,7 @@ export function TransactionDetails({
             className="min-w-0 bg-[#16161a] rounded px-2 py-1 pr-3 text-xs text-[#999999] placeholder-[#555555] focus:outline-none"
           />
         </FieldHint>
-        <FieldHint text="Enter adiciona" className="min-w-0 [&>*]:w-full">
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
           <input
             value={amount}
             onChange={(event) => setAmount(event.target.value)}

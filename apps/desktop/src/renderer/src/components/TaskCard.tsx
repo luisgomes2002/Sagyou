@@ -68,7 +68,11 @@ export function TaskCard({ task, onEdit, onDelete, onView, onComplete, overlay =
     >
       {/* drag handle + actions */}
       <div className="flex items-start justify-between gap-2 mb-2">
-        <FieldHint text="Espaço pega e solta · setas movem · Esc cancela" className="shrink-0">
+        <FieldHint
+          text="Espaço pega e solta · setas movem · Esc cancela"
+          className="shrink-0"
+          keyboardOnly
+        >
           <div
             {...(overlay ? {} : { ...attributes, ...listeners })}
             className="mt-0.5 cursor-grab active:cursor-grabbing text-[#555555] hover:text-[#7c3aed] transition-colors shrink-0"

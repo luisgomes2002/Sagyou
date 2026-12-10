@@ -104,7 +104,10 @@ export function sessionShortcut(
   if (event.ctrlKey && !event.altKey && event.code === 'Tab')
     return { step: event.shiftKey ? -1 : 1 }
   if (!event.altKey || event.ctrlKey || event.shiftKey) return null
-  const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code ?? '')
+  // macOS has no AltGr: Option types `{`, `[` or `|` on many layouts, and those win.
+  if (isMac() && /^[!-/:-@[-`{-~]$/.test(event.key)) return null
+  // Not the numpad: on Windows, Alt with it types a character by its code.
+  const digit = /^Digit([1-9])$/.exec(event.code ?? '')
   return digit ? { index: Number(digit[1]) - 1 } : null
 }
 

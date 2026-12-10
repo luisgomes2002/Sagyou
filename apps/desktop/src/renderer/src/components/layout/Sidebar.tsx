@@ -588,7 +588,8 @@ export function Sidebar({
           <svg {...stroke}>
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          </svg>,
+          { label: shortcutLabel('Ctrl+K'), aria: ariaShortcut('Ctrl+K') }
         )}
         <div className="flex min-h-0 w-full flex-1 flex-col items-center gap-0.5 overflow-y-auto overflow-x-hidden py-1">
           {[shownNavigation, shownTools, shownAi].map(

@@ -96,7 +96,7 @@ export function AddTransactionRow({ currency, onAdd }: AddTransactionRowProps) {
         )}
       </td>
       <td className="py-1.5 pr-2">
-        <FieldHint text="Enter adiciona" className="min-w-0 [&>*]:w-full">
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
           <input
             ref={descRef}
             value={description}
@@ -108,7 +108,7 @@ export function AddTransactionRow({ currency, onAdd }: AddTransactionRowProps) {
         </FieldHint>
       </td>
       <td className="py-1.5 pr-2 w-28">
-        <FieldHint text="Enter adiciona" className="min-w-0 [&>*]:w-full">
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
           <CategoryInput
             value={category}
             onChange={setCategory}
@@ -133,7 +133,7 @@ export function AddTransactionRow({ currency, onAdd }: AddTransactionRowProps) {
           <span className="text-[10px] text-[#555555] select-none">
             {CURRENCY_CONFIG[currency].symbol}
           </span>
-          <FieldHint text="Enter adiciona" className="min-w-0 [&>*]:w-full">
+          <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
             <input
               type="text"
               inputMode="decimal"
@@ -497,7 +497,7 @@ export function TransactionRow({
                 {tx.description}
               </span>
             ) : (
-              <FieldHint text="Enter salva" className="min-w-0 justify-end">
+              <FieldHint text="Enter salva" className="min-w-0 flex-1">
                 <input
                   value={editDesc}
                   onChange={(e) => setEditDesc(e.target.value)}
@@ -515,7 +515,7 @@ export function TransactionRow({
           {readOnly ? (
             <span className="text-xs text-[#999999]">{tx.category || '-'}</span>
           ) : (
-            <FieldHint text="Enter salva" className="min-w-0 [&>*]:w-full">
+            <FieldHint text="Enter salva" className="min-w-0 [&>:first-child]:w-full">
               <CategoryInput
                 value={editCat}
                 onChange={setEditCat}

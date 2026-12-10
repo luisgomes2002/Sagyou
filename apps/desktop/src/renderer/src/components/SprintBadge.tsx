@@ -227,7 +227,7 @@ export function SprintBadge({
                       <div className="w-1.5 h-1.5 rounded-full bg-[#7c3aed] shrink-0" />
                       {renamingId === s.id ? (
                         <div className="flex-1 min-w-0">
-                          <FieldHint text="Enter salva · Esc cancela">
+                          <FieldHint text="Enter salva · Esc cancela" off={renameError}>
                             <input
                               ref={renameInputRef}
                               value={renameValue}
@@ -291,7 +291,7 @@ export function SprintBadge({
                       <div className="w-1.5 h-1.5 rounded-full bg-[#2a2a30] shrink-0" />
                       {renamingId === s.id ? (
                         <div className="flex-1 min-w-0">
-                          <FieldHint text="Enter salva · Esc cancela">
+                          <FieldHint text="Enter salva · Esc cancela" off={renameError}>
                             <input
                               ref={renameInputRef}
                               value={renameValue}

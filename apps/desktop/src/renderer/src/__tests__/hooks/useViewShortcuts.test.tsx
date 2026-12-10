@@ -10,11 +10,13 @@ function Probe(props: {
   features?: FeatureId[]
   onView: (view: AppView) => void
   onBlur?: () => void
+  current?: AppView
   dialog?: boolean
 }): React.JSX.Element {
   useViewShortcuts({
     unlocked: props.unlocked ?? true,
     features: props.features ?? ALL_FEATURE_IDS,
+    current: props.current ?? 'home',
     onView: props.onView
   })
   return (
@@ -41,7 +43,8 @@ describe('useViewShortcuts', () => {
   it.each([
     ['área desligada', { features: ALL_FEATURE_IDS.filter((id) => id !== 'financial') }],
     ['app bloqueado', { unlocked: false }],
-    ['diálogo aberto', { dialog: true }]
+    ['diálogo aberto', { dialog: true }],
+    ['a própria tela', { current: 'financial' as const }]
   ])('não faz nada com %s', (_name, props) => {
     const onView = vi.fn()
     render(<Probe onView={onView} {...props} />)

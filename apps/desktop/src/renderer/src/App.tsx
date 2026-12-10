@@ -299,6 +299,7 @@ export default function App() {
   useViewShortcuts({
     unlocked: securityState === 'unlocked' && isLoaded,
     features: enabledFeatures,
+    current: activeView,
     onView: openView
   })
 

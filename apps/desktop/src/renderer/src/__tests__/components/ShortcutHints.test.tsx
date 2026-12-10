@@ -104,6 +104,27 @@ describe('dicas', () => {
     expect(screen.queryByText('Enter salva · Esc cancela')).toBeNull()
   })
 
+  it('a do card só aparece com o foco vindo do teclado, e some quando há erro', () => {
+    const { rerender } = render(
+      <FieldHint text="setas movem" keyboardOnly>
+        <button type="button">alça</button>
+      </FieldHint>
+    )
+    const handle = screen.getByRole('button', { name: 'alça' })
+    const matches = vi.spyOn(handle, 'matches').mockReturnValue(false)
+    fireEvent.focus(handle)
+    expect(screen.queryByText('setas movem')).toBeNull()
+    matches.mockReturnValue(true)
+    fireEvent.focus(handle)
+    expect(screen.getByText('setas movem')).toBeInTheDocument()
+    rerender(
+      <FieldHint text="setas movem" off>
+        <button type="button">alça</button>
+      </FieldHint>
+    )
+    expect(screen.queryByText('setas movem')).toBeNull()
+  })
+
   it('as nove primeiras abas mostram Alt+número; a décima não', () => {
     const items: SessionItem[] = Array.from({ length: 10 }, (_, i) => ({
       key: `run:${i}`,

@@ -272,7 +272,7 @@ export function TaskModal({ open, task, columns, sprints, defaultColumnId, defau
                   </button>
                 </span>
               ))}
-              <FieldHint text="Enter ou vírgula adiciona · Backspace remove a última" className="min-w-[100px] flex-1">
+              <FieldHint text="Enter ou vírgula adiciona · Backspace remove a última" className="min-w-[100px] flex-1" end>
                 <input
                   type="text"
                   value={tagInput}
