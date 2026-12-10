@@ -10,12 +10,13 @@
   main { flex: 1; background: rgba(16, 16, 20, 0.5); padding: 16px; font: 13px monospace; }
 </style>
 <header>
-  <span>Teste de transparência: arraste esta barra, as bordas e os cantos</span>
+  <span><b id="kind"></b> · arraste esta barra, as bordas e os cantos</span>
   <button onclick="send('minimize')">Minimizar</button>
   <button onclick="send('maximize')">Maximizar / restaurar</button>
   <button onclick="send('close')">Fechar</button>
 </header>
 <main>$ o que está atrás da janela deve aparecer, e este texto continua nítido</main>
 <script>
+  document.getElementById('kind').textContent = new URLSearchParams(location.search).get('kind') || ''
   const send = (action) => require('electron').ipcRenderer.send('proto', action)
 </script>

@@ -142,7 +142,10 @@ app.whenReady().then(async () => {
     else if (window.isMaximized()) window.unmaximize()
     else window.maximize()
   })
-  await window.loadFile(join(__dirname, 'index.html'))
+  // Side by side when both kinds are open: see-through on the left, acrylic on the right.
+  window.setBounds({ x: acrylic ? 960 : 10, y: 80, width: 940, height: 700 })
+  const kind = acrylic ? 'FOSCO (acrílico)' : transparent ? 'TRANSPARENTE' : 'OPACA'
+  await window.loadFile(join(__dirname, 'index.html'), { query: { kind } })
   window.show()
 })
 app.on('window-all-closed', () => app.quit())
