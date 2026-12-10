@@ -32,9 +32,7 @@ const press = (): boolean => fireEvent.keyDown(window, { code: 'Digit3', ctrlKey
 describe('useViewShortcuts', () => {
   it('Ctrl+3 abre o Financeiro, salvando antes o campo com foco', () => {
     const order: string[] = []
-    render(
-      <Probe onView={(view) => order.push(view)} onBlur={() => order.push('blur')} />
-    )
+    render(<Probe onView={(view) => order.push(view)} onBlur={() => order.push('blur')} />)
     screen.getByLabelText('campo').focus()
     press()
     expect(order).toEqual(['blur', 'financial'])

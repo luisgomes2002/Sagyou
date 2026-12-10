@@ -473,7 +473,7 @@ export function Sidebar({
     return keys ? { label: shortcutLabel(keys), aria: ariaShortcut(keys) } : {}
   }
 
-  const renderNavItem = (item: NavItem) => {
+  const renderNavItem = (item: NavItem): React.JSX.Element => {
     const active = isActive(item.view)
     const shortcut = shortcutOf(item.view)
     return (

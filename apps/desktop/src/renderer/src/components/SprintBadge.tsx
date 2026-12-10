@@ -183,7 +183,10 @@ export function SprintBadge({
                     value={batchText}
                     onChange={(e) => setBatchText(e.target.value)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Escape') { setCreating(false); setBatchText('') }
+                      if (e.key === 'Escape') {
+                        setCreating(false)
+                        setBatchText('')
+                      }
                     }}
                     placeholder={'Sprint 1\nSprint 2\nv1.0'}
                     rows={4}
@@ -231,7 +234,10 @@ export function SprintBadge({
                             <input
                               ref={renameInputRef}
                               value={renameValue}
-                              onChange={(e) => { setRenameValue(e.target.value); setRenameError(false) }}
+                              onChange={(e) => {
+                                setRenameValue(e.target.value)
+                                setRenameError(false)
+                              }}
                               onBlur={commitRename}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') commitRename()
@@ -295,7 +301,10 @@ export function SprintBadge({
                             <input
                               ref={renameInputRef}
                               value={renameValue}
-                              onChange={(e) => { setRenameValue(e.target.value); setRenameError(false) }}
+                              onChange={(e) => {
+                                setRenameValue(e.target.value)
+                                setRenameError(false)
+                              }}
                               onBlur={commitRename}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter') commitRename()

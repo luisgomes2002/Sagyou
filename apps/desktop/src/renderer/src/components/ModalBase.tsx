@@ -15,7 +15,7 @@ export function ModalBase({
   onClose,
   children,
   escHint = 'Esc fecha'
-}: Props) {
+}: Props): React.JSX.Element | null {
   const dialogRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return

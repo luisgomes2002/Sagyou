@@ -29,7 +29,9 @@ describe('sessionShortcut', () => {
 
   it('AltGr continua digitando', () => {
     expect(sessionShortcut(key({ code: 'Digit2', altKey: true, ctrlKey: true }))).toBeNull()
-    expect(sessionShortcut(key({ code: 'Digit2', altKey: true, modifierAltGraph: true }))).toBeNull()
+    expect(
+      sessionShortcut(key({ code: 'Digit2', altKey: true, modifierAltGraph: true }))
+    ).toBeNull()
   })
 
   it('o teclado numérico com Alt fica para os códigos de caractere', () => {

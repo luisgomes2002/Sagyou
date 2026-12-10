@@ -97,9 +97,7 @@ export function viewShortcut(event: KeyboardEvent): AppView | null {
 }
 
 /** The session asked for: a tab position or a step from the current one. */
-export function sessionShortcut(
-  event: KeyboardEvent
-): { index: number } | { step: 1 | -1 } | null {
+export function sessionShortcut(event: KeyboardEvent): { index: number } | { step: 1 | -1 } | null {
   if (event.metaKey || altGraph(event)) return null
   if (event.ctrlKey && !event.altKey && event.code === 'Tab')
     return { step: event.shiftKey ? -1 : 1 }

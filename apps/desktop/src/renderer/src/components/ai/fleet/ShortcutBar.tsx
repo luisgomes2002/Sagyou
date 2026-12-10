@@ -19,7 +19,8 @@ export function ShortcutBar({
     (item) =>
       item.bar === 'session' ||
       (canSwitch && item.bar === 'switch') ||
-      (shell && item.bar === 'shell') || (split && item.bar === 'split')
+      (shell && item.bar === 'shell') ||
+      (split && item.bar === 'split')
   )
   return (
     <div

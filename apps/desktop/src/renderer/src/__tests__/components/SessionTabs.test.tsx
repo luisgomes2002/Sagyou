@@ -101,7 +101,9 @@ describe('SessionTabs', () => {
       />
     )
     const group = screen.getByRole('group', { name: 'Divisão: Primeira, Espera' })
-    expect(within(group).getByRole('button', { name: /^Espera — Precisa de você/ })).toBeInTheDocument()
+    expect(
+      within(group).getByRole('button', { name: /^Espera — Precisa de você/ })
+    ).toBeInTheDocument()
     expect(within(group).queryByRole('button', { name: /^Última/ })).toBeNull()
     expect(screen.getAllByRole('group', { name: /^Divisão:/ })).toHaveLength(1)
     expect(screen.getByText('Ativas · 3')).toBeInTheDocument()
