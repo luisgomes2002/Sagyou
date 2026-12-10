@@ -68,6 +68,7 @@ export function ServerTerminal({
         log=""
         running
         runId={id}
+        focused
         onInput={onInput}
         onResize={onResize}
         ariaLabel={`Terminal do servidor ${server.name}`}

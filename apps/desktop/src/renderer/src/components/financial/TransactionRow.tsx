@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FinancialTransaction, FinancialTable, Currency } from '@sagyou/core/types'
 import { CURRENCY_CONFIG } from '@sagyou/core/types'
 import {
@@ -58,17 +59,19 @@ export function AddTransactionRow({ currency, onAdd }: AddTransactionRowProps) {
     <tr className="border-b border-[#2b2b31] hover:bg-[#222227] transition-colors">
       <td className="pl-4 pr-2 py-1.5 w-28">
         {dateEditing ? (
-          <input
-            autoFocus
-            type="date"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            onBlur={() => setDateEditing(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === 'Escape') setDateEditing(false)
-            }}
-            className="w-full bg-transparent text-xs text-[#999999] focus:outline-none"
-          />
+          <FieldHint text="Enter ou Esc fecha">
+            <input
+              autoFocus
+              type="date"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+              onBlur={() => setDateEditing(false)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === 'Escape') setDateEditing(false)
+              }}
+              className="w-full bg-transparent text-xs text-[#999999] focus:outline-none"
+            />
+          </FieldHint>
         ) : (
           <button
             onClick={() => setDateEditing(true)}
@@ -93,23 +96,27 @@ export function AddTransactionRow({ currency, onAdd }: AddTransactionRowProps) {
         )}
       </td>
       <td className="py-1.5 pr-2">
-        <input
-          ref={descRef}
-          value={description}
-          onChange={(e) => setDescription(e.target.value)}
-          onKeyDown={onKey}
-          placeholder="Descrição..."
-          className="w-full bg-transparent text-sm text-[#d4d4d4] placeholder-[#555555] focus:outline-none"
-        />
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
+          <input
+            ref={descRef}
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            onKeyDown={onKey}
+            placeholder="Descrição..."
+            className="w-full bg-transparent text-sm text-[#d4d4d4] placeholder-[#555555] focus:outline-none"
+          />
+        </FieldHint>
       </td>
       <td className="py-1.5 pr-2 w-28">
-        <CategoryInput
-          value={category}
-          onChange={setCategory}
-          onKeyDown={onKey}
-          placeholder="Categoria"
-          className="w-full bg-transparent text-xs text-[#999999] placeholder-[#555555] focus:outline-none"
-        />
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
+          <CategoryInput
+            value={category}
+            onChange={setCategory}
+            onKeyDown={onKey}
+            placeholder="Categoria"
+            className="w-full bg-transparent text-xs text-[#999999] placeholder-[#555555] focus:outline-none"
+          />
+        </FieldHint>
       </td>
       <td className="py-1.5 pr-2 w-20 text-center">
         <button
@@ -126,15 +133,17 @@ export function AddTransactionRow({ currency, onAdd }: AddTransactionRowProps) {
           <span className="text-[10px] text-[#555555] select-none">
             {CURRENCY_CONFIG[currency].symbol}
           </span>
-          <input
-            type="text"
-            inputMode="decimal"
-            value={amount}
-            placeholder="0"
-            onChange={(e) => setAmount(e.target.value)}
-            onKeyDown={onKey}
-            className="w-full bg-transparent text-sm text-[#999999] placeholder-[#555555] focus:outline-none"
-          />
+          <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
+            <input
+              type="text"
+              inputMode="decimal"
+              value={amount}
+              placeholder="0"
+              onChange={(e) => setAmount(e.target.value)}
+              onKeyDown={onKey}
+              className="w-full bg-transparent text-sm text-[#999999] placeholder-[#555555] focus:outline-none"
+            />
+          </FieldHint>
         </div>
       </td>
       <td className="py-1.5 pr-3 w-9 text-center">
@@ -280,21 +289,23 @@ export function TransactionRow({
           {readOnly ? (
             <span className="text-xs text-[#999999] tabular-nums">{formatDateBR(tx.date)}</span>
           ) : dateEditing ? (
-            <input
-              autoFocus
-              type="date"
-              value={editDate}
-              onChange={(e) => setEditDate(e.target.value)}
-              onBlur={() => {
-                commitDate()
-                setDateEditing(false)
-              }}
-              onKeyDown={(e) => {
-                blur(e)
-                if (e.key === 'Enter' || e.key === 'Escape') setDateEditing(false)
-              }}
-              className="w-full bg-transparent text-xs text-[#999999] tabular-nums focus:outline-none focus:bg-[#101014] focus:px-1 rounded transition-all"
-            />
+            <FieldHint text="Enter ou Esc salva">
+              <input
+                autoFocus
+                type="date"
+                value={editDate}
+                onChange={(e) => setEditDate(e.target.value)}
+                onBlur={() => {
+                  commitDate()
+                  setDateEditing(false)
+                }}
+                onKeyDown={(e) => {
+                  blur(e)
+                  if (e.key === 'Enter' || e.key === 'Escape') setDateEditing(false)
+                }}
+                className="w-full bg-transparent text-xs text-[#999999] tabular-nums focus:outline-none focus:bg-[#101014] focus:px-1 rounded transition-all"
+              />
+            </FieldHint>
           ) : (
             <button
               onClick={() => setDateEditing(true)}
@@ -486,15 +497,17 @@ export function TransactionRow({
                 {tx.description}
               </span>
             ) : (
-              <input
-                value={editDesc}
-                onChange={(e) => setEditDesc(e.target.value)}
-                onBlur={commitDesc}
-                onKeyDown={blur}
-                className={`flex-1 min-w-0 bg-transparent text-sm focus:outline-none focus:bg-[#101014] focus:px-1.5 rounded transition-all ${
-                  tx.fromShopping ? 'text-[#a080f0]' : 'text-[#d4d4d4]'
-                }`}
-              />
+              <FieldHint text="Enter salva" className="min-w-0 flex-1">
+                <input
+                  value={editDesc}
+                  onChange={(e) => setEditDesc(e.target.value)}
+                  onBlur={commitDesc}
+                  onKeyDown={blur}
+                  className={`flex-1 min-w-0 bg-transparent text-sm focus:outline-none focus:bg-[#101014] focus:px-1.5 rounded transition-all ${
+                    tx.fromShopping ? 'text-[#a080f0]' : 'text-[#d4d4d4]'
+                  }`}
+                />
+              </FieldHint>
             )}
           </div>
         </td>
@@ -502,14 +515,16 @@ export function TransactionRow({
           {readOnly ? (
             <span className="text-xs text-[#999999]">{tx.category || '-'}</span>
           ) : (
-            <CategoryInput
-              value={editCat}
-              onChange={setEditCat}
-              onCommit={commitCat}
-              onKeyDown={blur}
-              placeholder="-"
-              className="w-full bg-transparent text-xs text-[#999999] placeholder-[#555555] focus:outline-none focus:bg-[#101014] focus:px-1 rounded transition-all"
-            />
+            <FieldHint text="Enter salva" className="min-w-0 [&>:first-child]:w-full">
+              <CategoryInput
+                value={editCat}
+                onChange={setEditCat}
+                onCommit={commitCat}
+                onKeyDown={blur}
+                placeholder="-"
+                className="w-full bg-transparent text-xs text-[#999999] placeholder-[#555555] focus:outline-none focus:bg-[#101014] focus:px-1 rounded transition-all"
+              />
+            </FieldHint>
           )}
         </td>
         <td className="py-2 pr-2 w-20 text-center">
@@ -533,17 +548,19 @@ export function TransactionRow({
               <span className="text-[10px] text-[#555555] select-none">
                 {CURRENCY_CONFIG[currency].symbol}
               </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={editAmount}
-                onChange={(e) => setEditAmount(e.target.value)}
-                onBlur={commitAmount}
-                onKeyDown={blur}
-                className={`w-20 bg-transparent text-sm tabular-nums font-medium text-right focus:outline-none focus:bg-[#101014] focus:px-1 rounded transition-all ${
-                  tx.type === 'income' ? 'text-[#46d478]' : 'text-[#d4d4d4]'
-                }`}
-              />
+              <FieldHint text="Enter salva" className="min-w-0 justify-end">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={editAmount}
+                  onChange={(e) => setEditAmount(e.target.value)}
+                  onBlur={commitAmount}
+                  onKeyDown={blur}
+                  className={`w-20 bg-transparent text-sm tabular-nums font-medium text-right focus:outline-none focus:bg-[#101014] focus:px-1 rounded transition-all ${
+                    tx.type === 'income' ? 'text-[#46d478]' : 'text-[#d4d4d4]'
+                  }`}
+                />
+              </FieldHint>
             </div>
           )}
         </td>

@@ -1,3 +1,4 @@
+import { FieldHint } from '../ShortcutHint'
 import { useRef, type ReactElement } from 'react'
 
 interface MonthJumpProps {
@@ -22,19 +23,21 @@ export function MonthJump({ month, onChange }: MonthJumpProps): ReactElement {
 
   return (
     <div className="flex items-center gap-1.5">
-      <input
-        key={value}
-        ref={inputRef}
-        type="month"
-        defaultValue={value}
-        aria-label="Escolher mês e ano"
-        title="Escolha o mês e o ano ou digite os valores"
-        className="w-36 rounded-md border border-[#2b2b31] bg-[#16161a] px-2 py-1 text-xs text-[#d4d4d4] focus:border-[#7c3aed] focus:outline-none"
-        style={{ colorScheme: 'dark' }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') goToMonth()
-        }}
-      />
+      <FieldHint text="Enter vai ao mês">
+        <input
+          key={value}
+          ref={inputRef}
+          type="month"
+          defaultValue={value}
+          aria-label="Escolher mês e ano"
+          title="Escolha o mês e o ano ou digite os valores"
+          className="w-36 rounded-md border border-[#2b2b31] bg-[#16161a] px-2 py-1 text-xs text-[#d4d4d4] focus:border-[#7c3aed] focus:outline-none"
+          style={{ colorScheme: 'dark' }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') goToMonth()
+          }}
+        />
+      </FieldHint>
       <button
         type="button"
         onClick={goToMonth}

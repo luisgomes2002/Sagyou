@@ -13,18 +13,22 @@ import { ShowBarsButton } from './fleet/LayoutControls'
 import { TiledWorkspace } from './fleet/TiledWorkspace'
 import {
   retainFleetSelection,
-  retainSplit,
+  retainSplits,
   retainedFleetSelection,
-  retainedSplit
+  retainedSplits
 } from './fleet/fleetSelection'
 import { DropArea } from './fleet/DropArea'
 import { ShortcutBar } from './fleet/ShortcutBar'
+import { sessionShortcut } from '../../utils/shortcuts'
 import {
   MAX_PANES,
+  detach,
+  dropInto,
+  groupTabs,
   leaves,
-  prune,
+  pruneAll,
   removePane,
-  splitPane,
+  splitOf,
   type Edge,
   type SplitNode
 } from './fleet/tiling'
@@ -131,8 +135,10 @@ export function FleetView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [codeRuns, projects, harnesses, servers, terminals])
 
-  // Resolve what is on screen. A selection whose session ended falls back to
-  // the first available one, but only once main has answered: an empty first
+  const [arranged, setSplits] = useState<SplitNode[]>(retainThread ? retainedSplits() : [])
+
+  // Resolve what is on screen. A selection whose session ended falls back to a
+  // pane that was beside it, else to the first one, but only once main answered: an empty first
   // render is normal while the IPC snapshot is in flight.
   const effective = useMemo(() => {
     if (selected === NEW) return NEW
@@ -140,10 +146,13 @@ export function FleetView({
     if (selected?.startsWith('run:') && !hydrated) return selected
     if (selected?.startsWith('server:') && !serversLoaded) return selected
     if (selected?.startsWith('shell:') && !terminalsLoaded) return selected
+    const former = selected ? splitOf(arranged, selected) : null
+    const beside = former && leaves(former).find((key) => items.some((item) => item.key === key))
+    if (beside) return beside
     // Only a code session or a terminal is a fallback: a server tab opens by a
     // click or by the selection Configurações leaves, never on its own.
     return items.find((item) => item.kind !== 'server')?.key ?? NEW
-  }, [selected, items, hydrated, serversLoaded, terminalsLoaded])
+  }, [selected, items, arranged, hydrated, serversLoaded, terminalsLoaded])
 
   useEffect(() => {
     if (retainThread && hydrated && serversLoaded && terminalsLoaded)
@@ -158,37 +167,41 @@ export function FleetView({
   // ── Side by side ───────────────────────────────────────────────────────────
   // Only what the user types in can be split; a server stays alone on screen.
   const splittable = items.filter((item) => item.kind !== 'server')
-  const [arranged, setSplit] = useState<SplitNode | null>(retainThread ? retainedSplit() : null)
   const [dragging, setDragging] = useState<string | null>(null)
   const [closing, setClosing] = useState<string | null>(null)
-  // Until main answers, an empty list says nothing about the sessions of the split.
+  // Until main answers, an empty list says nothing about the sessions of a split.
   const listed = hydrated && terminalsLoaded
-  const split = listed
-    ? prune(
-        arranged,
-        splittable.map((item) => item.key)
-      )
-    : arranged
-  const tiling = Boolean(split && leaves(split).includes(effective))
+  const liveKeys = splittable.map((item) => item.key)
+  const splits = listed ? pruneAll(arranged, liveKeys) : arranged
+  // The split on screen is the one holding the selected session.
+  const split = splitOf(splits, effective)
+  const tiling = split !== null
   const onSession = splittable.some((item) => item.key === effective)
   const endDrag = (): void => setDragging(null)
 
+  // What is alive now, for a terminal that finishes opening later.
+  const liveRef = useRef({ keys: liveKeys, listed })
   useEffect(() => {
-    if (retainThread && listed) retainSplit(split)
-  }, [retainThread, listed, split])
+    liveRef.current = { keys: liveKeys, listed }
+  })
+
+  useEffect(() => {
+    if (retainThread && listed) retainSplits(splits)
+  }, [retainThread, listed, splits])
 
   /** What a dragged session splits: the panes on screen, or the one session there. */
-  const dropSplit = tiling && split ? split : onSession ? { key: effective } : null
+  const dropSplit = split ?? (onSession ? { key: effective } : null)
 
   const dropOn = (target: string, edge: Edge): void => {
     const moved = dragging
     setDragging(null)
     if (!moved || !dropSplit) return
-    const next = splitPane(dropSplit, target, moved, edge)
-    if (!next || leaves(next).length < 2) return
+    const result = dropInto(splits, target, moved, edge)
     // A full screen keeps its panes; the dropped session is not shown alone instead.
-    if (!leaves(next).includes(moved)) return setStartError(FULL_TEXT)
-    setSplit(next)
+    if (result.full) return setStartError(FULL_TEXT)
+    if (result.splits === splits) return
+    setStartError('')
+    setSplits(result.splits)
     setSelected(moved)
   }
 
@@ -198,9 +211,38 @@ export function FleetView({
     setDragging(null)
     if (!moved || !split || !leaves(split).includes(moved)) return
     const rest = removePane(split, moved)
-    setSplit(rest && leaves(rest).length > 1 ? rest : null)
+    setSplits(detach(splits, moved))
     if (rest) setSelected(leaves(rest)[0])
   }
+
+  // `Alt+number` and `Ctrl+Tab` follow the order the tabs are shown in.
+  const switching = useRef({ order: [] as string[], current: effective })
+  useEffect(() => {
+    const order = groupTabs(items, splits)
+      .flat()
+      .map((item) => item.key)
+    switching.current = { order, current: effective }
+  })
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent): void => {
+      const asked = sessionShortcut(event)
+      if (!asked) return
+      event.preventDefault()
+      if (document.querySelector('[aria-modal="true"]')) return
+      const { order, current } = switching.current
+      const here = order.indexOf(current)
+      const key =
+        'index' in asked
+          ? order[asked.index]
+          : order[here < 0 ? 0 : (here + asked.step + order.length) % order.length]
+      if (!key) return
+      setStartError('')
+      setSelected(key)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const everythingHidden = useFleetLayout(allHidden)
   useSeeThrough(showingSession)
@@ -308,8 +350,15 @@ export function FleetView({
       return
     }
     setStartError('')
-    setSplit(splitPane(split, target, result.terminal.id, 'right'))
-    setSelected(result.terminal.id)
+    const added = result.terminal.id
+    // The screen may have changed while the terminal opened: join the target where it is now.
+    setSplits((current) => {
+      const { keys, listed } = liveRef.current
+      const alive = listed ? pruneAll(current, [...keys, added]) : current
+      if (listed && !keys.includes(target)) return alive
+      return dropInto(alive, target, added, 'right').splits
+    })
+    setSelected(added)
   }
 
   const openTerminal = async (request: {
@@ -393,8 +442,13 @@ export function FleetView({
       {!tabsHidden && (
         <SessionTabs
           items={items}
+          splits={splits}
           selectedKey={effective === NEW ? null : effective}
-          onSelect={setSelected}
+          onSelect={(key) => {
+            // A warning belongs to the screen it happened on.
+            setStartError('')
+            setSelected(key)
+          }}
           onNew={() => {
             setStartError('')
             setSelected(NEW)
@@ -436,6 +490,7 @@ export function FleetView({
         <ShortcutBar
           split={tiling}
           canSplit={splittable.length > 1}
+          canSwitch={items.length > 1}
           shell={effective.startsWith('shell:')}
         />
       )}

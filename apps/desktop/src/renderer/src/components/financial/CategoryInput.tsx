@@ -9,6 +9,7 @@ interface CategoryInputProps {
   onKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void
   placeholder?: string
   className?: string
+  'aria-describedby'?: string
 }
 
 export function CategoryInput({
@@ -17,7 +18,8 @@ export function CategoryInput({
   onCommit,
   onKeyDown,
   placeholder,
-  className
+  className,
+  'aria-describedby': describedBy
 }: CategoryInputProps): React.JSX.Element {
   const [open, setOpen] = useState(false)
   const lists = useKanbanStore((state) => state.lists)
@@ -56,6 +58,7 @@ export function CategoryInput({
           onKeyDown?.(event)
         }}
         placeholder={placeholder}
+        aria-describedby={describedBy}
         className={'w-full ' + (className ?? '')}
       />
       {open && filtered.length > 0 && (

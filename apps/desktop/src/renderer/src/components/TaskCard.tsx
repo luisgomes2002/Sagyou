@@ -1,4 +1,5 @@
-﻿import { useEffect, useState } from 'react'
+﻿import { FieldHint } from './ShortcutHint'
+import { useEffect, useState } from 'react'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { format, isPast, parseISO } from 'date-fns'
@@ -67,19 +68,25 @@ export function TaskCard({ task, onEdit, onDelete, onView, onComplete, overlay =
     >
       {/* drag handle + actions */}
       <div className="flex items-start justify-between gap-2 mb-2">
-        <div
-          {...(overlay ? {} : { ...attributes, ...listeners })}
-          className="mt-0.5 cursor-grab active:cursor-grabbing text-[#555555] hover:text-[#7c3aed] transition-colors shrink-0"
+        <FieldHint
+          text="Espaço pega e solta · setas movem · Esc cancela"
+          className="shrink-0"
+          keyboardOnly
         >
-          <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor">
-            <circle cx="3" cy="3" r="1.5" />
-            <circle cx="9" cy="3" r="1.5" />
-            <circle cx="3" cy="8" r="1.5" />
-            <circle cx="9" cy="8" r="1.5" />
-            <circle cx="3" cy="13" r="1.5" />
-            <circle cx="9" cy="13" r="1.5" />
-          </svg>
-        </div>
+          <div
+            {...(overlay ? {} : { ...attributes, ...listeners })}
+            className="mt-0.5 cursor-grab active:cursor-grabbing text-[#555555] hover:text-[#7c3aed] transition-colors shrink-0"
+          >
+            <svg width="12" height="16" viewBox="0 0 12 16" fill="currentColor">
+              <circle cx="3" cy="3" r="1.5" />
+              <circle cx="9" cy="3" r="1.5" />
+              <circle cx="3" cy="8" r="1.5" />
+              <circle cx="9" cy="8" r="1.5" />
+              <circle cx="3" cy="13" r="1.5" />
+              <circle cx="9" cy="13" r="1.5" />
+            </svg>
+          </div>
+        </FieldHint>
 
         <div
           className={`flex items-center gap-1 transition-opacity shrink-0 ${isRunning ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'}`}

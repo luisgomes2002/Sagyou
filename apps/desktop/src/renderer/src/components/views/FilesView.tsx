@@ -1,4 +1,5 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useKanbanStore } from '../../store/kanban'
 import type { StoredFile } from '@sagyou/core/types'
 import { formatDateBR } from '@sagyou/core/dates'
@@ -180,21 +181,23 @@ function FileRow({
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <input
-              aria-label="Novo nome do arquivo"
-              value={draft}
-              autoFocus
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => {
-                setDraft(e.target.value)
-                setRenameError(null)
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') saveRename()
-                else if (e.key === 'Escape') cancelRename()
-              }}
-              className="flex-1 min-w-0 px-2 py-1 rounded-md border border-[#2b2b31] bg-[#101014] text-sm text-[#d4d4d4] focus:outline-none focus:border-[#7c3aed] transition-colors"
-            />
+            <FieldHint text="Enter salva · Esc cancela" className="min-w-0 flex-1">
+              <input
+                aria-label="Novo nome do arquivo"
+                value={draft}
+                autoFocus
+                onFocus={(e) => e.currentTarget.select()}
+                onChange={(e) => {
+                  setDraft(e.target.value)
+                  setRenameError(null)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') saveRename()
+                  else if (e.key === 'Escape') cancelRename()
+                }}
+                className="flex-1 min-w-0 px-2 py-1 rounded-md border border-[#2b2b31] bg-[#101014] text-sm text-[#d4d4d4] focus:outline-none focus:border-[#7c3aed] transition-colors"
+              />
+            </FieldHint>
             <span className="shrink-0 text-sm text-[#999999] font-mono">{file.ext}</span>
             <button
               onClick={saveRename}

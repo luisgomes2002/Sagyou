@@ -1,4 +1,5 @@
-﻿import { useState, useRef, useEffect } from 'react'
+﻿import { FieldHint } from './ShortcutHint'
+import { useState, useRef, useEffect } from 'react'
 import type { Sprint } from '@sagyou/core/types'
 import { useDeleteConfirm } from './useDeleteConfirm'
 
@@ -176,17 +177,22 @@ export function SprintBadge({
             ) : (
               <div className="px-3 py-2">
                 <p className="text-[10px] text-[#999999] mb-1.5">Um nome por linha:</p>
-                <textarea
-                  ref={textareaRef}
-                  value={batchText}
-                  onChange={(e) => setBatchText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Escape') { setCreating(false); setBatchText('') }
-                  }}
-                  placeholder={'Sprint 1\nSprint 2\nv1.0'}
-                  rows={4}
-                  className="w-full px-2 py-1.5 rounded-md border border-[#2b2b31] bg-[#16161a] text-xs text-[#d4d4d4] placeholder-[#999999]/50 focus:outline-none focus:border-[#7c3aed] transition-colors resize-none font-mono"
-                />
+                <FieldHint text="Esc cancela">
+                  <textarea
+                    ref={textareaRef}
+                    value={batchText}
+                    onChange={(e) => setBatchText(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Escape') {
+                        setCreating(false)
+                        setBatchText('')
+                      }
+                    }}
+                    placeholder={'Sprint 1\nSprint 2\nv1.0'}
+                    rows={4}
+                    className="w-full px-2 py-1.5 rounded-md border border-[#2b2b31] bg-[#16161a] text-xs text-[#d4d4d4] placeholder-[#999999]/50 focus:outline-none focus:border-[#7c3aed] transition-colors resize-none font-mono"
+                  />
+                </FieldHint>
                 <div className="flex gap-2 mt-2">
                   <button
                     onClick={handleCreateBatch}
@@ -224,19 +230,24 @@ export function SprintBadge({
                       <div className="w-1.5 h-1.5 rounded-full bg-[#7c3aed] shrink-0" />
                       {renamingId === s.id ? (
                         <div className="flex-1 min-w-0">
-                          <input
-                            ref={renameInputRef}
-                            value={renameValue}
-                            onChange={(e) => { setRenameValue(e.target.value); setRenameError(false) }}
-                            onBlur={commitRename}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') commitRename()
-                              if (e.key === 'Escape') cancelRename()
-                            }}
-                            className={`w-full bg-[#16161a] text-xs text-[#d4d4d4] rounded px-1.5 py-0.5 focus:outline-none border ${
-                              renameError ? 'border-[#e04040]' : 'border-[#7c3aed]'
-                            }`}
-                          />
+                          <FieldHint text="Enter salva · Esc cancela" off={renameError}>
+                            <input
+                              ref={renameInputRef}
+                              value={renameValue}
+                              onChange={(e) => {
+                                setRenameValue(e.target.value)
+                                setRenameError(false)
+                              }}
+                              onBlur={commitRename}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') commitRename()
+                                if (e.key === 'Escape') cancelRename()
+                              }}
+                              className={`w-full bg-[#16161a] text-xs text-[#d4d4d4] rounded px-1.5 py-0.5 focus:outline-none border ${
+                                renameError ? 'border-[#e04040]' : 'border-[#7c3aed]'
+                              }`}
+                            />
+                          </FieldHint>
                           {renameError && (
                             <p className="text-[9px] text-[#e04040] mt-0.5">Nome já existe</p>
                           )}
@@ -286,19 +297,24 @@ export function SprintBadge({
                       <div className="w-1.5 h-1.5 rounded-full bg-[#2a2a30] shrink-0" />
                       {renamingId === s.id ? (
                         <div className="flex-1 min-w-0">
-                          <input
-                            ref={renameInputRef}
-                            value={renameValue}
-                            onChange={(e) => { setRenameValue(e.target.value); setRenameError(false) }}
-                            onBlur={commitRename}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') commitRename()
-                              if (e.key === 'Escape') cancelRename()
-                            }}
-                            className={`w-full bg-[#16161a] text-xs text-[#d4d4d4] rounded px-1.5 py-0.5 focus:outline-none border ${
-                              renameError ? 'border-[#e04040]' : 'border-[#7c3aed]'
-                            }`}
-                          />
+                          <FieldHint text="Enter salva · Esc cancela" off={renameError}>
+                            <input
+                              ref={renameInputRef}
+                              value={renameValue}
+                              onChange={(e) => {
+                                setRenameValue(e.target.value)
+                                setRenameError(false)
+                              }}
+                              onBlur={commitRename}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') commitRename()
+                                if (e.key === 'Escape') cancelRename()
+                              }}
+                              className={`w-full bg-[#16161a] text-xs text-[#d4d4d4] rounded px-1.5 py-0.5 focus:outline-none border ${
+                                renameError ? 'border-[#e04040]' : 'border-[#7c3aed]'
+                              }`}
+                            />
+                          </FieldHint>
                           {renameError && (
                             <p className="text-[9px] text-[#e04040] mt-0.5">Nome já existe</p>
                           )}

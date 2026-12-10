@@ -1,3 +1,4 @@
+import { FieldHint } from '../ShortcutHint'
 import { useState } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import type {
@@ -231,15 +232,17 @@ export function TransactionDetails({
       )}
 
       <div className="grid grid-cols-[minmax(0,1fr)_6.5rem_6rem_8rem_auto] gap-2 items-center pt-1 border-t border-[#2b2b31]">
-        <input
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') addDetail()
-          }}
-          placeholder="Adicionar item..."
-          className="min-w-0 bg-[#16161a] rounded px-2 py-1 text-xs text-[#d4d4d4] placeholder-[#555555] focus:outline-none"
-        />
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
+          <input
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') addDetail()
+            }}
+            placeholder="Adicionar item..."
+            className="min-w-0 bg-[#16161a] rounded px-2 py-1 text-xs text-[#d4d4d4] placeholder-[#555555] focus:outline-none"
+          />
+        </FieldHint>
         <input
           type="date"
           value={date}
@@ -247,25 +250,29 @@ export function TransactionDetails({
           className="min-w-0 bg-[#16161a] rounded px-2 py-1 text-xs text-[#999999] focus:outline-none"
           aria-label="Data da compra"
         />
-        <CategoryInput
-          value={category}
-          onChange={setCategory}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') addDetail()
-          }}
-          placeholder="Categoria"
-          className="min-w-0 bg-[#16161a] rounded px-2 py-1 pr-3 text-xs text-[#999999] placeholder-[#555555] focus:outline-none"
-        />
-        <input
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') addDetail()
-          }}
-          inputMode="decimal"
-          placeholder="Valor"
-          className="min-w-0 bg-[#16161a] rounded px-2 py-1 text-right text-xs text-[#d4d4d4] placeholder-[#555555] tabular-nums focus:outline-none"
-        />
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
+          <CategoryInput
+            value={category}
+            onChange={setCategory}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') addDetail()
+            }}
+            placeholder="Categoria"
+            className="min-w-0 bg-[#16161a] rounded px-2 py-1 pr-3 text-xs text-[#999999] placeholder-[#555555] focus:outline-none"
+          />
+        </FieldHint>
+        <FieldHint text="Enter adiciona" className="min-w-0 [&>:first-child]:w-full">
+          <input
+            value={amount}
+            onChange={(event) => setAmount(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') addDetail()
+            }}
+            inputMode="decimal"
+            placeholder="Valor"
+            className="min-w-0 bg-[#16161a] rounded px-2 py-1 text-right text-xs text-[#d4d4d4] placeholder-[#555555] tabular-nums focus:outline-none"
+          />
+        </FieldHint>
         <button
           type="button"
           onClick={addDetail}

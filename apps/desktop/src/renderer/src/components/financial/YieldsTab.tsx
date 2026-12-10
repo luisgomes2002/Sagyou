@@ -1,3 +1,4 @@
+import { FieldHint } from '../ShortcutHint'
 import { useState, useEffect, useRef } from 'react'
 import Decimal from 'decimal.js'
 import type { FinancialTable, FinancialTransaction, YieldEntry } from '@sagyou/core/types'
@@ -313,18 +314,20 @@ export function YieldsTab({
                 className={`flex items-center gap-2 group ${searchFocusClass(source.id === searchTargetId)}`}
               >
                 {editingSourceId === source.id ? (
-                  <input
-                    type="text"
-                    value={editSourceName}
-                    onChange={(e) => setEditSourceName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') handleUpdateSource(source.id)
-                      if (e.key === 'Escape') setEditingSourceId(null)
-                    }}
-                    onBlur={() => handleUpdateSource(source.id)}
-                    className="flex-1 bg-[#16161a] border border-[#7c3aed] text-[#d4d4d4] rounded px-2 py-1 text-sm focus:outline-none"
-                    autoFocus
-                  />
+                  <FieldHint text="Enter salva · Esc cancela" className="min-w-0 flex-1">
+                    <input
+                      type="text"
+                      value={editSourceName}
+                      onChange={(e) => setEditSourceName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleUpdateSource(source.id)
+                        if (e.key === 'Escape') setEditingSourceId(null)
+                      }}
+                      onBlur={() => handleUpdateSource(source.id)}
+                      className="flex-1 bg-[#16161a] border border-[#7c3aed] text-[#d4d4d4] rounded px-2 py-1 text-sm focus:outline-none"
+                      autoFocus
+                    />
+                  </FieldHint>
                 ) : (
                   <>
                     <span className="flex-1 text-sm text-[#d4d4d4]">{source.name}</span>
@@ -356,16 +359,18 @@ export function YieldsTab({
             )}
           </div>
           <div className="flex items-center gap-2">
-            <input
-              type="text"
-              value={newSourceName}
-              onChange={(e) => setNewSourceName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleAddSource()
-              }}
-              placeholder="Nova fonte..."
-              className="flex-1 bg-[#16161a] border border-[#2b2b31] text-[#d4d4d4] rounded px-2 py-1 text-sm focus:outline-none focus:border-[#7c3aed] placeholder-[#666]"
-            />
+            <FieldHint text="Enter adiciona" className="min-w-0 flex-1">
+              <input
+                type="text"
+                value={newSourceName}
+                onChange={(e) => setNewSourceName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleAddSource()
+                }}
+                placeholder="Nova fonte..."
+                className="flex-1 bg-[#16161a] border border-[#2b2b31] text-[#d4d4d4] rounded px-2 py-1 text-sm focus:outline-none focus:border-[#7c3aed] placeholder-[#666]"
+              />
+            </FieldHint>
             <button
               onClick={handleAddSource}
               disabled={!newSourceName.trim()}
@@ -401,27 +406,29 @@ export function YieldsTab({
                       <span className="text-xs text-[#666]">
                         {CURRENCY_CONFIG[currency].symbol}
                       </span>
-                      <input
-                        type="text"
-                        inputMode="decimal"
-                        value={entryAmounts[source.id] ?? ''}
-                        onChange={(e) =>
-                          setEntryAmounts((prev) => ({ ...prev, [source.id]: e.target.value }))
-                        }
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') handleSaveEntries()
-                        }}
-                        placeholder={
-                          existing
-                            ? formatCurrency(existing.amount, currency)
-                            : currency === 'JPY'
-                              ? '0'
-                              : currency === 'USD'
-                                ? '0.00'
-                                : '0,00'
-                        }
-                        className="flex-1 bg-[#16161a] border border-[#2b2b31] text-[#d4d4d4] rounded px-2 py-1 text-sm focus:outline-none focus:border-[#7c3aed] placeholder-[#555]"
-                      />
+                      <FieldHint text="Enter salva" className="min-w-0 flex-1">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          value={entryAmounts[source.id] ?? ''}
+                          onChange={(e) =>
+                            setEntryAmounts((prev) => ({ ...prev, [source.id]: e.target.value }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSaveEntries()
+                          }}
+                          placeholder={
+                            existing
+                              ? formatCurrency(existing.amount, currency)
+                              : currency === 'JPY'
+                                ? '0'
+                                : currency === 'USD'
+                                  ? '0.00'
+                                  : '0,00'
+                          }
+                          className="flex-1 bg-[#16161a] border border-[#2b2b31] text-[#d4d4d4] rounded px-2 py-1 text-sm focus:outline-none focus:border-[#7c3aed] placeholder-[#555]"
+                        />
+                      </FieldHint>
                     </div>
                   </div>
                 )

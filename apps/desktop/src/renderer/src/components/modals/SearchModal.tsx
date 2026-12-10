@@ -388,7 +388,7 @@ export function SearchModal({ open, onClose, onSelect }: Props): React.JSX.Eleme
           )}
         </div>
         <p className="border-t border-[#2b2b31] px-4 py-2 text-[10px] text-[#999999]">
-          ↑ ↓ selecionar · Enter abrir · Esc fechar
+          ↑↓ escolher · Enter abrir · Esc fechar
         </p>
       </div>
     </div>,

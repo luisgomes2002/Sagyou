@@ -1,4 +1,5 @@
-﻿import { useState, useEffect, useRef, KeyboardEvent } from 'react'
+﻿import { FieldHint } from '../ShortcutHint'
+import { useState, useEffect, useRef, KeyboardEvent } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 import type { Task, Priority, Column, Sprint, TaskImage } from '@sagyou/core/types'
 import { PRIORITY_CONFIG, DEFAULT_TAGS } from '@sagyou/core/types'
@@ -271,14 +272,20 @@ export function TaskModal({ open, task, columns, sprints, defaultColumnId, defau
                   </button>
                 </span>
               ))}
-              <input
-                type="text"
-                value={tagInput}
-                onChange={(e) => setTagInput(e.target.value)}
-                onKeyDown={handleTagKeyDown}
-                placeholder={tags.length === 0 ? 'frontend, bug, ...' : ''}
-                className="flex-1 min-w-[100px] bg-transparent text-sm text-[#d4d4d4] placeholder-[#999999] outline-none"
-              />
+              <FieldHint
+                text="Enter ou vírgula adiciona · Backspace remove a última"
+                className="min-w-[100px] flex-1"
+                end
+              >
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={handleTagKeyDown}
+                  placeholder={tags.length === 0 ? 'frontend, bug, ...' : ''}
+                  className="flex-1 min-w-[100px] bg-transparent text-sm text-[#d4d4d4] placeholder-[#999999] outline-none"
+                />
+              </FieldHint>
             </div>
 
             {/* suggested tags */}

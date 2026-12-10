@@ -80,6 +80,7 @@ export function SectionedPage<T extends string>({
         {navTop && <div className="px-3 pb-2 pt-3 md:pt-0">{navTop}</div>}
         <nav
           aria-label={title}
+          title="↑ ↓ troca de seção"
           onKeyDown={onNavKeyDown}
           className="flex gap-1 overflow-x-auto px-3 pb-3 md:flex-1 md:flex-col md:overflow-y-auto md:overflow-x-visible"
         >
