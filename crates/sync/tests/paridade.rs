@@ -94,3 +94,173 @@ fn tipos_de_dado_e_de_memoria_na_ordem_do_typescript() {
     }
     assert_eq!(SyncKind::parse("tipo_novo"), None);
 }
+
+// ── Versões: HLC e plano ─────────────────────────────────────────────────────
+
+use sagyou_sync::{
+    MemoryOp, OutgoingRow, PreviousVersion, StoredVersion, SyncError, SyncPlan, SyncRecord,
+    SyncScope, SyncState, WireRecord, build_outgoing, build_rebased_row, build_sync_rows,
+    capture_base_hlc, decode_batch, encode_batch, memory_capture_scope, next_hlc, pack_batches,
+    parse_hlc, plan_sync_changes,
+};
+
+fn de<T: serde::de::DeserializeOwned>(v: &Value) -> T {
+    serde_json::from_value(v.clone()).unwrap_or_else(|e| panic!("{e}: {v}"))
+}
+
+#[test]
+fn hlc_le_e_avanca_como_no_typescript() {
+    let v = novos();
+    for caso in v["hlc"]["parse"].as_array().unwrap() {
+        let lido = serde_json::to_value(parse_hlc(caso["hlc"].as_str().unwrap())).unwrap();
+        assert_eq!(lido, caso["parsed"], "{}", caso["hlc"]);
+    }
+    for caso in v["hlc"]["next"].as_array().unwrap() {
+        let proximo = next_hlc(
+            caso["nowMs"].as_u64().unwrap(),
+            caso["last"].as_str(),
+            caso["deviceId"].as_str().unwrap(),
+        );
+        assert_eq!(proximo, caso["next"].as_str().unwrap(), "{caso}");
+    }
+}
+
+#[test]
+fn plano_de_versoes_como_no_typescript() {
+    let v = novos();
+    let p = &v["plan"];
+    for caso in p["planSyncChanges"].as_array().unwrap() {
+        let registros: Vec<SyncRecord> = de(&caso["records"]);
+        let guardadas: Vec<StoredVersion> = de(&caso["stored"]);
+        let escopo: SyncScope = de(&caso["scope"]);
+        let plano = plan_sync_changes(&registros, &guardadas, &escopo);
+        assert_eq!(serde_json::to_value(plano).unwrap(), caso["plan"], "{caso}");
+    }
+    for caso in p["buildSyncRows"].as_array().unwrap() {
+        let plano: SyncPlan = de(&caso["plan"]);
+        let estado: SyncState = de(&caso["state"]);
+        let linhas = build_sync_rows(
+            &plano,
+            &estado,
+            caso["deviceId"].as_str().unwrap(),
+            caso["nowMs"].as_u64().unwrap(),
+        );
+        assert_eq!(
+            serde_json::to_value(linhas).unwrap(),
+            caso["rows"],
+            "{caso}"
+        );
+    }
+    for caso in p["captureBaseHlc"].as_array().unwrap() {
+        let anterior: Option<PreviousVersion> = caso.get("previous").map(de::<PreviousVersion>);
+        let base = capture_base_hlc(
+            anterior.as_ref(),
+            caso["deviceId"].as_str().unwrap(),
+            caso["pushedSeq"].as_u64().unwrap(),
+        );
+        assert_eq!(serde_json::to_value(base).unwrap(), caso["base"], "{caso}");
+    }
+    for caso in p["buildRebasedRow"].as_array().unwrap() {
+        let atual: StoredVersion = de(&caso["current"]);
+        let estado: SyncState = de(&caso["state"]);
+        let linha = build_rebased_row(
+            &atual,
+            caso["baseHlc"].as_str().unwrap(),
+            &estado,
+            caso["deviceId"].as_str().unwrap(),
+            caso["nowMs"].as_u64().unwrap(),
+        );
+        assert_eq!(serde_json::to_value(linha).unwrap(), caso["row"], "{caso}");
+    }
+    for caso in p["memoryCaptureScope"].as_array().unwrap() {
+        let op: MemoryOp = de(&caso["op"]);
+        let ids: Vec<String> = de(&caso["ids"]);
+        let escopo = memory_capture_scope(op, &ids);
+        assert_eq!(
+            serde_json::to_value(escopo).unwrap(),
+            caso["scope"],
+            "{caso}"
+        );
+    }
+}
+
+// ── Lote ─────────────────────────────────────────────────────────────────────
+
+/// A mesma expansão de receita que o gerador TypeScript faz (`expandRecipe`).
+fn expandir(receita: &Value) -> Vec<WireRecord> {
+    let n = receita["n"].as_u64().unwrap();
+    let texto = receita["text"]
+        .as_str()
+        .unwrap()
+        .repeat(receita["repeat"].as_u64().unwrap() as usize);
+    (0..n)
+        .map(|i| {
+            let mut payload = Map::new();
+            payload.insert("id".into(), Value::String(format!("t{i}")));
+            payload.insert("title".into(), Value::String(texto.clone()));
+            WireRecord {
+                kind: "task".into(),
+                id: format!("t{i}"),
+                hlc: format!("{i:015}-0000-d"),
+                base_hlc: None,
+                deleted: false,
+                payload: Some(payload),
+            }
+        })
+        .collect()
+}
+
+fn gzip(texto: &str) -> Vec<u8> {
+    use std::io::Write as _;
+    let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    e.write_all(texto.as_bytes()).unwrap();
+    e.finish().unwrap()
+}
+
+#[test]
+fn lote_como_no_typescript() {
+    let v = novos();
+    let b = &v["batch"];
+    for caso in b["buildOutgoing"].as_array().unwrap() {
+        let linhas: Vec<OutgoingRow> = de(&caso["rows"]);
+        let atual: std::collections::HashMap<String, SyncRecord> = caso["current"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|par| (par[0].as_str().unwrap().to_string(), de(&par[1])))
+            .collect();
+        let fio = build_outgoing(&linhas, &atual);
+        assert_eq!(serde_json::to_value(fio).unwrap(), caso["wire"]);
+    }
+    for caso in b["packBatches"].as_array().unwrap() {
+        let tamanhos: Vec<Value> = pack_batches(expandir(&caso["recipe"]))
+            .into_iter()
+            .map(|(registros, bytes)| serde_json::json!([registros.len(), bytes]))
+            .collect();
+        assert_eq!(Value::Array(tamanhos), caso["sizes"], "{}", caso["recipe"]);
+    }
+    for caso in b["decode"].as_array().unwrap() {
+        let resultado = decode_batch(&gzip(caso["json"].as_str().unwrap()));
+        match (caso.get("ok"), resultado) {
+            (Some(ok), Ok(registros)) => assert_eq!(&serde_json::to_value(registros).unwrap(), ok),
+            (None, Err(SyncError::UnsupportedBatchVersion(_))) => {
+                assert_eq!(caso["error"], "version", "{}", caso["json"])
+            }
+            (None, Err(SyncError::InvalidBatch)) => {
+                assert_eq!(caso["error"], "invalid", "{}", caso["json"])
+            }
+            (esperado, obtido) => {
+                panic!("{}: esperado {esperado:?}, obtido {obtido:?}", caso["json"])
+            }
+        }
+    }
+    assert_eq!(decode_batch(b"nao e gzip"), Err(SyncError::InvalidBatch));
+}
+
+#[test]
+fn lote_do_rust_volta_igual() {
+    let v = legado();
+    let registros: Vec<WireRecord> = de(&v["batch"]["records"]);
+    let ida_e_volta = decode_batch(&encode_batch(&registros)).unwrap();
+    assert_eq!(ida_e_volta, registros);
+}

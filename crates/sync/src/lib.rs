@@ -9,8 +9,17 @@
 mod domain;
 mod error;
 
+pub use domain::lote::{
+    MAX_BATCH_BYTES, MAX_BATCH_RECORDS, OutgoingRow, WireRecord, build_outgoing, decode_batch,
+    encode_batch, pack_batches, record_key,
+};
 pub use domain::registros::{
     ContentHash, DATA_KINDS, MEMORY_KINDS, RecordKey, SyncKind, SyncRecord, canonical_json,
     extract_data_records, extract_memory_records, hash_payload, is_data_kind,
+};
+pub use domain::versoes::{
+    Hlc, KindId, MemoryOp, PreviousVersion, RebasedRow, StoredVersion, SyncPlan, SyncRow,
+    SyncScope, SyncState, build_rebased_row, build_sync_rows, capture_base_hlc,
+    memory_capture_scope, next_hlc, parse_hlc, plan_sync_changes,
 };
 pub use error::SyncError;
