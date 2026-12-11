@@ -13,3 +13,5 @@ name = "sagyou_core"
 workspace = true
 
 [dependencies]
+serde_json.workspace = true
+ryu-js.workspace = true

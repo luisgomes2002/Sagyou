@@ -12,7 +12,7 @@ O código Rust é dormente: nada no app o chama até o sistema estar 1 para 1.
 | `app` | `sagyou-app` | agent, core, remote, store, sync | — |
 | `archcheck` | `archcheck` | — | syn, toml |
 | `bindings` | `sagyou-bindings` | agent, core, remote, store, sync | — |
-| `core` | `sagyou-core` | — | — |
+| `core` | `sagyou-core` | — | ryu-js, serde_json |
 | `remote` | `sagyou-remote` | core, store, sync | — |
 | `store` | `sagyou-store` | core | — |
 | `sync` | `sagyou-sync` | core | — |
@@ -43,7 +43,9 @@ Cada módulo e os módulos do workspace que ele usa.
 
 ### `core`
 
-- `core`
+- `core` → `core::js`, `core::money_text`
+- `core::js`
+- `core::money_text` → `core::js`
 
 ### `remote`
 
