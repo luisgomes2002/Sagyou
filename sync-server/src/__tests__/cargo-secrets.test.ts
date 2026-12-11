@@ -67,7 +67,9 @@ describe('segredos no workspace Rust', () => {
   it('o filtro pega o que foi plantado', () => {
     expect(secretsIn('[registry]\ntoken = "abc"')).toEqual(['token ='])
     expect(secretsIn('password = "x"')).toEqual(['password ='])
-    expect(secretsIn('registry = "https://user:pw@example.com"')).toEqual(['registro com credencial'])
+    expect(secretsIn('registry = "https://user:pw@example.com"')).toEqual([
+      'registro com credencial'
+    ])
     expect(secretsIn(`key = "${'ab'.repeat(32)}"`)).toEqual(['64 hex: abababab…'])
     expect(secretsIn(`key = "${TEST_KEY}"`)).toEqual([])
   })
