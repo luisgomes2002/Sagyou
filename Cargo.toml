@@ -1,0 +1,34 @@
+# Workspace Rust do Sagyou (specs docs/specs/2026-12-09-rust-arquitetura.md,
+# 2026-12-09-rust-workspace-ci.md e 2026-12-11-rust-sync.md).
+# O código Rust é DORMENTE: nada no desktop nem no celular o chama até o sistema
+# inteiro estar 1 para 1 com o TypeScript, que continua sendo a referência.
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+publish = false
+license-file = "LICENSE"
+repository = "https://github.com/luisgomes2002/Sagyou"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+
+# Uma versão por dependência, num lugar só; os crates usam `dep.workspace = true`.
+[workspace.dependencies]
+sagyou-core = { path = "crates/core" }
+sagyou-store = { path = "crates/store" }
+sagyou-sync = { path = "crates/sync" }
+sagyou-agent = { path = "crates/agent" }
+sagyou-remote = { path = "crates/remote" }
