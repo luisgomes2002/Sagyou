@@ -261,6 +261,7 @@ npm run build:linux
 | `packages/core/` | o que os dois apps fazem igual: tipos, dinheiro, normalização e toda a sincronização |
 | `sync-server/` | o Worker da Cloudflare (D1) |
 | `firmware/esp32/` | o firmware do ESP32 (PlatformIO) e o ouvinte do Windows |
+| `crates/` | o motor em Rust, **dormente**: nada no app o usa até ficar 1 para 1 com o TypeScript ([`crates/README.md`](crates/README.md)) |
 
 **Stack.** Electron + electron-vite, React, TypeScript, Zustand, better-sqlite3, Tailwind CSS, dnd kit, D3 Force, decimal.js, SheetJS, node-pty + xterm.js e Vitest no desktop; Expo, React Native, expo-sqlite e Jest no celular; Cloudflare Workers + D1 no servidor.
 
