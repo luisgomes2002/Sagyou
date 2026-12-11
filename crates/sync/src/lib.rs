@@ -6,11 +6,24 @@
 //!
 //! Organização: `domain/` (regras puras, um módulo por subassunto), `app/` (casos de
 //! uso que chamam portas), `ports/` (efeitos como traits) e `adapters/` (o sistema).
+mod adapters;
+mod app;
 mod domain;
 mod error;
+mod ports;
 
+pub use adapters::OsRandom;
+pub use app::{new_sync_key, seal_batch};
+pub use domain::codigos::{
+    InvalidPairCode, PairCode, RecoveryCodeError, ServerUrlError, encode_pair_code,
+    from_recovery_code, normalize_server_url, parse_pair_code, to_recovery_code,
+};
 pub use domain::conflito::{
     Decision, LocalVersion, Loser, ParentState, decide_incoming, parent_of,
+};
+pub use domain::cripto::{
+    DerivedKeys, KEY_BYTES, NONCE_BYTES, derive_keys, key_proof, opaque_device_id, open_batch,
+    seal_batch_with_nonce,
 };
 pub use domain::lote::{
     MAX_BATCH_BYTES, MAX_BATCH_RECORDS, OutgoingRow, WireRecord, build_outgoing, decode_batch,
@@ -26,3 +39,4 @@ pub use domain::versoes::{
     memory_capture_scope, next_hlc, parse_hlc, plan_sync_changes,
 };
 pub use error::SyncError;
+pub use ports::RandomSource;

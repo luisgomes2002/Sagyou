@@ -296,3 +296,169 @@ fn pai_de_cada_tipo() {
         assert_eq!(pai, caso["parent"], "{caso}");
     }
 }
+
+// ── Cripto e códigos ─────────────────────────────────────────────────────────
+
+use sagyou_sync::{
+    RandomSource, RecoveryCodeError, ServerUrlError, derive_keys, encode_pair_code,
+    from_recovery_code, key_proof, normalize_server_url, opaque_device_id, open_batch,
+    parse_pair_code, seal_batch, to_recovery_code,
+};
+
+fn bytes_hex(texto: &str) -> Vec<u8> {
+    (0..texto.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&texto[i..i + 2], 16).unwrap())
+        .collect()
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn chave(texto: &str) -> [u8; 32] {
+    bytes_hex(texto).try_into().unwrap()
+}
+
+#[test]
+fn deriva_as_mesmas_chaves_ids_e_codigos_do_desktop_antigo() {
+    let v = legado();
+    let c = &v["crypto"];
+    let key = chave(c["keyHex"].as_str().unwrap());
+    let derivadas = derive_keys(&key);
+    assert_eq!(hex(&derivadas.enc), c["encHex"].as_str().unwrap());
+    assert_eq!(hex(&derivadas.id), c["idHex"].as_str().unwrap());
+    assert_eq!(
+        opaque_device_id(&derivadas.id, c["deviceId"].as_str().unwrap()),
+        c["opaqueId"].as_str().unwrap()
+    );
+    assert_eq!(key_proof(&derivadas.id), c["keyProof"].as_str().unwrap());
+    let url = c["url"].as_str().unwrap();
+    assert_eq!(
+        to_recovery_code(&key, url),
+        c["recoveryCode"].as_str().unwrap()
+    );
+    let par = encode_pair_code(url, &key, c["invite"].as_str().unwrap());
+    assert_eq!(par, c["pairCode"].as_str().unwrap());
+    assert_eq!(parse_pair_code(&par).unwrap().sync_key, key);
+}
+
+#[test]
+fn abre_o_lote_selado_pelo_desktop_antigo() {
+    let v = legado();
+    let enc = chave(v["crypto"]["encHex"].as_str().unwrap());
+    let aberto = open_batch(
+        &enc,
+        v["crypto"]["opaqueId"].as_str().unwrap(),
+        v["batch"]["batchId"].as_str().unwrap(),
+        v["batch"]["sealed"].as_str().unwrap(),
+    )
+    .unwrap();
+    let registros = serde_json::to_value(decode_batch(&aberto).unwrap()).unwrap();
+    assert_eq!(registros, v["batch"]["records"]);
+}
+
+/// Bytes "aleatórios" fixos, para o teste ser determinístico.
+struct Falso(u8);
+
+impl RandomSource for Falso {
+    fn fill(&mut self, out: &mut [u8]) -> Result<(), SyncError> {
+        for b in out.iter_mut() {
+            *b = self.0;
+            self.0 = self.0.wrapping_add(1);
+        }
+        Ok(())
+    }
+}
+
+struct Quebrado;
+
+impl RandomSource for Quebrado {
+    fn fill(&mut self, _out: &mut [u8]) -> Result<(), SyncError> {
+        Err(SyncError::Random)
+    }
+}
+
+#[test]
+fn o_que_o_rust_sela_o_rust_abre_e_o_adulterado_e_recusado() {
+    let v = legado();
+    let enc = derive_keys(&chave(v["crypto"]["keyHex"].as_str().unwrap())).enc;
+    let registros: Vec<WireRecord> = de(&v["batch"]["records"]);
+    let selado = seal_batch(&enc, "dev", "b1", &encode_batch(&registros), &mut Falso(7)).unwrap();
+    let aberto = open_batch(&enc, "dev", "b1", &selado).unwrap();
+    assert_eq!(decode_batch(&aberto).unwrap(), registros);
+    assert_eq!(
+        open_batch(&enc, "dev", "outro-lote", &selado),
+        Err(SyncError::Decrypt)
+    );
+    assert_eq!(
+        open_batch(&enc, "outro", "b1", &selado),
+        Err(SyncError::Decrypt)
+    );
+    assert_eq!(
+        open_batch(&enc, "dev", "b1", "não é base64!"),
+        Err(SyncError::Decrypt)
+    );
+    assert_eq!(
+        open_batch(&enc, "dev", "b1", "AAAA"),
+        Err(SyncError::Decrypt)
+    );
+    assert_eq!(
+        seal_batch(&enc, "dev", "b1", b"x", &mut Quebrado),
+        Err(SyncError::Random)
+    );
+}
+
+#[test]
+fn codigos_e_url_como_no_typescript() {
+    let v = novos();
+    let c = &v["codes"];
+    for caso in c["recovery"].as_array().unwrap() {
+        let texto = caso["text"].as_str().unwrap();
+        match (from_recovery_code(texto), caso.get("ok")) {
+            (Ok((key, url)), Some(ok)) => {
+                assert_eq!(hex(&key), ok["keyHex"].as_str().unwrap(), "{texto:?}");
+                assert_eq!(url, ok["url"].as_str().unwrap(), "{texto:?}");
+            }
+            (Err(erro), None) => {
+                let nome = match erro {
+                    RecoveryCodeError::Length => "length",
+                    RecoveryCodeError::Character => "character",
+                    RecoveryCodeError::Checksum => "checksum",
+                    RecoveryCodeError::Url => "url",
+                };
+                assert_eq!(nome, caso["error"].as_str().unwrap(), "{texto:?}");
+            }
+            (obtido, esperado) => panic!("{texto:?}: esperado {esperado:?}, obtido {obtido:?}"),
+        }
+    }
+    for caso in c["pair"].as_array().unwrap() {
+        let texto = caso["text"].as_str().unwrap();
+        match (parse_pair_code(texto), caso.get("ok")) {
+            (Ok(par), Some(ok)) => {
+                assert_eq!(par.url, ok["url"].as_str().unwrap(), "{texto:?}");
+                assert_eq!(
+                    hex(&par.sync_key),
+                    ok["keyHex"].as_str().unwrap(),
+                    "{texto:?}"
+                );
+                assert_eq!(par.invite, ok["invite"].as_str().unwrap(), "{texto:?}");
+            }
+            (Err(_), None) => assert_eq!(caso["error"], "invalid"),
+            (obtido, esperado) => panic!("{texto:?}: esperado {esperado:?}, obtido {obtido:?}"),
+        }
+    }
+    for caso in c["serverUrl"].as_array().unwrap() {
+        let entrada = caso["input"].as_str().unwrap();
+        match (normalize_server_url(entrada), caso.get("ok")) {
+            (Ok(url), Some(ok)) => assert_eq!(url, ok.as_str().unwrap(), "{entrada:?}"),
+            (Err(ServerUrlError::Invalid), None) => {
+                assert_eq!(caso["error"], "invalid", "{entrada:?}")
+            }
+            (Err(ServerUrlError::NotHttps), None) => {
+                assert_eq!(caso["error"], "https", "{entrada:?}")
+            }
+            (obtido, esperado) => panic!("{entrada:?}: esperado {esperado:?}, obtido {obtido:?}"),
+        }
+    }
+}

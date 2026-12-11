@@ -15,7 +15,7 @@ O código Rust é dormente: nada no app o chama até o sistema estar 1 para 1.
 | `core` | `sagyou-core` | — | ryu-js, serde_json |
 | `remote` | `sagyou-remote` | core, store, sync | — |
 | `store` | `sagyou-store` | core | — |
-| `sync` | `sagyou-sync` | core | flate2, serde, serde_json, sha2, thiserror |
+| `sync` | `sagyou-sync` | core | base64, chacha20poly1305, flate2, getrandom, hkdf, hmac, serde, serde_json, sha2, thiserror, url |
 
 ## Módulos
 
@@ -57,9 +57,17 @@ Cada módulo e os módulos do workspace que ele usa.
 
 ### `sync`
 
-- `sync` → `sync::domain::conflito`, `sync::domain::lote`, `sync::domain::registros`, `sync::domain::versoes`, `sync::error`
+- `sync` → `sync::adapters`, `sync::app`, `sync::domain::codigos`, `sync::domain::conflito`, `sync::domain::cripto`, `sync::domain::lote`, `sync::domain::registros`, `sync::domain::versoes`, `sync::error`, `sync::ports`
+- `sync::adapters` → `sync::adapters::os_random`
+- `sync::adapters::os_random` → `sync::error`, `sync::ports`
+- `sync::app` → `sync::app::chaves`
+- `sync::app::chaves` → `sync::domain::cripto`, `sync::error`, `sync::ports`
 - `sync::domain`
+- `sync::domain::codigos` → `sync::domain::codigos::pareamento`, `sync::domain::codigos::recuperacao`
+- `sync::domain::codigos::pareamento` → `core`, `sync::domain::cripto`
+- `sync::domain::codigos::recuperacao` → `core`, `sync::domain::cripto`
 - `sync::domain::conflito` → `sync::domain::lote`, `sync::domain::registros`, `sync::domain::versoes`
+- `sync::domain::cripto` → `sync::error`
 - `sync::domain::lote` → `core`, `sync::domain::registros`, `sync::error`
 - `sync::domain::registros` → `sync::domain::registros::canonico`, `sync::domain::registros::extracao`, `sync::domain::registros::tipos`
 - `sync::domain::registros::canonico` → `core`, `sync::domain::registros::tipos`
@@ -69,3 +77,5 @@ Cada módulo e os módulos do workspace que ele usa.
 - `sync::domain::versoes::hlc` → `core`
 - `sync::domain::versoes::plano` → `sync::domain::registros`, `sync::domain::versoes::hlc`
 - `sync::error`
+- `sync::ports` → `sync::ports::aleatorio`
+- `sync::ports::aleatorio` → `sync::error`
