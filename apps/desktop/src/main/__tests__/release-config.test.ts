@@ -107,7 +107,13 @@ describe('configuração de release do atualizador', () => {
   })
 
   it('fixa toda action por SHA', () => {
-    for (const file of ['release.yml', 'mobile-apk.yml', 'auto-release.yml', 'quality.yml']) {
+    for (const file of [
+      'release.yml',
+      'mobile-apk.yml',
+      'auto-release.yml',
+      'quality.yml',
+      'rust.yml'
+    ]) {
       // A local reusable workflow (uses: ./…) has no SHA: it is this commit.
       const uses = readRepo(`.github/workflows/${file}`).match(/uses: [^.\s]\S*/g) ?? []
       expect(uses.length).toBeGreaterThan(0)

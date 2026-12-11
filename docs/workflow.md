@@ -53,9 +53,39 @@ Cada app tem a própria versão `MAJOR.MINOR.PATCH`. Os PRs para a `develop` **n
 - ⚠️ **Tags de experimento sem Release:** `v2.0.0`…`v2.0.5` e `v3.4.1` existem no repositório. O desktop nunca deve usar essas versões: o resumo diria "já tem a tag" e nada seria lançado.
 - **Descrição do Release:** os workflows geram as notas com `apps/desktop/scripts/release-notes.mjs`, que lista **só os PRs que mexeram no app daquela tag** (`apps/desktop/` ou `apps/mobile/`, mais `packages/core/`, que vale para os dois) desde a tag anterior do mesmo app; um Release do desktop não traz PRs só do celular, e vice-versa. Ele lê todos os merges do intervalo (os PRs chegam pela `develop`) e ignora o PR de release e o merge de volta (`from <owner>/develop` e `from <owner>/main`). ⚠️ **Antes de publicar**, troque a linha "✍️ Antes de publicar" do rascunho por um resumo, em linguagem de quem usa, do que muda nesta versão. Para (re)gerar à mão: `node apps/desktop/scripts/release-notes.mjs <tag> luisgomes2002/Sagyou [commit]` (o commit substitui a tag que ainda não existe).
 
+## Onde os testes rodam
+
+**Sempre no PC do Luis** (decisão permanente: os minutos do GitHub Actions acabaram e o CI não serve de prova). Antes do PR rodam aqui: `npm run typecheck`, `npm test` (todos os workspaces), `npm run lint`; os testes do firmware (`pio test -e native`, `windows/testes.ps1`) se a branch toca `firmware/`; e os do Rust (`cargo fmt --check`, `cargo clippy`, `cargo test`, `cargo deny check`) se toca `crates/` ou os vetores de sync. Quando existirem, E2E e smoke também.
+
+- O relato e o PR trazem o veredito com as contagens (quantos passaram, quantos falharam). Se uma suíte não puder rodar aqui, diga qual e por quê; nunca omita.
+- Nunca aponte teste ou app para os dados reais: o `kanban.db` e o `userData` do Luis, o Worker de produção, o MongoDB do Windows na porta 27017. Banco que um teste precise sobe num container descartável.
+- **O PC é dividido com a Unity:** antes da suíte inteira, confira que não há um teste da Unity rodando (um `Unity.exe` com `-runTests` na linha de comando) e espere ele terminar. Durante a execução, acompanhe a RAM livre e pare o que você iniciou (pelo id do processo) se cair abaixo de ~1 GB.
+- O CI continua nos workflows e se lê com `gh api` quando houver minutos, mas **não substitui** rodar no PC.
+
+## Todo problema achado vira uma barreira
+
+Vale para bug, achado de review, teste que falha ou fica instável, e falha do ambiente de teste, inclusive o que aparece no meio de outro trabalho e não é do diff. Antes de fechar, deixe algo que o pegaria de novo, ou diga no relato por que não dá:
+
+- um teste que falha sem o conserto;
+- quando o erro é um padrão que pode ser escrito de novo em outro lugar (e não uma linha só), a regra que pega o padrão: uma regra do ESLint, um teste que varre o código (como o `no-node.test.ts` do core ou o `a11y.test.tsx` do celular), uma regra do `archcheck` no Rust, ou um helper que torna o jeito certo o mais fácil.
+
+**Teste que falha uma vez e passa sozinho é bug no teste ou no que ele usa.** Leia o erro, ache a causa (relógio, fuso, ordem, estado compartilhado, espera) e conserte, ou abra uma task no Sagyou com o que viu. Nunca resolva só rodando de novo. O PR conta o problema e a barreira.
+
+## Toda ação que grava pode chegar repetida
+
+Clique duplo ou Enter durante o clique, o agente que repete uma chamada MCP (o Codex desiste em 60 s e tenta de novo), o lote de sync recebido duas vezes, o pedido do celular reenviado pela rede, a notificação repetida, duas janelas ou dois aparelhos. A segunda vez não muda nada e responde como a primeira, e o efeito (lançamento, tempo do cronômetro, baixa de dívida, comando do PC) acontece uma vez só.
+
+- **Renderer e celular:** o botão que grava manda um pedido por vez (`sagyou-ui` → "Ações que gravam rodam uma vez").
+- **MCP, sync e controle remoto:** a idempotência vem de um id estável (o id do registro, o HLC, o nonce do envelope), nunca de "provavelmente não repete".
+- **Um bug que vem de repetição deixa um teste que repete a ação** e falha no efeito duplicado (`sagyou-fix`).
+
+## Cronômetro das tasks
+
+Ao começar ou retomar um build ou um fix que tem task no Sagyou, ligue o cronômetro dela (MCP `start_task_timer`). Pare num portão (pergunta ao humano, PR aberto) ou quando a sessão parar. Ao concluir a task, conclua-a no Sagyou e ligue o da próxima.
+
 ## Definition of done
 
-- `npm run typecheck` limpo, `npm test` passando, nenhum erro novo de `npm run lint`.
+- `npm run typecheck` limpo, `npm test` passando, nenhum erro novo de `npm run lint`, **rodados no PC** (veja "Onde os testes rodam").
 - Lógica nova tem teste escrito **antes**. Bug corrigido tem teste de regressão que falhava antes da correção.
 - Mexeu em algo persistido: releia "Regras que quebram dados" no `GUIDE.md`.
 - Mudou arquitetura: atualize `CLAUDE.md`, `GUIDE.md` e `README.md` no mesmo PR.
@@ -71,6 +101,7 @@ Cada app tem a própria versão `MAJOR.MINOR.PATCH`. Os PRs para a `develop` **n
 4. Escreva o teste que falha **por causa do bug**, na camada mais baixa que o mostra, e veja-o falhar. Corrija na origem, não onde o sintoma aparece. Veja passar e rode a suíte inteira.
 5. **Três correções tentadas e ainda quebrado: pare.** O desenho provavelmente está errado; conte ao humano o que aprendeu em vez de tentar a quarta.
 6. O PR traz uma seção "Causa raiz": causa, evidência e o teste que a prova.
+7. Deixe a barreira (veja "Todo problema achado vira uma barreira"): o teste fica e, se o erro é um padrão, a regra que o pega.
 
 ## Skills e agentes
 
@@ -87,7 +118,7 @@ Crie uma skill ou agente novo quando **um fluxo foi feito duas vezes do mesmo je
 - `sagyou-reviewer`: revisão da branch inteira (correção, segurança de dados, aderência a este fluxo).
 - `sagyou-security-reviewer`: ataca a branch como executor com injeção de prompt, conteúdo web/memória malicioso, renderer comprometido ou processo local; roda quando o diff toca IPC, MCP, sessões de agente, arquivos, web ou logs.
 - `sagyou-ui-reviewer`: confere telas alteradas contra o `UI_DESIGN.md`, acessibilidade, textos e estados; roda quando o diff toca o renderer.
-- `sagyou-test-runner`: roda lint/typecheck/testes e devolve um resumo curto das falhas.
+- `sagyou-test-runner`: roda no PC lint, typecheck e as suítes (npm, firmware, Rust) e devolve um resumo curto das falhas.
 
 ## Permissões do Claude Code
 

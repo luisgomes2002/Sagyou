@@ -23,3 +23,9 @@ firmware/**/.pio/
 *.db-wal
 *.db.raw
 *.tsbuildinfo
+
+# Rust: build e artefatos (o .node é o módulo nativo do napi, Rust 1b) e credenciais
+# do Cargo. Um teste (sync-server/src/__tests__/cargo-secrets.test.ts) confere.
+target/
+*.node
+.cargo/credentials*

@@ -60,6 +60,7 @@ A fonte da verdade visual é [`UI_DESIGN.md`](../../../UI_DESIGN.md). A referên
   - erro com `role="alert"`.
 - **Estados:** vazio, carregando, erro, texto longo (título de 200 caracteres) e lista grande (centenas de tasks) não podem quebrar o layout nem rolar na horizontal.
 - **Tamanho:** a janela mínima precisa funcionar, e a maximizada não pode deixar uma faixa vazia gigante.
+- **Ações que gravam rodam uma vez:** um botão que salva, exclui, lança dinheiro, conclui ou manda um pedido ao PC dispara uma vez por clique. Um `useRef` conferido e marcado **antes** do `await` é o padrão seguro (um `disabled` vindo do estado só vale depois do próximo render, e um clique duplo rápido ou Enter mais clique passa duas vezes); o botão fica desativado com o estado de carregando enquanto roda, e numa falha a tela volta ao que era (nada otimista fica sem desfazer). Cada item pendente trava só a si mesmo (um conjunto de ids pendentes). No celular, o mesmo vale para os `BottomSheet` que salvam e para os botões da aba PC (o `act()` já impede dois passos ao mesmo tempo).
 
 ## Olhe a tela
 `npm run dev` abre o app. O agente não consegue capturar a janela do Electron sozinho, então:

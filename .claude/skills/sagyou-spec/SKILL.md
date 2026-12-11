@@ -32,7 +32,7 @@ Branch: feature/<slug>
 ## Decisões (de <nome>)
 ## Decisões do construtor (o agente decidiu; o humano pode mudar)
 ## Comportamento
-<!-- regras observáveis, textos exatos, bordas: vazio, erro, duplicado, offline -->
+<!-- regras observáveis, textos exatos, bordas: vazio, erro, duplicado, offline; e, para toda ação que grava, o que fazem um clique duplo, uma nova tentativa depois de erro e duas janelas ou aparelhos (um efeito só, a mesma resposta) -->
 ## Dados
 <!-- campos/tabelas novos, o que persiste e onde (SQLite, userData, backup), compatibilidade com dados existentes — ou "sem mudança de dados". Se quebra formato: ⚠️ Breaking schema change — existing data may be affected. -->
 ## Telas
