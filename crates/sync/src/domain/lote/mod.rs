@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::io::{Read as _, Write as _};
 
 use flate2::Compression;
-use flate2::read::GzDecoder;
+use flate2::read::MultiGzDecoder;
 use flate2::write::GzEncoder;
 use sagyou_core::js_string_of;
 use serde::{Deserialize, Serialize};
@@ -18,6 +18,11 @@ use crate::error::SyncError;
 pub const MAX_BATCH_BYTES: usize = 262_144;
 pub const MAX_BATCH_RECORDS: usize = 500;
 const BATCH_VERSION: f64 = 1.0;
+/// Um lote legítimo tem no máximo ~256 KB (`MAX_BATCH_BYTES`); o Worker aceita ~1,5 MB
+/// comprimidos. Acima disto o lote é recusado em vez de ocupar a memória (o TypeScript
+/// não tem limite próprio, só o do V8; em Rust a falta de memória derruba o processo).
+const MAX_DECODED_BATCH_BYTES: u64 = 8 * 1024 * 1024;
+const MAX_ERROR_VALUE_CHARS: usize = 32;
 
 /// Uma versão como os dois aparelhos a entendem; quem recebe recalcula o hash. O
 /// `kind` é texto, como no `isWireRecord` do TypeScript: um aparelho mais novo pode
@@ -110,24 +115,23 @@ pub fn pack_batches(records: Vec<WireRecord>) -> Vec<(Vec<WireRecord>, usize)> {
 }
 
 /// `encodeBatch`: `{v: 1, records}` em JSON, com gzip.
-pub fn encode_batch(records: &[WireRecord]) -> Vec<u8> {
+pub fn encode_batch(records: &[WireRecord]) -> Result<Vec<u8>, SyncError> {
     let corpo = serde_json::json!({ "v": 1, "records": records });
     let mut gz = GzEncoder::new(Vec::new(), Compression::default());
-    // Escrever num Vec em memória não falha; um erro aqui vira lote vazio, que o
-    // outro lado recusa (nunca dado inventado).
-    if gz.write_all(corpo.to_string().as_bytes()).is_err() {
-        return Vec::new();
-    }
-    gz.finish().unwrap_or_default()
+    gz.write_all(corpo.to_string().as_bytes())
+        .map_err(|_| SyncError::EncodeBatch)?;
+    gz.finish().map_err(|_| SyncError::EncodeBatch)
 }
 
 /// `isWireRecord`, regra por regra (o serde derivado aceitaria `baseHlc` ausente e
-/// `payload: null`, que o TypeScript recusa).
-fn registro_do_fio(v: &Value) -> Option<WireRecord> {
-    let r = v.as_object()?;
-    let kind = r.get("kind")?.as_str()?;
-    let id = r.get("id")?.as_str()?;
-    let hlc = r.get("hlc")?.as_str()?;
+/// `payload: null`, que o TypeScript recusa). Consome o valor: o payload é movido, não copiado.
+fn registro_do_fio(v: Value) -> Option<WireRecord> {
+    let Value::Object(mut r) = v else {
+        return None;
+    };
+    let kind = r.get("kind")?.as_str()?.to_string();
+    let id = r.get("id")?.as_str()?.to_string();
+    let hlc = r.get("hlc")?.as_str()?.to_string();
     let base_hlc = match r.get("baseHlc")? {
         Value::Null => None,
         Value::String(s) => Some(s.clone()),
@@ -140,38 +144,53 @@ fn registro_do_fio(v: &Value) -> Option<WireRecord> {
         }
         None
     } else {
-        Some(r.get("payload")?.as_object()?.clone())
+        match r.remove("payload")? {
+            Value::Object(p) => Some(p),
+            _ => return None,
+        }
     };
     Some(WireRecord {
-        kind: kind.to_string(),
-        id: id.to_string(),
-        hlc: hlc.to_string(),
+        kind,
+        id,
+        hlc,
         base_hlc,
         deleted,
         payload,
     })
 }
 
-/// `decodeBatch`.
+/// `decodeBatch`. Lê no máximo `MAX_DECODED_BATCH_BYTES` descomprimidos, aceita mais de
+/// um membro gzip e recusa lixo depois do primeiro (como o fflate), e lê UTF-8 inválido
+/// com U+FFFD (como o `strFromU8` do fflate).
 pub fn decode_batch(bytes: &[u8]) -> Result<Vec<WireRecord>, SyncError> {
-    let mut texto = String::new();
-    GzDecoder::new(bytes)
-        .read_to_string(&mut texto)
+    let mut bruto = Vec::new();
+    MultiGzDecoder::new(bytes)
+        .take(MAX_DECODED_BATCH_BYTES + 1)
+        .read_to_end(&mut bruto)
         .map_err(|_| SyncError::InvalidBatch)?;
+    if bruto.len() as u64 > MAX_DECODED_BATCH_BYTES {
+        return Err(SyncError::InvalidBatch);
+    }
+    let texto = String::from_utf8_lossy(&bruto);
     let lido: Value = serde_json::from_str(&texto).map_err(|_| SyncError::InvalidBatch)?;
-    let (versao, registros) = match &lido {
-        Value::Object(m) => (m.get("v"), m.get("records")),
+    let (versao, registros) = match lido {
+        Value::Object(mut m) => (m.remove("v"), m.remove("records")),
         // `typeof [] === 'object'`: passa da primeira checagem e cai na da versão.
         Value::Array(_) => (None, None),
         _ => return Err(SyncError::InvalidBatch),
     };
-    if versao.and_then(Value::as_f64) != Some(BATCH_VERSION) {
-        return Err(SyncError::UnsupportedBatchVersion(js_string_of(versao)));
+    if versao.as_ref().and_then(Value::as_f64) != Some(BATCH_VERSION) {
+        let visto: String = js_string_of(versao.as_ref())
+            .chars()
+            .take(MAX_ERROR_VALUE_CHARS)
+            .collect();
+        return Err(SyncError::UnsupportedBatchVersion(visto));
     }
-    registros
-        .and_then(Value::as_array)
-        .ok_or(SyncError::InvalidBatch)?
-        .iter()
-        .map(|r| registro_do_fio(r).ok_or(SyncError::InvalidBatch))
-        .collect()
+    match registros {
+        Some(Value::Array(itens)) => itens
+            .into_iter()
+            .map(|r| registro_do_fio(r).ok_or(SyncError::InvalidBatch))
+            .collect(),
+        _ => Err(SyncError::InvalidBatch),
+    }
 }

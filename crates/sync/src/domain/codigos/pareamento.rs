@@ -23,7 +23,7 @@ pub enum ServerUrlError {
 }
 
 /// O que um código de pareamento carrega. A chave é segredo: sem `Debug` com ela.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct PairCode {
     pub url: String,
     pub sync_key: [u8; KEY_BYTES],

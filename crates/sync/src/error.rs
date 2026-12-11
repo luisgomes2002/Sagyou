@@ -13,6 +13,9 @@ pub enum SyncError {
     /// Lote de uma versão de protocolo que este código não conhece.
     #[error("versão de lote de sync não suportada: {0}")]
     UnsupportedBatchVersion(String),
+    /// Não foi possível montar o lote para envio (nunca se envia um lote vazio no lugar).
+    #[error("não foi possível montar o lote de sync")]
+    EncodeBatch,
     /// O sistema não entregou bytes aleatórios (nunca se segue com um buffer zerado).
     #[error("não foi possível obter bytes aleatórios do sistema")]
     Random,

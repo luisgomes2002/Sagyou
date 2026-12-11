@@ -25,7 +25,7 @@ const AUTH_INFO: &str = "sagyou-sync-auth-v1";
 const PROTOCOL_VERSION: u32 = 1;
 
 /// As duas subchaves da chave de sync.
-#[derive(Clone, PartialEq, Eq)]
+#[derive(Clone)]
 pub struct DerivedKeys {
     pub enc: [u8; KEY_BYTES],
     pub id: [u8; KEY_BYTES],
@@ -81,8 +81,10 @@ fn dado_associado(opaque_id: &str, batch_id: &str) -> String {
 }
 
 /// Sela com o nonce dado: base64 de `nonce || cifra+tag`. O nonce precisa ser novo a
-/// cada lote; quem sorteia é o caso de uso (`app::seal_batch`).
-pub fn seal_batch_with_nonce(
+/// cada lote; quem sorteia é o caso de uso (`app::seal_batch`). ⚠️ Só do crate: reusar um
+/// nonce com a mesma chave no XChaCha20-Poly1305 expõe o XOR dos textos e a chave do
+/// Poly1305, então o mundo de fora só sela por `seal_batch`, que sorteia sempre.
+pub(crate) fn seal_batch_with_nonce(
     enc_key: &[u8; KEY_BYTES],
     opaque_id: &str,
     batch_id: &str,

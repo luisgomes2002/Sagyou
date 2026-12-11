@@ -68,6 +68,11 @@ fn dominio_com_disco_por_caminho_qualificado_derruba() {
 }
 
 #[test]
+fn sorteio_no_dominio_fora_da_porta_derruba() {
+    assert_eq!(violadas("domain-usa-osrng", &[]), so("dominio-puro"));
+}
+
+#[test]
 fn porta_conhecendo_adapter_derruba() {
     assert_eq!(
         violadas("ports-usa-adapters", &[]),

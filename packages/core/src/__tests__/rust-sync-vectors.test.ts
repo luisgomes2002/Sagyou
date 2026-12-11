@@ -32,3 +32,52 @@ describe('vetores do crate Rust sync', () => {
     expect(committed).toEqual(generated)
   })
 })
+
+// A trava só vale se os vetores exercitam todo campo que o records.ts lê: um campo
+// novo no TypeScript (ou um esquecido no Rust) sem vetor passaria despercebido.
+describe('cobertura dos vetores', () => {
+  // Chaves de contêiner da fonte (o app guarda os filhos dentro do pai); não são campos do payload.
+  const CONTAINERS = new Set([
+    'columns',
+    'links',
+    'entries',
+    'debts',
+    'transactions',
+    'items',
+    'goals',
+    'yieldSources',
+    'yieldEntries',
+    'completions'
+  ])
+
+  function payloadKeys(value: unknown, into: Set<string>): void {
+    if (Array.isArray(value)) value.forEach((v) => payloadKeys(v, into))
+    else if (value && typeof value === 'object')
+      for (const [k, v] of Object.entries(value)) {
+        into.add(k)
+        payloadKeys(v, into)
+      }
+  }
+
+  it('todo campo lido pelo records.ts aparece no payload de algum vetor', () => {
+    const source = readFileSync(join(__dirname, '..', 'sync', 'records.ts'), 'utf8')
+    const lidos = new Set(
+      [...source.matchAll(/\b(?:p|c|l|t|i|s|n|g|e|h|fp|ft|d|tx|fg|ys|ye|f|tb|r|m)\.([A-Za-z]+)\b/g)]
+        .map((m) => m[1])
+        .filter((k) => !CONTAINERS.has(k))
+    )
+    expect(lidos.size).toBeGreaterThan(80)
+
+    const vetores = buildRustSyncVectors() as Record<string, { records: unknown[] }>
+    const presentes = new Set<string>()
+    for (const registros of [
+      vetores.extract.records,
+      vetores.extractFull.records,
+      vetores.memories.records
+    ])
+      for (const r of registros as { payload: unknown }[]) payloadKeys(r.payload, presentes)
+
+    const faltando = [...lidos].filter((k) => !presentes.has(k)).sort()
+    expect(faltando).toEqual([])
+  })
+})

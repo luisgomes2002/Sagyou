@@ -30,6 +30,10 @@ export function secretsIn(text: string): string[] {
   if (/^\s*token\s*=/im.test(text)) found.push('token =')
   if (/^\s*password\s*=/im.test(text)) found.push('password =')
   if (/registry[^\n]*(token|:\/\/[^\s/@]+@)/i.test(text)) found.push('registro com credencial')
+  // Um código de pareamento ou de recuperação de verdade (a chave de sync inteira).
+  if (/sagyou-sync:1:[A-Za-z0-9_-]{8,}:[A-Za-z0-9_-]{43}:/.test(text))
+    found.push('código de pareamento')
+  if (/(?:[A-Z2-7]{4}-){13}[A-Z2-7]{4}/.test(text)) found.push('código de recuperação')
   for (const hex of text.match(/\b[0-9a-f]{64}\b/gi) ?? []) {
     if (hex.toLowerCase() !== TEST_KEY) found.push(`64 hex: ${hex.slice(0, 8)}…`)
   }
@@ -38,6 +42,15 @@ export function secretsIn(text: string): string[] {
 
 describe('segredos no workspace Rust', () => {
   const files = tracked('Cargo.toml', 'crates', '.cargo', 'target')
+  // O que não está em crates/ mas carrega a mesma responsabilidade (gerador de vetores, config, CI).
+  const extras = [
+    'deny.toml',
+    'rust-toolchain.toml',
+    'clippy.toml',
+    'rustfmt.toml',
+    '.github/workflows/rust.yml',
+    'packages/core/scripts/gen-rust-sync-vectors.ts'
+  ]
 
   it('o workspace está no repositório', () => {
     expect(files).toContain('Cargo.toml')
@@ -58,7 +71,7 @@ describe('segredos no workspace Rust', () => {
   })
 
   it('nenhum Cargo.toml nem arquivo de crates/ guarda token, senha ou chave', () => {
-    const found = files
+    const found = [...files, ...extras]
       .filter((f) => f !== VECTORS)
       .flatMap((f) => secretsIn(readFileSync(join(ROOT, f), 'utf8')).map((s) => `${f}: ${s}`))
     expect(found).toEqual([])
@@ -72,5 +85,13 @@ describe('segredos no workspace Rust', () => {
     ])
     expect(secretsIn(`key = "${'ab'.repeat(32)}"`)).toEqual(['64 hex: abababab…'])
     expect(secretsIn(`key = "${TEST_KEY}"`)).toEqual([])
+    expect(
+      secretsIn(
+        'codigo = "sagyou-sync:1:aHR0cHM6Ly9leGVtcGxv:AwoRGB8mLTQ7QklQV15lbHN6gYiPlp2kq7K5wMfO1dw:convite"'
+      )
+    ).toEqual(['código de pareamento'])
+    expect(
+      secretsIn('AMFB-CGA7-EYWT-IO2C-JFIF-OXTF-NRZX-VAMI-R6LJ-3JFL-WK44-BR6O-2XOA-VNPQ')
+    ).toEqual(['código de recuperação'])
   })
 })

@@ -159,6 +159,19 @@ const MONEY_INPUTS: unknown[] = [
   '0b11',
   '-0x10',
   '0x',
+  '0x100000700d005080000000000000000030001',
+  '0b' + '1'.repeat(60),
+  '0o' + '7'.repeat(30),
+  '0x' + 'f'.repeat(40),
+  '0x' + 'f'.repeat(300),
+  '0x0000',
+  '0b0',
+  '0x20000000000001',
+  '0x20000000000003',
+  '0x1fffffffffffff8',
+  '0x1fffffffffffffc',
+  '0x20000000000000800',
+  '0x20000000000000801',
   'Infinity',
   '-Infinity',
   '+Infinity',
@@ -341,8 +354,237 @@ const MEMORIES: AiMemory[] = [
     lastAccessedAt: T,
     accessCount: 7,
     archivedAt: null
+  },
+  {
+    id: 'm2',
+    projectId: 'p1',
+    type: 'handoff' as AiMemory['type'],
+    title: 'Arquivada',
+    body: 'Texto',
+    tags: [],
+    pinned: true,
+    source: 'user' as AiMemory['source'],
+    createdAt: T,
+    updatedAt: T,
+    lastAccessedAt: T,
+    accessCount: 1,
+    archivedAt: T
   }
 ]
+
+// Uma linha de cada tipo com TODOS os campos que o records.ts lê preenchidos: o teste
+// rust-sync-vectors.test.ts falha se o records.ts ler um campo que nenhum vetor traz.
+const FULL_SOURCE = {
+  projects: [
+    {
+      id: 'fp1',
+      name: 'Completo',
+      description: 'Descrição',
+      color: '#10b981',
+      order: 2,
+      archivedAt: T,
+      createdAt: T,
+      updatedAt: T,
+      columns: [{ id: 'fc1', name: 'Doing', order: 1, color: '#f59e0b' }],
+      links: [{ id: 'fl1', label: 'Docs', url: 'https://exemplo.dev/docs' }]
+    }
+  ],
+  tasks: [
+    {
+      id: 'ft1',
+      projectId: 'fp1',
+      columnId: 'fc1',
+      title: 'Tarefa',
+      description: 'Texto',
+      priority: 'medium',
+      dueDate: '2026-12-31',
+      sprintId: 'fs1',
+      timeSpent: 90,
+      order: 3,
+      createdAt: T,
+      updatedAt: T,
+      completedAt: T,
+      tags: ['x', 'a'],
+      images: [{ id: 'fi1', name: 'img', ext: '.jpg', size: 10, addedAt: T }]
+    }
+  ],
+  sprints: [{ id: 'fs1', projectId: 'fp1', name: 'S1', createdAt: T, closedAt: T }],
+  notes: [
+    {
+      id: 'fn1',
+      projectId: 'fp1',
+      content: 'Nota',
+      color: 'yellow',
+      borderStyle: 'solid',
+      x: 1,
+      y: 2,
+      width: 3,
+      height: 4,
+      taskId: 'ft1',
+      taskIds: ['ft1'],
+      goalIds: ['fg1'],
+      fontSize: 14,
+      type: 'note',
+      completedAt: T,
+      createdAt: T,
+      updatedAt: T,
+      connections: ['fn2']
+    }
+  ],
+  goals: [
+    {
+      id: 'fg1',
+      title: 'Meta',
+      kind: 'quantity',
+      target: 5,
+      unit: 'km',
+      color: '#ef4444',
+      projectId: 'fp1',
+      createdAt: T,
+      updatedAt: T,
+      entries: [{ id: 'fe1', date: '2026-12-01', label: 'Corrida', value: 2, createdAt: T }]
+    }
+  ],
+  habits: [
+    {
+      id: 'fh1',
+      name: 'Hábito',
+      color: '#3b82f6',
+      createdAt: T,
+      updatedAt: T,
+      completions: ['2026-12-01']
+    }
+  ],
+  financialProfiles: [
+    {
+      id: 'fpf1',
+      name: 'Perfil',
+      createdAt: T,
+      updatedAt: T,
+      customCategories: ['Pets'],
+      savedSources: ['Nubank'],
+      savedCounterparties: ['Mercado']
+    }
+  ],
+  lists: [
+    {
+      id: 'fft1',
+      name: 'Conta',
+      currency: 'JPY',
+      createdAt: T,
+      updatedAt: T,
+      profileId: 'fpf1',
+      provider: 'Banco',
+      actualBalance: '1234.50',
+      actualBalanceUpdatedAt: T,
+      debts: [
+        {
+          id: 'fd1',
+          name: 'Dívida',
+          originalAmount: '100',
+          remainingAmount: '40',
+          createdAt: T,
+          updatedAt: T,
+          completedAt: T
+        }
+      ],
+      transactions: [
+        {
+          id: 'ftx1',
+          description: 'Compra',
+          amount: '12.30',
+          type: 'expense',
+          date: '2026-12-02',
+          category: 'Mercado',
+          fromShopping: true,
+          linkedTransactionId: 'ftx2',
+          source: 'Nubank',
+          details: [
+            {
+              id: 'fdt1',
+              description: 'Item',
+              amount: '5',
+              category: 'x',
+              date: '2026-12-02',
+              linkedTransactionId: 'ftx3'
+            }
+          ],
+          receiptFileIds: ['ff1'],
+          bankReference: 'REF1',
+          counterparty: 'Loja',
+          createdAt: T,
+          updatedAt: T,
+          reconciledAt: T,
+          audit: [{ at: T, field: 'amount', from: '10', to: '12.30' }],
+          currencyTransferId: 'fct1',
+          currencyTransferFee: '3',
+          currencyTransferFeeCurrency: 'BRL',
+          debtId: 'fd1'
+        }
+      ],
+      items: [
+        {
+          id: 'fit1',
+          name: 'Pão',
+          qty: 2,
+          price: '4.5',
+          done: true,
+          link: 'https://exemplo.dev/pao',
+          linkedTransactionId: 'ftx1'
+        }
+      ],
+      goals: [
+        {
+          id: 'ffg1',
+          name: 'Reserva',
+          targetAmount: '1000',
+          targetMonth: 12,
+          targetYear: 2027,
+          completedAt: T,
+          completionNote: 'Feito'
+        }
+      ],
+      yieldSources: [{ id: 'fys1', name: 'CDB', createdAt: T }],
+      yieldEntries: [
+        { id: 'fye1', sourceId: 'fys1', date: '2026-12-01', amount: '7.25', createdAt: T }
+      ]
+    }
+  ],
+  files: [{ id: 'ff1', name: 'doc', ext: '.pdf', size: 99, createdAt: T, projectId: 'fp1' }],
+  timeBlocks: [
+    {
+      id: 'ftb1',
+      date: '2026-12-11',
+      startTime: '09:00',
+      endTime: '10:00',
+      title: 'Bloco',
+      description: 'Texto',
+      taskId: 'ft1',
+      habitId: 'fh1',
+      type: 'task',
+      color: '#8b5cf6',
+      borderStyle: 'dashed',
+      order: 1,
+      createdAt: T,
+      updatedAt: T
+    }
+  ],
+  routines: [
+    {
+      id: 'fr1',
+      title: 'Rotina',
+      description: 'Texto',
+      startTime: '07:00',
+      endTime: '07:30',
+      daysOfWeek: [1, 2],
+      color: '#14b8a6',
+      borderStyle: 'solid',
+      active: true,
+      createdAt: T,
+      updatedAt: T
+    }
+  ]
+}
 
 // ── HLC ──────────────────────────────────────────────────────────────────────
 
@@ -582,7 +824,10 @@ const DECODE_JSON = [
   }),
   JSON.stringify({ v: 1, records: {} }),
   JSON.stringify([1]),
-  'null'
+  'null',
+  // Emoji cortado ao meio: JSON válido no JavaScript, impossível numa String do Rust. O
+  // texto vai escapado (a barra e o u são caracteres) para o arquivo continuar legível.
+  '{"v":1,"records":[{"kind":"task","id":"a","hlc":"h","baseHlc":null,"deleted":false,"payload":{"t":"Deploy \\ud83d"}}]}'
 ]
 
 // ── Códigos ──────────────────────────────────────────────────────────────────
@@ -691,6 +936,7 @@ export function buildRustSyncVectors(): RustSyncVectors {
       hash: hashPayload(value)
     })),
     extract: { source: EXTRACT_SOURCE, records: extractDataRecords(EXTRACT_SOURCE) },
+    extractFull: { source: FULL_SOURCE, records: extractDataRecords(FULL_SOURCE) },
     memories: { input: MEMORIES, records: extractMemoryRecords(MEMORIES) },
     hlc: {
       parse: HLC_PARSE.map((hlc) => ({ hlc, parsed: parseHlc(hlc) })),
@@ -760,6 +1006,8 @@ export function buildRustSyncVectors(): RustSyncVectors {
         sizes: packBatches(expandRecipe(recipe)).map((b) => [b.records.length, b.bytes])
       })),
       decode: DECODE_JSON.map((json) => {
+        // O TypeScript aceita; o Rust recusa (divergência conhecida, ver tests/paridade.rs).
+        if (json.includes(String.raw`\ud83d`)) return { json, divergence: 'surrogate-solto' }
         try {
           return { json, ok: decodeBatch(gzip(json)) }
         } catch (e) {

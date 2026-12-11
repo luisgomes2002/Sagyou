@@ -72,6 +72,8 @@ fn extracao_com_as_bordas() {
     let v = novos();
     let registros = serde_json::to_value(extract_data_records(&v["extract"]["source"])).unwrap();
     assert_eq!(registros, v["extract"]["records"]);
+    let completa = serde_json::to_value(extract_data_records(&v["extractFull"]["source"])).unwrap();
+    assert_eq!(completa, v["extractFull"]["records"]);
     let memorias = serde_json::to_value(extract_memory_records(&v["memories"]["input"])).unwrap();
     assert_eq!(memorias, v["memories"]["records"]);
 }
@@ -240,6 +242,10 @@ fn lote_como_no_typescript() {
         assert_eq!(Value::Array(tamanhos), caso["sizes"], "{}", caso["recipe"]);
     }
     for caso in b["decode"].as_array().unwrap() {
+        // Divergências conhecidas têm teste próprio (mais abaixo).
+        if caso.get("divergence").is_some() {
+            continue;
+        }
         let resultado = decode_batch(&gzip(caso["json"].as_str().unwrap()));
         match (caso.get("ok"), resultado) {
             (Some(ok), Ok(registros)) => assert_eq!(&serde_json::to_value(registros).unwrap(), ok),
@@ -261,7 +267,7 @@ fn lote_como_no_typescript() {
 fn lote_do_rust_volta_igual() {
     let v = legado();
     let registros: Vec<WireRecord> = de(&v["batch"]["records"]);
-    let ida_e_volta = decode_batch(&encode_batch(&registros)).unwrap();
+    let ida_e_volta = decode_batch(&encode_batch(&registros).unwrap()).unwrap();
     assert_eq!(ida_e_volta, registros);
 }
 
@@ -384,7 +390,14 @@ fn o_que_o_rust_sela_o_rust_abre_e_o_adulterado_e_recusado() {
     let v = legado();
     let enc = derive_keys(&chave(v["crypto"]["keyHex"].as_str().unwrap())).enc;
     let registros: Vec<WireRecord> = de(&v["batch"]["records"]);
-    let selado = seal_batch(&enc, "dev", "b1", &encode_batch(&registros), &mut Falso(7)).unwrap();
+    let selado = seal_batch(
+        &enc,
+        "dev",
+        "b1",
+        &encode_batch(&registros).unwrap(),
+        &mut Falso(7),
+    )
+    .unwrap();
     let aberto = open_batch(&enc, "dev", "b1", &selado).unwrap();
     assert_eq!(decode_batch(&aberto).unwrap(), registros);
     assert_eq!(
@@ -461,4 +474,83 @@ fn codigos_e_url_como_no_typescript() {
             (obtido, esperado) => panic!("{entrada:?}: esperado {esperado:?}, obtido {obtido:?}"),
         }
     }
+}
+
+// ── Fronteiras do lote (revisão de segurança) ────────────────────────────────
+
+fn gzip_bytes(bytes: &[u8]) -> Vec<u8> {
+    use std::io::Write as _;
+    let mut e = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    e.write_all(bytes).unwrap();
+    e.finish().unwrap()
+}
+
+#[test]
+fn lote_que_expande_demais_e_recusado_sem_estourar_a_memoria() {
+    // 40 MB de zeros comprimem para ~40 KB: uma bomba de descompressão em miniatura.
+    let bomba = gzip_bytes(&vec![b' '; 40 * 1024 * 1024]);
+    assert!(bomba.len() < 100 * 1024);
+    assert_eq!(decode_batch(&bomba), Err(SyncError::InvalidBatch));
+}
+
+#[test]
+fn lote_com_lixo_depois_do_gzip_e_recusado_como_no_typescript() {
+    let mut lote = encode_batch(&[]).unwrap();
+    assert_eq!(decode_batch(&lote), Ok(Vec::new()));
+    lote.extend_from_slice(b"lixo depois do gzip");
+    assert_eq!(decode_batch(&lote), Err(SyncError::InvalidBatch));
+}
+
+#[test]
+fn lote_com_utf8_invalido_e_lido_como_o_typescript_le() {
+    // O fflate troca bytes inválidos por U+FFFD; o JSON continua válido.
+    let mut corpo = br#"{"v":1,"records":[{"kind":"task","id":"a","hlc":"h","baseHlc":null,"deleted":false,"payload":{"t":""#.to_vec();
+    corpo.extend_from_slice(&[0xff, 0xfe]);
+    corpo.extend_from_slice(br#""}}]}"#);
+    let registros = decode_batch(&gzip_bytes(&corpo)).unwrap();
+    assert_eq!(
+        registros[0].payload.as_ref().unwrap()["t"],
+        "\u{fffd}\u{fffd}"
+    );
+}
+
+#[test]
+fn a_versao_desconhecida_nao_leva_o_texto_inteiro_do_atacante() {
+    let longo = "x".repeat(10_000);
+    let corpo = format!(r#"{{"v":"{longo}","records":[]}}"#);
+    match decode_batch(&gzip(&corpo)) {
+        Err(SyncError::UnsupportedBatchVersion(v)) => assert!(v.chars().count() <= 32),
+        outro => panic!("{outro:?}"),
+    }
+}
+
+#[test]
+fn cada_selo_usa_um_nonce_novo() {
+    let enc = [7u8; 32];
+    let mut os = sagyou_sync::OsRandom;
+    let a = seal_batch(&enc, "dev", "b", b"igual", &mut os).unwrap();
+    let b = seal_batch(&enc, "dev", "b", b"igual", &mut os).unwrap();
+    assert_ne!(a, b);
+}
+
+// ── Divergências conhecidas do TypeScript (só quem tem a chave as produz) ─────
+//
+// O TypeScript aceita estas entradas e o Rust recusa o lote inteiro (`InvalidBatch`).
+// É a direção segura, mas é uma divergência: antes de ligar o Rust ao app, decidir o
+// comportamento nos dois lados (task "Rust sync: divergências conhecidas do lote").
+
+#[test]
+fn divergencia_conhecida_surrogate_solto_no_payload() {
+    // `"\ud83d"` é um emoji cortado ao meio: JSON válido no JavaScript, impossível numa `String`.
+    let corpo = r#"{"v":1,"records":[{"kind":"task","id":"a","hlc":"h","baseHlc":null,"deleted":false,"payload":{"t":"Deploy \ud83d"}}]}"#;
+    assert_eq!(decode_batch(&gzip(corpo)), Err(SyncError::InvalidBatch));
+}
+
+#[test]
+fn divergencia_conhecida_aninhamento_acima_de_128_niveis() {
+    let fundo = format!("{}1{}", "[".repeat(200), "]".repeat(200));
+    let corpo = format!(
+        r#"{{"v":1,"records":[{{"kind":"task","id":"a","hlc":"h","baseHlc":null,"deleted":false,"payload":{{"t":{fundo}}}}}]}}"#
+    );
+    assert_eq!(decode_batch(&gzip(&corpo)), Err(SyncError::InvalidBatch));
 }

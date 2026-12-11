@@ -40,7 +40,9 @@ thiserror = "2"
 sha2 = "0.10"
 hmac = "0.12"
 hkdf = "0.12"
-chacha20poly1305 = "0.10"
+# Sem as features padrão: elas puxam um gerador aleatório próprio (OsRng) que deixaria o
+# domínio sortear fora da porta RandomSource. Aqui o nonce chega pronto.
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 base64 = "0.22"
 flate2 = "1"
 url = "2"

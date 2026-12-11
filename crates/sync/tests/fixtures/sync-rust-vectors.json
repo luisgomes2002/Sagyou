@@ -302,6 +302,58 @@
       "text": "0"
     },
     {
+      "input": "0x100000700d005080000000000000000030001",
+      "text": "2.2300754507345736e+43"
+    },
+    {
+      "input": "0b111111111111111111111111111111111111111111111111111111111111",
+      "text": "1152921504606847000"
+    },
+    {
+      "input": "0o777777777777777777777777777777",
+      "text": "1.2379400392853803e+27"
+    },
+    {
+      "input": "0xffffffffffffffffffffffffffffffffffffffff",
+      "text": "1.461501637330903e+48"
+    },
+    {
+      "input": "0xffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "text": "0"
+    },
+    {
+      "input": "0x0000",
+      "text": "0"
+    },
+    {
+      "input": "0b0",
+      "text": "0"
+    },
+    {
+      "input": "0x20000000000001",
+      "text": "9007199254740992"
+    },
+    {
+      "input": "0x20000000000003",
+      "text": "9007199254740996"
+    },
+    {
+      "input": "0x1fffffffffffff8",
+      "text": "144115188075855870"
+    },
+    {
+      "input": "0x1fffffffffffffc",
+      "text": "144115188075855870"
+    },
+    {
+      "input": "0x20000000000000800",
+      "text": "36893488147419103000"
+    },
+    {
+      "input": "0x20000000000000801",
+      "text": "36893488147419103000"
+    },
+    {
       "input": "Infinity",
       "text": "0"
     },
@@ -1210,6 +1262,679 @@
       }
     ]
   },
+  "extractFull": {
+    "source": {
+      "projects": [
+        {
+          "id": "fp1",
+          "name": "Completo",
+          "description": "Descrição",
+          "color": "#10b981",
+          "order": 2,
+          "archivedAt": "2026-12-11T12:00:00.000Z",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "columns": [
+            {
+              "id": "fc1",
+              "name": "Doing",
+              "order": 1,
+              "color": "#f59e0b"
+            }
+          ],
+          "links": [
+            {
+              "id": "fl1",
+              "label": "Docs",
+              "url": "https://exemplo.dev/docs"
+            }
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "id": "ft1",
+          "projectId": "fp1",
+          "columnId": "fc1",
+          "title": "Tarefa",
+          "description": "Texto",
+          "priority": "medium",
+          "dueDate": "2026-12-31",
+          "sprintId": "fs1",
+          "timeSpent": 90,
+          "order": 3,
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "completedAt": "2026-12-11T12:00:00.000Z",
+          "tags": [
+            "x",
+            "a"
+          ],
+          "images": [
+            {
+              "id": "fi1",
+              "name": "img",
+              "ext": ".jpg",
+              "size": 10,
+              "addedAt": "2026-12-11T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "sprints": [
+        {
+          "id": "fs1",
+          "projectId": "fp1",
+          "name": "S1",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "closedAt": "2026-12-11T12:00:00.000Z"
+        }
+      ],
+      "notes": [
+        {
+          "id": "fn1",
+          "projectId": "fp1",
+          "content": "Nota",
+          "color": "yellow",
+          "borderStyle": "solid",
+          "x": 1,
+          "y": 2,
+          "width": 3,
+          "height": 4,
+          "taskId": "ft1",
+          "taskIds": [
+            "ft1"
+          ],
+          "goalIds": [
+            "fg1"
+          ],
+          "fontSize": 14,
+          "type": "note",
+          "completedAt": "2026-12-11T12:00:00.000Z",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "connections": [
+            "fn2"
+          ]
+        }
+      ],
+      "goals": [
+        {
+          "id": "fg1",
+          "title": "Meta",
+          "kind": "quantity",
+          "target": 5,
+          "unit": "km",
+          "color": "#ef4444",
+          "projectId": "fp1",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "entries": [
+            {
+              "id": "fe1",
+              "date": "2026-12-01",
+              "label": "Corrida",
+              "value": 2,
+              "createdAt": "2026-12-11T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "habits": [
+        {
+          "id": "fh1",
+          "name": "Hábito",
+          "color": "#3b82f6",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "completions": [
+            "2026-12-01"
+          ]
+        }
+      ],
+      "financialProfiles": [
+        {
+          "id": "fpf1",
+          "name": "Perfil",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "customCategories": [
+            "Pets"
+          ],
+          "savedSources": [
+            "Nubank"
+          ],
+          "savedCounterparties": [
+            "Mercado"
+          ]
+        }
+      ],
+      "lists": [
+        {
+          "id": "fft1",
+          "name": "Conta",
+          "currency": "JPY",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "profileId": "fpf1",
+          "provider": "Banco",
+          "actualBalance": "1234.50",
+          "actualBalanceUpdatedAt": "2026-12-11T12:00:00.000Z",
+          "debts": [
+            {
+              "id": "fd1",
+              "name": "Dívida",
+              "originalAmount": "100",
+              "remainingAmount": "40",
+              "createdAt": "2026-12-11T12:00:00.000Z",
+              "updatedAt": "2026-12-11T12:00:00.000Z",
+              "completedAt": "2026-12-11T12:00:00.000Z"
+            }
+          ],
+          "transactions": [
+            {
+              "id": "ftx1",
+              "description": "Compra",
+              "amount": "12.30",
+              "type": "expense",
+              "date": "2026-12-02",
+              "category": "Mercado",
+              "fromShopping": true,
+              "linkedTransactionId": "ftx2",
+              "source": "Nubank",
+              "details": [
+                {
+                  "id": "fdt1",
+                  "description": "Item",
+                  "amount": "5",
+                  "category": "x",
+                  "date": "2026-12-02",
+                  "linkedTransactionId": "ftx3"
+                }
+              ],
+              "receiptFileIds": [
+                "ff1"
+              ],
+              "bankReference": "REF1",
+              "counterparty": "Loja",
+              "createdAt": "2026-12-11T12:00:00.000Z",
+              "updatedAt": "2026-12-11T12:00:00.000Z",
+              "reconciledAt": "2026-12-11T12:00:00.000Z",
+              "audit": [
+                {
+                  "at": "2026-12-11T12:00:00.000Z",
+                  "field": "amount",
+                  "from": "10",
+                  "to": "12.30"
+                }
+              ],
+              "currencyTransferId": "fct1",
+              "currencyTransferFee": "3",
+              "currencyTransferFeeCurrency": "BRL",
+              "debtId": "fd1"
+            }
+          ],
+          "items": [
+            {
+              "id": "fit1",
+              "name": "Pão",
+              "qty": 2,
+              "price": "4.5",
+              "done": true,
+              "link": "https://exemplo.dev/pao",
+              "linkedTransactionId": "ftx1"
+            }
+          ],
+          "goals": [
+            {
+              "id": "ffg1",
+              "name": "Reserva",
+              "targetAmount": "1000",
+              "targetMonth": 12,
+              "targetYear": 2027,
+              "completedAt": "2026-12-11T12:00:00.000Z",
+              "completionNote": "Feito"
+            }
+          ],
+          "yieldSources": [
+            {
+              "id": "fys1",
+              "name": "CDB",
+              "createdAt": "2026-12-11T12:00:00.000Z"
+            }
+          ],
+          "yieldEntries": [
+            {
+              "id": "fye1",
+              "sourceId": "fys1",
+              "date": "2026-12-01",
+              "amount": "7.25",
+              "createdAt": "2026-12-11T12:00:00.000Z"
+            }
+          ]
+        }
+      ],
+      "files": [
+        {
+          "id": "ff1",
+          "name": "doc",
+          "ext": ".pdf",
+          "size": 99,
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "projectId": "fp1"
+        }
+      ],
+      "timeBlocks": [
+        {
+          "id": "ftb1",
+          "date": "2026-12-11",
+          "startTime": "09:00",
+          "endTime": "10:00",
+          "title": "Bloco",
+          "description": "Texto",
+          "taskId": "ft1",
+          "habitId": "fh1",
+          "type": "task",
+          "color": "#8b5cf6",
+          "borderStyle": "dashed",
+          "order": 1,
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z"
+        }
+      ],
+      "routines": [
+        {
+          "id": "fr1",
+          "title": "Rotina",
+          "description": "Texto",
+          "startTime": "07:00",
+          "endTime": "07:30",
+          "daysOfWeek": [
+            1,
+            2
+          ],
+          "color": "#14b8a6",
+          "borderStyle": "solid",
+          "active": true,
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z"
+        }
+      ]
+    },
+    "records": [
+      {
+        "kind": "project",
+        "id": "fp1",
+        "payload": {
+          "id": "fp1",
+          "name": "Completo",
+          "description": "Descrição",
+          "color": "#10b981",
+          "order": 2,
+          "archivedAt": "2026-12-11T12:00:00.000Z",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "1a3e81cdabfa4f450fd7d8dbf385205d64648324a46d1ce844e00cc8d086641e"
+      },
+      {
+        "kind": "project_column",
+        "id": "fc1",
+        "payload": {
+          "id": "fc1",
+          "projectId": "fp1",
+          "name": "Doing",
+          "order": 1,
+          "color": "#f59e0b"
+        },
+        "hash": "2508977a371fca1de3edc042327a1868cfc1e125d60a55efb7629901482f42eb"
+      },
+      {
+        "kind": "project_link",
+        "id": "fl1",
+        "payload": {
+          "id": "fl1",
+          "projectId": "fp1",
+          "label": "Docs",
+          "url": "https://exemplo.dev/docs"
+        },
+        "hash": "94db5c746885f7a3a41f4f695876b7954212873631abdc3ddf312bb159ea61df"
+      },
+      {
+        "kind": "task",
+        "id": "ft1",
+        "payload": {
+          "id": "ft1",
+          "projectId": "fp1",
+          "columnId": "fc1",
+          "title": "Tarefa",
+          "description": "Texto",
+          "priority": "medium",
+          "dueDate": "2026-12-31",
+          "sprintId": "fs1",
+          "timeSpent": 90,
+          "order": 3,
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "completedAt": "2026-12-11T12:00:00.000Z",
+          "tags": [
+            "a",
+            "x"
+          ],
+          "images": [
+            {
+              "id": "fi1",
+              "name": "img",
+              "ext": ".jpg",
+              "size": 10,
+              "addedAt": "2026-12-11T12:00:00.000Z"
+            }
+          ]
+        },
+        "hash": "3304f75e630a5eb25b93a0b598892170f379c500c9a2995660254512f7353260"
+      },
+      {
+        "kind": "sprint",
+        "id": "fs1",
+        "payload": {
+          "id": "fs1",
+          "projectId": "fp1",
+          "name": "S1",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "closedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "304ce6ed4ac53c33e8cfcf495c6236a1ad995d63b08c7a3ff09fe8443ab1f74f"
+      },
+      {
+        "kind": "note",
+        "id": "fn1",
+        "payload": {
+          "id": "fn1",
+          "projectId": "fp1",
+          "content": "Nota",
+          "color": "yellow",
+          "borderStyle": "solid",
+          "x": 1,
+          "y": 2,
+          "width": 3,
+          "height": 4,
+          "taskId": "ft1",
+          "taskIds": [
+            "ft1"
+          ],
+          "goalIds": [
+            "fg1"
+          ],
+          "fontSize": 14,
+          "type": "note",
+          "completedAt": "2026-12-11T12:00:00.000Z",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "connections": [
+            "fn2"
+          ]
+        },
+        "hash": "e2ee532b6ece1dcfbe47630e84336c7799557d2c803fd39d9f41ba579967575b"
+      },
+      {
+        "kind": "goal",
+        "id": "fg1",
+        "payload": {
+          "id": "fg1",
+          "title": "Meta",
+          "kind": "quantity",
+          "target": 5,
+          "unit": "km",
+          "color": "#ef4444",
+          "projectId": "fp1",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "fc919aca3088d3596ef5177d46396555e1c2619e6596f9555677dd98603d5730"
+      },
+      {
+        "kind": "goal_entry",
+        "id": "fe1",
+        "payload": {
+          "id": "fe1",
+          "goalId": "fg1",
+          "date": "2026-12-01",
+          "label": "Corrida",
+          "value": 2,
+          "createdAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "e0e821968bca2d5e7f0d0d7ec1e25eeb57dfa6089346d2d6ec0c4479a40f6ba5"
+      },
+      {
+        "kind": "habit",
+        "id": "fh1",
+        "payload": {
+          "id": "fh1",
+          "name": "Hábito",
+          "color": "#3b82f6",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "6671efd3055b9600247f8d7ff007c1b9c3805d9b3540a0f0ca2d4ae54d7a1412"
+      },
+      {
+        "kind": "habit_completion",
+        "id": "fh1:2026-12-01",
+        "payload": {
+          "habitId": "fh1",
+          "date": "2026-12-01"
+        },
+        "hash": "591108070ca9f9d9bf10f3767a64e6d57896407a522170217caae051e52db766"
+      },
+      {
+        "kind": "financial_profile",
+        "id": "fpf1",
+        "payload": {
+          "id": "fpf1",
+          "name": "Perfil",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "customCategories": [
+            "Pets"
+          ],
+          "savedSources": [
+            "Nubank"
+          ],
+          "savedCounterparties": [
+            "Mercado"
+          ]
+        },
+        "hash": "57c91ce3d8be15c41a69daa14fbf62b7e263ef36975fa6528cf86418d77d3788"
+      },
+      {
+        "kind": "financial_table",
+        "id": "fft1",
+        "payload": {
+          "id": "fft1",
+          "name": "Conta",
+          "currency": "JPY",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "profileId": "fpf1",
+          "provider": "Banco",
+          "actualBalance": "1234.5",
+          "actualBalanceUpdatedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "eabc33c4e0fe178bd63b3839bd9ffa32672da73ad82c5243278a6d792df452e6"
+      },
+      {
+        "kind": "financial_debt",
+        "id": "fd1",
+        "payload": {
+          "id": "fd1",
+          "tableId": "fft1",
+          "name": "Dívida",
+          "originalAmount": "100",
+          "remainingAmount": "40",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "completedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "aea991667d2ba255474d98d0b180c37b68ce5d7158f809105b5fb19fa8f5ae30"
+      },
+      {
+        "kind": "transaction",
+        "id": "ftx1",
+        "payload": {
+          "id": "ftx1",
+          "tableId": "fft1",
+          "description": "Compra",
+          "amount": "12.3",
+          "type": "expense",
+          "date": "2026-12-02",
+          "category": "Mercado",
+          "fromShopping": true,
+          "linkedTransactionId": "ftx2",
+          "source": "Nubank",
+          "details": [
+            {
+              "id": "fdt1",
+              "description": "Item",
+              "amount": "5",
+              "category": "x",
+              "date": "2026-12-02",
+              "linkedTransactionId": "ftx3"
+            }
+          ],
+          "receiptFileIds": [
+            "ff1"
+          ],
+          "bankReference": "REF1",
+          "counterparty": "Loja",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "reconciledAt": "2026-12-11T12:00:00.000Z",
+          "audit": [
+            {
+              "at": "2026-12-11T12:00:00.000Z",
+              "field": "amount",
+              "from": "10",
+              "to": "12.30"
+            }
+          ],
+          "currencyTransferId": "fct1",
+          "currencyTransferFee": "3",
+          "currencyTransferFeeCurrency": "BRL",
+          "debtId": "fd1"
+        },
+        "hash": "45cd6fd93f9d17a454a7d58b93114121b8ae9d222dd490fc3fcc45e87f9c529b"
+      },
+      {
+        "kind": "shopping_item",
+        "id": "fit1",
+        "payload": {
+          "id": "fit1",
+          "tableId": "fft1",
+          "name": "Pão",
+          "qty": 2,
+          "price": "4.5",
+          "done": true,
+          "link": "https://exemplo.dev/pao",
+          "linkedTransactionId": "ftx1"
+        },
+        "hash": "5129c591c7d97f22de52a45a6ed0926fd8b4dad144dccd1936523411511d41a5"
+      },
+      {
+        "kind": "financial_goal",
+        "id": "ffg1",
+        "payload": {
+          "id": "ffg1",
+          "tableId": "fft1",
+          "name": "Reserva",
+          "targetAmount": "1000",
+          "targetMonth": 12,
+          "targetYear": 2027,
+          "completedAt": "2026-12-11T12:00:00.000Z",
+          "completionNote": "Feito"
+        },
+        "hash": "d670c57d3daad184a4e9d52dc93a5454b33571d19da42b291290ff3d30e1e158"
+      },
+      {
+        "kind": "yield_source",
+        "id": "fys1",
+        "payload": {
+          "id": "fys1",
+          "tableId": "fft1",
+          "name": "CDB",
+          "createdAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "93469047ec84d9b40bb63b07cc52cac3bf41f65c16320974ec9ee9fe83d2daf4"
+      },
+      {
+        "kind": "yield_entry",
+        "id": "fye1",
+        "payload": {
+          "id": "fye1",
+          "tableId": "fft1",
+          "sourceId": "fys1",
+          "date": "2026-12-01",
+          "amount": "7.25",
+          "createdAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "60a7ab0618a923c52835ae594b9e35177d1436abb2704db1acc123153ff277f3"
+      },
+      {
+        "kind": "file",
+        "id": "ff1",
+        "payload": {
+          "id": "ff1",
+          "name": "doc",
+          "ext": ".pdf",
+          "size": 99,
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "projectId": "fp1"
+        },
+        "hash": "d05451d4a2f2a92c48fa0051cf65df2da3e2ce9047055ef7ea008ae3f86e8692"
+      },
+      {
+        "kind": "time_block",
+        "id": "ftb1",
+        "payload": {
+          "id": "ftb1",
+          "date": "2026-12-11",
+          "startTime": "09:00",
+          "endTime": "10:00",
+          "title": "Bloco",
+          "description": "Texto",
+          "taskId": "ft1",
+          "habitId": "fh1",
+          "type": "task",
+          "color": "#8b5cf6",
+          "borderStyle": "dashed",
+          "order": 1,
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "9f51b336c35d4d98be07dda0aa6dde51ff08e8f31836e958a2e9126723648f91"
+      },
+      {
+        "kind": "routine",
+        "id": "fr1",
+        "payload": {
+          "id": "fr1",
+          "title": "Rotina",
+          "description": "Texto",
+          "startTime": "07:00",
+          "endTime": "07:30",
+          "daysOfWeek": [
+            1,
+            2
+          ],
+          "color": "#14b8a6",
+          "borderStyle": "solid",
+          "active": true,
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "2f560f7959ae3dc3c09039a5b5ccb09aec6ce78b9fd5a2468a80359d0d669dcd"
+      }
+    ]
+  },
   "memories": {
     "input": [
       {
@@ -1230,6 +1955,21 @@
         "lastAccessedAt": "2026-12-11T12:00:00.000Z",
         "accessCount": 7,
         "archivedAt": null
+      },
+      {
+        "id": "m2",
+        "projectId": "p1",
+        "type": "handoff",
+        "title": "Arquivada",
+        "body": "Texto",
+        "tags": [],
+        "pinned": true,
+        "source": "user",
+        "createdAt": "2026-12-11T12:00:00.000Z",
+        "updatedAt": "2026-12-11T12:00:00.000Z",
+        "lastAccessedAt": "2026-12-11T12:00:00.000Z",
+        "accessCount": 1,
+        "archivedAt": "2026-12-11T12:00:00.000Z"
       }
     ],
     "records": [
@@ -1250,6 +1990,23 @@
           "updatedAt": "2026-12-11T12:00:00.000Z"
         },
         "hash": "b166435cabfe8880595365e8bb6c286c6552a0bdf76fc5f10eba4ed34350a1f8"
+      },
+      {
+        "kind": "memory",
+        "id": "m2",
+        "payload": {
+          "id": "m2",
+          "projectId": "p1",
+          "type": "handoff",
+          "title": "Arquivada",
+          "body": "Texto",
+          "pinned": true,
+          "source": "user",
+          "createdAt": "2026-12-11T12:00:00.000Z",
+          "updatedAt": "2026-12-11T12:00:00.000Z",
+          "archivedAt": "2026-12-11T12:00:00.000Z"
+        },
+        "hash": "5f6a1161636fb3a501acc3fa575adee469c71ee6b4d5be69ea62e27dfcd5d669"
       }
     ]
   },
@@ -3298,6 +4055,10 @@
       {
         "json": "null",
         "error": "invalid"
+      },
+      {
+        "json": "{\"v\":1,\"records\":[{\"kind\":\"task\",\"id\":\"a\",\"hlc\":\"h\",\"baseHlc\":null,\"deleted\":false,\"payload\":{\"t\":\"Deploy \\ud83d\"}}]}",
+        "divergence": "surrogate-solto"
       }
     ]
   },

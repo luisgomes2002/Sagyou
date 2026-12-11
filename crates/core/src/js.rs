@@ -89,31 +89,37 @@ pub fn js_string_to_number(s: &str) -> f64 {
     }
 }
 
+/// O inteiro escrito em base 2, 8 ou 16, arredondado **uma vez só** para o double mais
+/// próximo (empate para o par), como o V8. Acumular `valor * base + dígito` em f64
+/// arredonda a cada passo e pode errar por um ULP em números de mais de 53 bits.
 fn inteiro_na_base(digitos: &str, radix: u32) -> f64 {
-    let mut valor: u128 = 0;
-    let mut grande = false;
-    let mut aproximado = 0.0_f64;
+    let bits_por_digito = radix.trailing_zeros();
+    let mut bits: Vec<bool> = Vec::with_capacity(digitos.len() * 4);
     for c in digitos.chars() {
         let Some(d) = c.to_digit(radix) else {
             return f64::NAN;
         };
-        if !grande {
-            match valor
-                .checked_mul(u128::from(radix))
-                .and_then(|v| v.checked_add(u128::from(d)))
-            {
-                Some(v) => valor = v,
-                None => {
-                    grande = true;
-                    aproximado = valor as f64;
-                }
-            }
-        }
-        if grande {
-            aproximado = aproximado * f64::from(radix) + f64::from(d);
+        for i in (0..bits_por_digito).rev() {
+            bits.push((d >> i) & 1 == 1);
         }
     }
-    if grande { aproximado } else { valor as f64 }
+    let Some(primeiro) = bits.iter().position(|b| *b) else {
+        return 0.0;
+    };
+    let significativos = &bits[primeiro..];
+    let valor = |fatia: &[bool]| fatia.iter().fold(0u64, |acc, b| (acc << 1) | u64::from(*b));
+    if significativos.len() <= 53 {
+        return valor(significativos) as f64;
+    }
+    let mut mantissa = valor(&significativos[..53]);
+    let metade = significativos[53];
+    let resto = significativos[54..].iter().any(|b| *b);
+    if metade && (resto || mantissa & 1 == 1) {
+        mantissa += 1;
+    }
+    let expoente = i32::try_from(significativos.len() - 53).unwrap_or(i32::MAX);
+    // Além do alcance do double vira Infinity, como no JavaScript.
+    (mantissa as f64) * 2f64.powi(expoente)
 }
 
 /// StrDecimalLiteral: `[+-]? (dígitos [. dígitos?] | . dígitos) ([eE] [+-]? dígitos)?`.

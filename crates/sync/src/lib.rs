@@ -23,7 +23,6 @@ pub use domain::conflito::{
 };
 pub use domain::cripto::{
     DerivedKeys, KEY_BYTES, NONCE_BYTES, derive_keys, key_proof, opaque_device_id, open_batch,
-    seal_batch_with_nonce,
 };
 pub use domain::lote::{
     MAX_BATCH_BYTES, MAX_BATCH_RECORDS, OutgoingRow, WireRecord, build_outgoing, decode_batch,
