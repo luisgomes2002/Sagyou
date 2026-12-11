@@ -1,0 +1,15 @@
+[package]
+name = "archcheck"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license-file.workspace = true
+repository.workspace = true
+description = "O \"ArchUnit\" do workspace: regras fluentes sobre crates e módulos, provadas em cargo test"
+
+[lints]
+workspace = true
+
+[dependencies]
+syn = { version = "2", default-features = false, features = ["full", "visit", "parsing"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
