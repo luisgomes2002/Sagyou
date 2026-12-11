@@ -264,3 +264,35 @@ fn lote_do_rust_volta_igual() {
     let ida_e_volta = decode_batch(&encode_batch(&registros)).unwrap();
     assert_eq!(ida_e_volta, registros);
 }
+
+// ── Conflito: decisão de merge ───────────────────────────────────────────────
+
+use sagyou_sync::{LocalVersion, ParentState, decide_incoming, parent_of};
+
+#[test]
+fn decisao_de_merge_em_toda_a_matriz() {
+    let v = novos();
+    let casos = v["merge"]["decide"].as_array().unwrap();
+    assert!(casos.len() >= 100, "a matriz encolheu: {}", casos.len());
+    for caso in casos {
+        let recebido: WireRecord = de(&caso["incoming"]);
+        let local: Option<LocalVersion> = de(&caso["local"]);
+        let pai: Option<ParentState> = de(&caso["parent"]);
+        let decisao = decide_incoming(&recebido, local.as_ref(), pai);
+        assert_eq!(
+            serde_json::to_value(decisao).unwrap(),
+            caso["decision"],
+            "{caso}"
+        );
+    }
+}
+
+#[test]
+fn pai_de_cada_tipo() {
+    let v = novos();
+    for caso in v["merge"]["parentOf"].as_array().unwrap() {
+        let registro: WireRecord = de(&caso["record"]);
+        let pai = serde_json::to_value(parent_of(&registro)).unwrap();
+        assert_eq!(pai, caso["parent"], "{caso}");
+    }
+}

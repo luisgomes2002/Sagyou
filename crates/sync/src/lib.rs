@@ -9,6 +9,9 @@
 mod domain;
 mod error;
 
+pub use domain::conflito::{
+    Decision, LocalVersion, Loser, ParentState, decide_incoming, parent_of,
+};
 pub use domain::lote::{
     MAX_BATCH_BYTES, MAX_BATCH_RECORDS, OutgoingRow, WireRecord, build_outgoing, decode_batch,
     encode_batch, pack_batches, record_key,

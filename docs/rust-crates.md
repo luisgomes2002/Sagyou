@@ -57,8 +57,9 @@ Cada módulo e os módulos do workspace que ele usa.
 
 ### `sync`
 
-- `sync` → `sync::domain::lote`, `sync::domain::registros`, `sync::domain::versoes`, `sync::error`
+- `sync` → `sync::domain::conflito`, `sync::domain::lote`, `sync::domain::registros`, `sync::domain::versoes`, `sync::error`
 - `sync::domain`
+- `sync::domain::conflito` → `sync::domain::lote`, `sync::domain::registros`, `sync::domain::versoes`
 - `sync::domain::lote` → `core`, `sync::domain::registros`, `sync::error`
 - `sync::domain::registros` → `sync::domain::registros::canonico`, `sync::domain::registros::extracao`, `sync::domain::registros::tipos`
 - `sync::domain::registros::canonico` → `core`, `sync::domain::registros::tipos`
