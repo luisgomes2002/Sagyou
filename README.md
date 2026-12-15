@@ -272,6 +272,7 @@ Toda mudança segue **spec → plano → build → review → PR**, com aprovaç
 - [`docs/workflow.md`](docs/workflow.md): o fluxo completo
 - [`GUIDE.md`](GUIDE.md): orientação para agentes de código
 - [`CLAUDE.md`](CLAUDE.md): arquitetura detalhada e regras de dados
+- [`docs/claude/`](docs/claude): o detalhe do Rust, do app Android e do sync/controle remoto do desktop, separado do `CLAUDE.md` para caber no limite de tamanho
 
 ---
 

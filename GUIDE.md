@@ -10,7 +10,10 @@ A ideia é que você não precise descobrir tudo sozinho antes da primeira linha
 > Este arquivo é curto de propósito: um agente o carrega no contexto e o reenvia
 > a cada passo, então cada parágrafo aqui é pago muitas vezes por execução.
 > Detalhe fino vai no `CLAUDE.md`, que se lê sob demanda. **Ao acrescentar algo
-> aqui, corte algo.**
+> aqui, corte algo.** O `CLAUDE.md` tem um limite de tamanho (150k caracteres somando
+> todos os arquivos de instrução): o detalhe do Rust, do app mobile e do sync/controle
+> remoto/atualização do desktop mora em `docs/claude/` (`rust.md`, `mobile.md`,
+> `desktop-sync-remote.md`) e o `CLAUDE.md` aponta para lá.
 
 ---
 
