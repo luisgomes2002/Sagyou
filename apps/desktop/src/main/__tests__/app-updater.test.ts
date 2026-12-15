@@ -293,7 +293,11 @@ describe('createAppUpdater', () => {
     })
     const onFailed = vi.fn()
     expect(app.quitAndInstall(onFailed)).toBe(false)
-    expect(app.status()).toMatchObject({ state: 'ready', installError: true })
+    expect(app.status()).toMatchObject({
+      state: 'ready',
+      installError: true,
+      installFailure: 'install'
+    })
     expect(onFailed).not.toHaveBeenCalled()
     expect(log.error).toHaveBeenCalledWith('update', 'install_failed', expect.anything())
   })
@@ -308,7 +312,12 @@ describe('createAppUpdater', () => {
     expect(updater.quitAndInstall).toHaveBeenCalledWith(true, true)
     updater.emit('error', new Error('dpkg exited with code 1'))
     expect(onFailed).toHaveBeenCalledTimes(1)
-    expect(app.status()).toMatchObject({ state: 'ready', installError: true })
+    // The save went fine: the failure is the install's (pkexec cancelled), not the flush's.
+    expect(app.status()).toMatchObject({
+      state: 'ready',
+      installError: true,
+      installFailure: 'install'
+    })
     expect(app.isSyncHeld()).toBe(true)
   })
 
@@ -318,7 +327,22 @@ describe('createAppUpdater', () => {
     updater.emit('update-available', { version: '1.2.0' })
     updater.emit('update-downloaded', { version: '1.2.0' })
     app.markInstallFailed()
-    expect(app.status()).toMatchObject({ state: 'ready', installError: true })
+    expect(app.status()).toMatchObject({
+      state: 'ready',
+      installError: true,
+      installFailure: 'save'
+    })
+  })
+
+  it('uma nova versão achada limpa o motivo da falha anterior', () => {
+    const app = make()
+    app.start()
+    updater.emit('update-available', { version: '1.2.0' })
+    updater.emit('update-downloaded', { version: '1.2.0' })
+    app.markInstallFailed('install')
+    expect(app.status().installFailure).toBe('install')
+    updater.emit('update-available', { version: '1.3.0' })
+    expect(app.status()).toMatchObject({ installError: false, installFailure: null })
   })
 
   it('publica cada mudança de estado', () => {

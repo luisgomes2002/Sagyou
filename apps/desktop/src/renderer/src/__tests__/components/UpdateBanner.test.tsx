@@ -9,7 +9,8 @@ const ready: Status = {
   version: '1.2.0',
   percent: 100,
   releaseUrl: null,
-  installError: false
+  installError: false,
+  installFailure: null
 }
 
 let push: ((status: Status) => void) | undefined
@@ -44,10 +45,19 @@ describe('faixa de atualização', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Depois' }))
     expect(screen.queryByText('Atualização pronta')).toBeNull()
     expect(api.install).not.toHaveBeenCalled()
-    await act(async () => push?.({ ...ready, installError: true }))
+    await act(async () => push?.({ ...ready, installError: true, installFailure: 'save' }))
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Não foi possível salvar antes de instalar; tente de novo'
     )
+  })
+
+  it('falha da instalação (não do salvamento) não culpa o salvamento', async () => {
+    render(<UpdateBanner />)
+    await screen.findByText('Atualização pronta')
+    await act(async () => push?.({ ...ready, installError: true, installFailure: 'install' }))
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('a instalação não terminou')
+    expect(alert).not.toHaveTextContent('salvar antes de instalar')
   })
 
   it('macOS: nova versão com link do Release', async () => {
