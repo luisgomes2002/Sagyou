@@ -12,7 +12,8 @@ const ready: UpdateStatus = {
   version: '1.2.0',
   percent: 100,
   releaseUrl: null,
-  installError: false
+  installError: false,
+  installFailure: null
 }
 
 let current: UpdateStatus
@@ -32,9 +33,9 @@ beforeEach(() => {
     updater: {
       status: () => current,
       check: vi.fn(async () => current),
-      markInstallFailed: vi.fn(() => {
+      markInstallFailed: vi.fn((kind?: 'save' | 'install') => {
         calls.push('markInstallFailed')
-        current = { ...current, installError: true }
+        current = { ...current, installError: true, installFailure: kind ?? 'save' }
       }),
       quitAndInstall: vi.fn((onFailed: () => void) => {
         calls.push('quitAndInstall')
@@ -80,6 +81,9 @@ describe('update:install', () => {
     expect(deps.updater.quitAndInstall).not.toHaveBeenCalled()
     expect(calls).toContain('abortInstall')
     expect(status.installError).toBe(true)
+    // It did not save: the screen must blame the save, not the install.
+    expect(deps.updater.markInstallFailed).toHaveBeenCalledWith('save')
+    expect(status.installFailure).toBe('save')
     expect(deps.log.warn).toHaveBeenCalledWith('update', 'install_aborted', expect.anything())
   })
 

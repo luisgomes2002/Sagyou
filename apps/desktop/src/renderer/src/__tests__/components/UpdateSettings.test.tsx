@@ -9,7 +9,8 @@ const base: Status = {
   version: null,
   percent: null,
   releaseUrl: null,
-  installError: false
+  installError: false,
+  installFailure: null
 }
 
 let push: ((status: Status) => void) | undefined
@@ -57,11 +58,17 @@ describe('Atualizações em Configurações', () => {
   })
 
   it('instalação que não salvou mostra o aviso', async () => {
-    withStatus({ state: 'ready', version: '1.2.0', installError: true })
+    withStatus({ state: 'ready', version: '1.2.0', installError: true, installFailure: 'save' })
     render(<UpdateSettings />)
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não foi possível salvar antes de instalar; tente de novo'
     )
+  })
+
+  it('instalação que não terminou mostra o aviso da instalação', async () => {
+    withStatus({ state: 'ready', version: '1.2.0', installError: true, installFailure: 'install' })
+    render(<UpdateSettings />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('a instalação não terminou')
   })
 
   it('erro: tentar novamente consulta de novo', async () => {

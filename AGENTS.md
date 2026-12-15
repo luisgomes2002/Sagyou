@@ -7,7 +7,9 @@ Copilot, Gemini, OpenCode…). Leia, nesta ordem:
 2. **`GUIDE.md`** — stack, estrutura, comandos e as regras cuja quebra corrompe
    dados reais de usuários. Leia antes de mexer no código.
 3. **`docs/workflow.md`** — o fluxo completo (estágios, portões, Git, bugs).
-4. `CLAUDE.md` — fonte da verdade sobre arquitetura, em detalhe (sob demanda).
+4. `CLAUDE.md` — fonte da verdade sobre arquitetura, em detalhe (sob demanda). O que
+   passaria do limite de tamanho fica em `docs/claude/` (Rust, app mobile, sync e
+   controle remoto do desktop), apontado pelo próprio `CLAUDE.md`.
 
 O repositório é um monorepo (workspaces npm): o desktop fica em `apps/desktop/`, e os
 caminhos de código citados nos documentos são relativos a essa pasta.
