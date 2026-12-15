@@ -54,6 +54,14 @@ async function convertIcons() {
     icnsHeader.writeUInt32BE(8 + icnsEntries.reduce((total, entry) => total + entry.length, 0), 4)
     await fs.writeFile(`${buildDir}/icon.icns`, Buffer.concat([icnsHeader, ...icnsEntries]))
 
+    // Create the Linux icon set: one <n>x<n>.png per size of the hicolor theme.
+    // electron-builder installs each under hicolor/<n>x<n>/apps (linux.icon).
+    console.log('Creating Linux icons...')
+    await fs.mkdir(`${buildDir}/icons`, { recursive: true })
+    for (const size of [16, 32, 48, 64, 128, 256, 512]) {
+      await sharp(logoPath).resize(size, size).png().toFile(`${buildDir}/icons/${size}x${size}.png`)
+    }
+
     console.log('✓ Icon conversion complete!')
     console.log('✓ All icon files created successfully in build/')
   } catch (error) {

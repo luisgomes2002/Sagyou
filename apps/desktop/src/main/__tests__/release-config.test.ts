@@ -28,6 +28,21 @@ describe('configuração de release do atualizador', () => {
     expect(builder).not.toMatch(/deleteAppDataOnUninstall:\s*true/)
   })
 
+  it('o .deb do Linux instala ícones nos tamanhos do tema hicolor', () => {
+    // A single 1254x1254 icon went to hicolor/1254x1254/apps, a size the theme does
+    // not know, so no menu, dock or tray found it. electron-builder installs one
+    // file per <n>x<n>.png of the folder, under that size.
+    expect(builder).toMatch(/^linux:[\s\S]*?^ {2}icon: build\/icons\s*$/m)
+    for (const size of [16, 32, 48, 64, 128, 256, 512]) {
+      const png = readFileSync(join(desktop, 'build', 'icons', `${size}x${size}.png`))
+      expect(png.subarray(1, 4).toString('latin1'), `${size}x${size}.png`).toBe('PNG')
+      expect([png.readUInt32BE(16), png.readUInt32BE(20)], `${size}x${size}.png`).toEqual([
+        size,
+        size
+      ])
+    }
+  })
+
   it('gera o zip do macOS com nome que o workflow encontra', () => {
     expect(builder).toMatch(/-\s*zip/)
     expect(builder).toContain('artifactName: ${name}-${version}-mac.${ext}')
