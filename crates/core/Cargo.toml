@@ -1,0 +1,17 @@
+[package]
+name = "sagyou-core"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[lib]
+name = "sagyou_core"
+
+[lints]
+workspace = true
+
+[dependencies]
+serde_json.workspace = true
+ryu-js.workspace = true

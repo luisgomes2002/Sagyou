@@ -1,0 +1,20 @@
+[package]
+name = "sagyou-app"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[lib]
+name = "sagyou_app"
+
+[lints]
+workspace = true
+
+[dependencies]
+sagyou-core.workspace = true
+sagyou-store.workspace = true
+sagyou-sync.workspace = true
+sagyou-agent.workspace = true
+sagyou-remote.workspace = true

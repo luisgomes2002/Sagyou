@@ -1,0 +1,4 @@
+# Script com shebang precisa de LF no checkout: o CRLF do Windows (core.autocrlf) quebra o
+# parse do Vite e o shell. Um teste (sync-server/src/__tests__/shebang-eol.test.ts) cobre os novos.
+*.sh text eol=lf
+*.mjs text eol=lf

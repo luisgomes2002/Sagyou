@@ -29,7 +29,7 @@ export function registerUpdateHandlers(
   const abort = (reason: string): UpdateStatus => {
     deps.log.warn('update', 'install_aborted', { msg: reason })
     deps.abortInstall()
-    updater.markInstallFailed()
+    updater.markInstallFailed('save')
     return updater.status()
   }
 

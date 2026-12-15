@@ -45,6 +45,9 @@ linux:
     - deb
   maintainer: electronjs.org
   category: Utility
+  # One <n>x<n>.png per size of the hicolor theme (16…512). The single 1254x1254
+  # build/icon.png was installed under hicolor/1254x1254, a size no desktop looks in.
+  icon: build/icons
 appImage:
   artifactName: ${name}-${version}.${ext}
 deb:

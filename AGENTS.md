@@ -7,7 +7,9 @@ Copilot, Gemini, OpenCode…). Leia, nesta ordem:
 2. **`GUIDE.md`** — stack, estrutura, comandos e as regras cuja quebra corrompe
    dados reais de usuários. Leia antes de mexer no código.
 3. **`docs/workflow.md`** — o fluxo completo (estágios, portões, Git, bugs).
-4. `CLAUDE.md` — fonte da verdade sobre arquitetura, em detalhe (sob demanda).
+4. `CLAUDE.md` — fonte da verdade sobre arquitetura, em detalhe (sob demanda). O que
+   passaria do limite de tamanho fica em `docs/claude/` (Rust, app mobile, sync e
+   controle remoto do desktop), apontado pelo próprio `CLAUDE.md`.
 
 O repositório é um monorepo (workspaces npm): o desktop fica em `apps/desktop/`, e os
 caminhos de código citados nos documentos são relativos a essa pasta.
@@ -37,6 +39,21 @@ caminhos de código citados nos documentos são relativos a essa pasta.
 - **Pronto significa:** `npm run typecheck` limpo, `npm test` passando, nenhum
   erro novo de `npm run lint`, teste escrito antes da lógica nova. Mudou
   arquitetura: atualize `CLAUDE.md`, `GUIDE.md` e `README.md` juntos.
+- **Testes rodam no PC do Luis, nunca só no CI** (os minutos do Actions acabaram):
+  npm, firmware e Rust conforme o que a branch toca, com o veredito (quantos
+  passaram, quantos falharam); suíte que não pôde rodar é dita com o motivo.
+  Nunca contra os dados reais (`kanban.db`, `userData`, Worker de produção). O PC
+  é dividido com a Unity: espere um teste dela terminar e pare o que você iniciou
+  se a RAM livre cair abaixo de ~1 GB.
+- **Todo problema achado vira barreira:** um teste que falha sem o conserto e,
+  se o erro é um padrão, a regra que o pega (ESLint, teste que varre o código,
+  `archcheck`). Teste instável não se resolve rodando de novo: ache a causa ou
+  abra uma task.
+- **Toda ação que grava pode chegar repetida** (clique duplo, agente que repete a
+  chamada MCP, lote de sync reenviado, pedido do celular repetido): a segunda vez
+  não muda nada. Bug de repetição deixa um teste que repete a ação.
+- **Cronômetro:** build ou fix com task no Sagyou liga o cronômetro dela e para
+  no portão.
 - **Dados persistidos:** há dados reais de usuários. Nunca remova nem renomeie
   campos sem migração; avise `⚠️ Breaking schema change — existing data may be
   affected.` (regras completas no `GUIDE.md`).

@@ -1,0 +1,9 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-print-in-tests = true
+# O relógio entra por parâmetro ou por uma porta `Clock`, nunca lido direto
+# (spec Rust 0, 2c2). O adapter real, nas cascas, usa #[allow(..., reason = "…")].
+disallowed-methods = [
+  { path = "std::time::SystemTime::now", reason = "o relógio entra por parâmetro ou pela porta Clock" },
+  { path = "std::time::Instant::now", reason = "o relógio entra por parâmetro ou pela porta Clock" },
+]

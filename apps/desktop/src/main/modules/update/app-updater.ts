@@ -19,12 +19,16 @@ export type UpdateState =
   | 'manual'
   | 'error'
 
+export type InstallFailure = 'save' | 'install'
+
 export interface UpdateStatus {
   state: UpdateState
   version: string | null
   percent: number | null
   releaseUrl: string | null
   installError: boolean
+  /** What failed when installError is set: saving before the install, or the install itself. */
+  installFailure: InstallFailure | null
 }
 
 /** The part of electron-updater's autoUpdater this module drives. */
@@ -60,7 +64,8 @@ export interface AppUpdater {
   check(): Promise<UpdateStatus>
   status(): UpdateStatus
   isSyncHeld(): boolean
-  markInstallFailed(): void
+  /** `save` (default): the flush before the install failed; `install`: the install did. */
+  markInstallFailed(kind?: InstallFailure): void
   /**
    * false when the install failed on the spot; onFailed runs when it fails
    * later (electron-updater emits 'error' instead of throwing).
@@ -98,6 +103,7 @@ export function createAppUpdater(deps: AppUpdaterDeps): AppUpdater {
   let installing: { onFailed: () => void; returned: boolean; failed: boolean } | null = null
   let percent: number | null = null
   let installError = false
+  let installFailure: InstallFailure | null = null
   let started = false
   let feedSet = false
   // Only the first check holds sync; a retry never pauses a running sync again.
@@ -126,7 +132,8 @@ export function createAppUpdater(deps: AppUpdaterDeps): AppUpdater {
     version,
     percent,
     releaseUrl: state === 'manual' && version ? `${RELEASES_URL}${version}` : null,
-    installError
+    installError,
+    installFailure
   })
 
   const publish = (): void => {
@@ -153,6 +160,7 @@ export function createAppUpdater(deps: AppUpdaterDeps): AppUpdater {
       deps.log.error('update', 'install_failed', { version, msg: messageOf(error) })
       state = 'ready'
       installError = true
+      installFailure = 'install'
       publish()
       if (attempt.returned) attempt.onFailed()
       return
@@ -183,6 +191,7 @@ export function createAppUpdater(deps: AppUpdaterDeps): AppUpdater {
     percent = manualOnly ? null : 0
     state = manualOnly ? 'manual' : 'downloading'
     installError = false
+    installFailure = null
     endGrace()
     deps.log.info('update', 'available', { version })
     publish()
@@ -249,10 +258,11 @@ export function createAppUpdater(deps: AppUpdaterDeps): AppUpdater {
     check,
     status,
     isSyncHeld,
-    markInstallFailed(): void {
+    markInstallFailed(kind: InstallFailure = 'save'): void {
       if (!found) return
       state = 'ready'
       installError = true
+      installFailure = kind
       publish()
     },
     quitAndInstall(onFailed: () => void): boolean {

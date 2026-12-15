@@ -34,7 +34,7 @@ import {
   constants
 } from 'fs'
 import { homedir, hostname, release } from 'os'
-import { execFile } from 'child_process'
+import { execFile, spawn } from 'child_process'
 import { promisify } from 'util'
 import { readFile } from 'fs/promises'
 const execFileAsync = promisify(execFile)
@@ -224,6 +224,7 @@ import {
 import { rcServerList, registerRcServerHandlers } from './handlers/rc-servers'
 import { registerShellTerminalHandlers } from './handlers/shell-terminals'
 import { createRelaunch } from './modules/desktop/relaunch'
+import { installLinuxRelaunch } from './modules/desktop/linux-relaunch'
 import { createShellTerminals, type ShellTerminals } from './modules/terminal/shell-terminals'
 import { createShutdown } from './modules/remote/shutdown'
 import {
@@ -1556,6 +1557,16 @@ if (
 ) {
   app.commandLine.appendSwitch('enable-transparent-visuals')
 }
+
+// Before anything can restart the app (an update install, "Reiniciar agora", a wipe): Electron's
+// own relaunch leaves the new process with no_new_privs, and pkexec/sudo then fail (pkexec 127).
+installLinuxRelaunch(app, {
+  platform: process.platform,
+  execPath: process.execPath,
+  argv: process.argv,
+  pid: process.pid,
+  spawn
+})
 
 // One app per user: a second launch (shortcut, Start menu, login item) shows
 // the running window. Off in dev, whose userData folder on Windows is the

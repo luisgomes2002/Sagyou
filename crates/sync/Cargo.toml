@@ -1,0 +1,30 @@
+[package]
+name = "sagyou-sync"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+license-file.workspace = true
+repository.workspace = true
+
+[lib]
+name = "sagyou_sync"
+
+[lints]
+workspace = true
+
+[dependencies]
+sagyou-core.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+flate2.workspace = true
+hmac.workspace = true
+hkdf.workspace = true
+chacha20poly1305.workspace = true
+base64.workspace = true
+url.workspace = true
+getrandom.workspace = true
+
+[dev-dependencies]
+flate2.workspace = true

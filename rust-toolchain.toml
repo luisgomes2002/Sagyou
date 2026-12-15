@@ -1,0 +1,5 @@
+# Versão estável fixa (não "stable"): atualizá-la é um PR próprio.
+[toolchain]
+channel = "1.95.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

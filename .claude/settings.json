@@ -23,7 +23,15 @@
       "PowerShell(git status)",
       "PowerShell(git diff:*)",
       "PowerShell(git log:*)",
-      "PowerShell(git fetch:*)"
+      "PowerShell(git fetch:*)",
+      "Bash(cargo fmt:*)",
+      "Bash(cargo clippy:*)",
+      "Bash(cargo test:*)",
+      "Bash(cargo check:*)",
+      "Bash(cargo deny:*)",
+      "Bash(cargo metadata:*)",
+      "PowerShell(cargo test:*)",
+      "PowerShell(cargo clippy:*)"
     ],
     "deny": [
       "Read(./.env)",

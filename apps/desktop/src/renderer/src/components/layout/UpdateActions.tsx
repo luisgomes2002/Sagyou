@@ -6,6 +6,11 @@ const primary =
 const neutral =
   'rounded-lg bg-[#2a2a30] px-3 py-1.5 text-sm text-[#d4d4d4] hover:bg-[#303036] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#a080f0]'
 
+// An installError without installFailure comes from a build that did not say: it was the save.
+const SAVE_FAILED_TEXT = 'Não foi possível salvar antes de instalar; tente de novo'
+const INSTALL_FAILED_TEXT =
+  'Seus dados foram salvos, mas a instalação não terminou. Tente de novo; se o sistema pedir a senha, confirme-a'
+
 /** The update's message and buttons, shared by the banner and Settings. */
 export function UpdateActions({
   status,
@@ -34,7 +39,7 @@ export function UpdateActions({
         </div>
         {status.installError && (
           <p role="alert" className="text-sm text-[#ec6a6a]">
-            Não foi possível salvar antes de instalar; tente de novo
+            {status.installFailure === 'install' ? INSTALL_FAILED_TEXT : SAVE_FAILED_TEXT}
           </p>
         )}
       </div>

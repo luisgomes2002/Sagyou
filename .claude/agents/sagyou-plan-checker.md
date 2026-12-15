@@ -21,6 +21,8 @@ Numeradas, a mais importante primeiro. Para cada uma: a pergunta, a linha ou tas
 - Requisito da spec sem task.
 - Item de Foco de Review sem teste.
 - Mudança em dado persistido sem plano de migração/compatibilidade.
+- Fluxo que grava (salvar, excluir, lançar, concluir, pedido ao PC, escrita MCP) sem task para a trava contra clique duplo ou repetição e para o teste que repete a ação.
+- Task que só diz "roda no CI": os testes rodam no PC (`docs/workflow.md` → Onde os testes rodam).
 
 ## Está bom
 Uma linha, se o plano é construível.

@@ -34,5 +34,6 @@ Reclassifique cada achado por **o que o usuário viveria se fosse para produçã
 - **Critical / Important:** corrija tudo numa passada. Para cada um: escreva um teste que o reproduz, veja falhar, corrija, veja passar, rode a suíte inteira. Registre `Final: fixed <achado> — <teste> RED→GREEN`.
 - **Important que não vai corrigir:** registre `Final: Decisão: <achado> — <por que fica> — <custo se errada>`. Vai para o PR.
 - **Minor:** registre `Final: minor (adiado): <uma linha>`. Vai para o PR em "Decisões e pendências". Não corrija minors que ninguém pediu.
+- **Problema achado no caminho** (um teste instável, um comando de teste quebrado, algo fora do diff): não fica só no relato. Se é pequeno, reproduza com um teste e corrija nesta branch; senão, abra uma task no Sagyou e cite-a no PR (`docs/workflow.md` → Todo problema achado vira uma barreira).
 
 Não há segunda rodada de review: os testes que falhavam e agora passam são a prova. Commite as correções (`fix(<escopo>): …`) e dê push se pediram. Depois **siga direto para a skill `sagyou-pr`**.
